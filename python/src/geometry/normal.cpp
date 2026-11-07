@@ -68,7 +68,9 @@ void define_normal(py::module_& m)
         "x"_a);
 
     m.def(
-        "cross_product_matrix", &cross_product_matrix,
+        "cross_product_matrix",
+        py::overload_cast<Eigen::ConstRef<Eigen::Vector3d>>(
+            &cross_product_matrix),
         R"ipc_qu8mg5v7(
         Cross product matrix for 3D vectors.
 

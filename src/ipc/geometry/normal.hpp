@@ -51,6 +51,20 @@ inline Eigen::Matrix3d cross_product_matrix(Eigen::ConstRef<Eigen::Vector3d> v)
     return m;
 }
 
+/// @brief Cross product matrix for a 2D (scalar) angular quantity.
+///
+/// In 2D an angular velocity or torque is a scalar ω about the out-of-plane
+/// axis, and ω × v = ω S v with the skew generator S = [[0, −1], [1, 0]].
+///
+/// @param omega The scalar angular quantity.
+/// @return The 2×2 cross product matrix ω S.
+inline Eigen::Matrix2d cross_product_matrix(const double omega)
+{
+    Eigen::Matrix2d m;
+    m << 0, -omega, omega, 0;
+    return m;
+}
+
 /// @brief Computes the Jacobian of the cross product matrix.
 /// @return The Jacobian of the cross product matrix.
 Eigen::Matrix<double, 9, 3> cross_product_matrix_jacobian();

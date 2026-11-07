@@ -4,6 +4,7 @@
 #include <ipc/candidates/edge_face.hpp>
 #include <ipc/candidates/face_face.hpp>
 #include <ipc/candidates/plane_vertex.hpp>
+#include <ipc/math/constants.hpp>
 
 using namespace ipc;
 
