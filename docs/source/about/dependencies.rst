@@ -14,40 +14,31 @@ These dependencies are all `permissively licensed <license.html>`_, and we list 
 
 .. list-table::
     :header-rows: 1
-    :widths: 15 35 10 40
 
     * - Name
       - Purpose
       - License
-      - Link
-    * - Eigen
+    * - `Eigen <http://eigen.tuxfamily.org/>`__
       - Linear algebra
       - MPL-2.0
-      - `eigen.tuxfamily.org <http://eigen.tuxfamily.org/>`_
-    * - libigl
+    * - `libigl <https://libigl.github.io/>`__
       - Geometry functions and predicates
       - MPL-2.0
-      - `libigl.github.io <https://libigl.github.io/>`_
-    * - oneTBB
+    * - `oneTBB <https://github.com/oneapi-src/oneTBB>`__
       - Multithreading
       - Apache-2.0
-      - `github.com/oneapi-src/oneTBB <https://github.com/oneapi-src/oneTBB>`_
-    * - Tight-Inclusion
+    * - `Tight-Inclusion <https://github.com/Continuous-Collision-Detection/Tight-Inclusion>`__
       - Provably conservative CCD
       - MIT
-      - `github.com/Continuous-Collision-Detection/Tight-Inclusion <https://github.com/Continuous-Collision-Detection/Tight-Inclusion>`_
-    * - Scalable-CCD
+    * - `Scalable-CCD <https://github.com/Continuous-Collision-Detection/Scalable-CCD>`__
       - Scalable (GPU) CCD
       - Apache-2.0
-      - `github.com/Continuous-Collision-Detection/Scalable-CCD <https://github.com/Continuous-Collision-Detection/Scalable-CCD>`_
-    * - spdlog
+    * - `spdlog <https://github.com/gabime/spdlog>`__
       - Logger
       - MIT
-      - `github.com/gabime/spdlog <https://github.com/gabime/spdlog>`_
-    * - TinyAD
+    * - `TinyAD <https://github.com/patr-schm/TinyAD>`__
       - Automatic differentiation for testing and in non-performance critical smooth contact functions
       - MIT
-      - `github.com/microsoft/TinyAD <https://github.com/patr-schm/TinyAD>`_
 
 Optional Dependencies
 ---------------------
@@ -60,55 +51,46 @@ Additionally, IPC Toolkit may optionally use the following libraries:
     * - Name
       - Purpose
       - License
-      - Link
       - Enabled
       - CMake Option
-    * - xsimd
+    * - `xsimd <https://xsimd.readthedocs.io/en/latest>`__
       - Cross-platform SIMD library for vectorization
       - BSD-3-Clause
-      - `xsimd.readthedocs.io <https://xsimd.readthedocs.io/en/latest>`_
       - |:white_check_mark:|
       - ``IPC_TOOLKIT_WITH_SIMD``
-    * - robin-map
+    * - `robin-map <https://github.com/Tessil/robin-map>`__
       - Faster hashing
       - MIT
-      - `github.com/Tessil/robin-map <https://github.com/Tessil/robin-map>`_
       - |:white_check_mark:|
       - ``IPC_TOOLKIT_WITH_ROBIN_MAP``
-    * - Abseil
+    * - `Abseil <https://abseil.io/>`__
       - Hashing utilities
       - Apache-2.0
-      - `abseil.io <https://abseil.io/>`_
       - |:white_check_mark:|
       - ``IPC_TOOLKIT_WITH_ABSEIL``
-    * - filib
+    * - `filib <https://github.com/zfergus/filib>`__
       - Interval arithmetic for nonlinear trajectories/CCD
       - LGPL-2.1
-      - `github.com/zfergus/filib <https://github.com/zfergus/filib>`_
       - |:white_check_mark:|
       - ``IPC_TOOLKIT_WITH_FILIB``
-    * - nlohmann/json
+    * - `nlohmann/json <https://github.com/nlohmann/json>`__
       - JSON parsing for profiler and tests
       - MIT
-      - `github.com/nlohmann/json <https://github.com/nlohmann/json>`_
       - |:white_large_square:|
       - ``IPC_TOOLKIT_WITH_PROFILER``
-    * - Tracy
+    * - `Tracy <https://github.com/wolfpld/tracy>`__
       - Frame profiler
       - BSD-3-Clause
-      - `github.com/wolfpld/tracy <https://github.com/wolfpld/tracy>`_
       - |:white_large_square:|
       - ``IPC_TOOLKIT_WITH_TRACY``
-    * - rational-cpp
+    * - `rational-cpp <https://github.io/zfergus/rational-cpp>`__
       - Rational arithmetic used for exact intersection checks (requires `GMP <https://gmplib.org>`_ to be installed at a system level)
       - MIT
-      - `github.io/zfergus/rational-cpp <https://github.io/zfergus/rational-cpp>`_
       - |:white_large_square:|
       - ``IPC_TOOLKIT_WITH_RATIONAL_INTERSECTION``
-    * - Etienne Vouga's Collision Detection Library
+    * - `Etienne Vouga's Collision Detection Library <https://github.com/evouga/collisiondetection>`__
       - Inexact CCD (included for comparison with the original IPC library)
       - ???
-      - `github.com/evouga/collisiondetection <https://github.com/evouga/collisiondetection>`_
       - |:white_large_square:|
       - ``IPC_TOOLKIT_WITH_INEXACT_CCD``
 
@@ -141,19 +123,16 @@ The following dependencies are optionally used when building Python bindings:
     * - Name
       - Purpose
       - License
-      - Link
       - Enabled
       - CMake Option
-    * - Pybind11
+    * - `Pybind11 <https://github.com/pybind/pybind11>`__
       - Python bindings
       - BSD-3-Clause
-      - `github.com/pybind/pybind11 <https://github.com/pybind/pybind11>`_
       - |:white_check_mark:|
       - ``IPC_TOOLKIT_BUILD_PYTHON``
-    * - pybind11_json
+    * - `pybind11_json <https://github.com/pybind/pybind11_json>`__
       - JSON support for pybind11 (used in profiler)
       - MIT
-      - `github.com/pybind/pybind11_json <https://github.com/pybind/pybind11_json>`_
       - |:white_large_square:|
       - ``IPC_TOOLKIT_BUILD_PYTHON`` and ``IPC_TOOLKIT_WITH_PROFILER``
 
@@ -168,18 +147,15 @@ The following dependencies are optionally used when unit tests are enabled:
     * - Name
       - Purpose
       - License
-      - Link
       - Enabled
       - CMake Option
-    * - Catch2
+    * - `Catch2 <https://github.com/catchorg/Catch2.git>`__
       - Testing framework
       - BSL-1.0
-      - `github.com/catchorg/Catch2 <https://github.com/catchorg/Catch2.git>`_
       - |:white_check_mark:|
       - ``IPC_TOOLKIT_BUILD_TESTS``
-    * - finite-diff
+    * - `finite-diff <https://github.com/zfergus/finite-diff>`__
       - Finite-difference comparisons
       - MIT
-      - `github.com/zfergus/finite-diff <https://github.com/zfergus/finite-diff>`_
       - |:white_check_mark:|
       - ``IPC_TOOLKIT_BUILD_TESTS``
