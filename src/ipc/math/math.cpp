@@ -35,12 +35,19 @@ namespace {
         Eigen::Vector<double, std::min(rows, cols)>& sigma)
     {
         constexpr int k = std::min(rows, cols);
-        // Compute-time U/V options (runtime options are deprecated in Eigen).
         constexpr int COMPUTE_FULL_UV =
             Eigen::ComputeFullU | Eigen::ComputeFullV;
 
+#if EIGEN_VERSION_AT_LEAST(3, 4, 90)
+        // Compute-time U/V options (runtime options are deprecated in Eigen).
         Eigen::JacobiSVD<Eigen::Matrix<double, rows, cols>, COMPUTE_FULL_UV>
             svd(A);
+#else
+        // Eigen 3.4 reads JacobiSVD's second template argument as the QR
+        // preconditioner, so we pass the U/V options at run time instead.
+        Eigen::JacobiSVD<Eigen::Matrix<double, rows, cols>> svd(
+            A, COMPUTE_FULL_UV);
+#endif
 
         U = svd.matrixU();
         V = svd.matrixV();
