@@ -96,11 +96,13 @@ jobs:
           sub-packages: ${{ matrix.cuda_subpackages }}
           method: 'network'
 
+      # TODO: Remove the toolset pin when CUDA 13.2.0 works with the default MSVC (14.52 at the time of writing).
       - name: Setup MSVC (Windows)
         if: runner.os == 'Windows'
         uses: ilammy/msvc-dev-cmd@v1
         with:
           arch: x64
+          toolset: '14.44'
 
       - name: Get number of CPU cores
         uses: SimenB/github-actions-cpu-cores@v2
