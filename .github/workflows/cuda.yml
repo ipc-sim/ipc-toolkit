@@ -27,20 +27,14 @@ env:
 
 jobs:
   Build:
-    name: ${{ matrix.name }}${{ matrix.experimental && ' 13.3.1' || '' }} CUDA (${{ matrix.config }})
+    name: ${{ matrix.name }} CUDA (${{ matrix.config }})
     runs-on: ${{ matrix.os }}
-    # The experimental entry reports its result but never fails the workflow.
-    continue-on-error: ${{ matrix.experimental == true }}
     strategy:
       fail-fast: false
       matrix:
         os: [ubuntu-24.04, windows-latest]
         config: [Debug, Release]
-        # Only Windows uses this. Linux gets its toolkit from PantheonSim.
-        cuda: ['13.2.0', '13.3.1']
         exclude:
-          - os: ubuntu-24.04
-            cuda: '13.3.1'
           # The Windows toolkit install can't run in parallel jobs, so Windows
           # only builds Debug.
           - os: windows-latest
@@ -60,17 +54,6 @@ jobs:
             #   thrust - Thrust, and the CUB/libcudacxx headers it bundles
             # ("cccl"/"cub" are not valid Windows installer subpackage names.)
             cuda_subpackages: '["nvcc", "nvvm", "cudart", "crt", "thrust"]'
-            # CUDA 13.2.0 crashes on the image's newest MSVC (14.52), so the
-            # baseline entry stays on an older toolset (see "Setup MSVC").
-            msvc_toolset: '14.44'
-          # Does CUDA 13.3.1 fix that crash? This entry leaves the toolset
-          # unpinned (newest MSVC) to find out. If it passes, we can drop the
-          # pin and move the baseline to 13.3.1.
-          - os: windows-latest
-            cuda: '13.3.1'
-            experimental: true
-            msvc_toolset: ''
-            cache_suffix: '-cuda13.3.1'
     steps:
       - name: Checkout repository
         uses: actions/checkout@v6
@@ -107,24 +90,26 @@ jobs:
       # so CI compiles against both CCCL 2 and CCCL 3.
       - name: Install CUDA Toolkit (Windows)
         if: runner.os == 'Windows'
-        uses: Jimver/cuda-toolkit@v0.2.36
+        uses: Jimver/cuda-toolkit@v0.2.35
         with:
-          cuda: ${{ matrix.cuda }}
+          cuda: '13.2.0'
           sub-packages: ${{ matrix.cuda_subpackages }}
           method: 'network'
 
       # We pin the MSVC toolset instead of taking the image's newest one. The
       # runner image moved from 14.51 to 14.52 and CUDA 13.2's cudafe++ then
       # crashed (ACCESS_VIOLATION) while parsing its headers, even for CMake's
-      # empty compiler-ID file. The image keeps 14.44 (VS 2022 17.14) installed
-      # side by side, and CUDA 13 officially supports it. The tradeoff is that
-      # we stop testing the newest MSVC with CUDA until nvcc catches up.
+      # empty compiler-ID file. CUDA 13.3.1 crashes the same way on 14.52, so
+      # a newer toolkit doesn't help yet. The image keeps 14.44 (VS 2022
+      # 17.14) installed side by side, and CUDA 13 officially supports it. The
+      # tradeoff is that we stop testing the newest MSVC with CUDA until nvcc
+      # catches up.
       - name: Setup MSVC (Windows)
         if: runner.os == 'Windows'
         uses: ilammy/msvc-dev-cmd@v1
         with:
           arch: x64
-          toolset: ${{ matrix.msvc_toolset }}
+          toolset: '14.44'
 
       - name: Get number of CPU cores
         uses: SimenB/github-actions-cpu-cores@v2
@@ -149,8 +134,8 @@ jobs:
         uses: actions/cache/restore@v5
         with:
           path: ${{ env.CACHE_PATH }}
-          key: cuda-${{ runner.os }}-${{ matrix.config }}${{ matrix.cache_suffix }}-ccache-${{ github.run_id }}
-          restore-keys: cuda-${{ runner.os }}-${{ matrix.config }}${{ matrix.cache_suffix }}-ccache-
+          key: cuda-${{ runner.os }}-${{ matrix.config }}-ccache-${{ github.run_id }}
+          restore-keys: cuda-${{ runner.os }}-${{ matrix.config }}-ccache-
 
       - name: Prepare ccache
         shell: bash
@@ -216,7 +201,7 @@ jobs:
         uses: actions/cache/save@v5
         with:
           path: ${{ env.CACHE_PATH }}
-          key: cuda-${{ runner.os }}-${{ matrix.config }}${{ matrix.cache_suffix }}-ccache-${{ github.run_id }}
+          key: cuda-${{ runner.os }}-${{ matrix.config }}-ccache-${{ github.run_id }}
 
       # The GPU unit tests, minus the CCD and STQ ones on the cloth and puffer
       # ball meshes, which take several minutes each on a simulated GPU.
