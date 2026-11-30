@@ -96,14 +96,7 @@ jobs:
           sub-packages: ${{ matrix.cuda_subpackages }}
           method: 'network'
 
-      # We pin the MSVC toolset instead of taking the image's newest one. The
-      # runner image moved from 14.51 to 14.52 and CUDA 13.2's cudafe++ then
-      # crashed (ACCESS_VIOLATION) while parsing its headers, even for CMake's
-      # empty compiler-ID file. CUDA 13.3.1 crashes the same way on 14.52, so
-      # a newer toolkit doesn't help yet. The image keeps 14.44 (VS 2022
-      # 17.14) installed side by side, and CUDA 13 officially supports it. The
-      # tradeoff is that we stop testing the newest MSVC with CUDA until nvcc
-      # catches up.
+      # TODO: Remove the toolset pin when CUDA 13.2.0 works with the default MSVC (14.52 at the time of writing).
       - name: Setup MSVC (Windows)
         if: runner.os == 'Windows'
         uses: ilammy/msvc-dev-cmd@v1
