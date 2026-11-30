@@ -107,7 +107,7 @@ jobs:
       # so CI compiles against both CCCL 2 and CCCL 3.
       - name: Install CUDA Toolkit (Windows)
         if: runner.os == 'Windows'
-        uses: Jimver/cuda-toolkit@v0.2.35
+        uses: Jimver/cuda-toolkit@v0.2.36
         with:
           cuda: ${{ matrix.cuda }}
           sub-packages: ${{ matrix.cuda_subpackages }}
