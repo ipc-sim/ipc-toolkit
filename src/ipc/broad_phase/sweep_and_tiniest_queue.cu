@@ -1,10 +1,7 @@
 #include "sweep_and_tiniest_queue.hpp"
 
-#include <ipc/candidates/candidate_vector.hpp>
-
-#ifdef IPC_TOOLKIT_WITH_CUDA
-
 #include <ipc/broad_phase/details/connectivity_filters.hpp>
+#include <ipc/candidates/candidate_vector.hpp>
 
 #include <scalable_ccd/cuda/broad_phase/broad_phase.cuh>
 
@@ -286,5 +283,3 @@ bool SweepAndTiniestQueue::can_faces_collide(size_t fai, size_t fbi) const
 }
 
 } // namespace ipc
-
-#endif
