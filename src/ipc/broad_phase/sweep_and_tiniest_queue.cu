@@ -1,8 +1,7 @@
 #include "sweep_and_tiniest_queue.hpp"
 
-#include <ipc/candidates/candidate_vector.hpp>
-
 #include <ipc/broad_phase/details/connectivity_filters.hpp>
+#include <ipc/candidates/candidate_vector.hpp>
 
 #include <scalable_ccd/cuda/broad_phase/broad_phase.cuh>
 
