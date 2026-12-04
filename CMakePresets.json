@@ -90,42 +90,49 @@
   "buildPresets": [{
       "name": "release",
       "configurePreset": "release",
+      "configuration": "Release",
       "displayName": "Release Build",
       "description": "Base preset for release builds"
     },
     {
       "name": "debug",
       "configurePreset": "debug",
+      "configuration": "Debug",
       "displayName": "Debug Build",
       "description": "Base preset for debug builds"
     },
     {
       "name": "default-build",
       "configurePreset": "default",
+      "configuration": "Release",
       "displayName": "Default Configuration",
       "description": "Build using default configuration"
     },
     {
       "name": "cuda-release",
       "configurePreset": "cuda-release",
+      "configuration": "Release",
       "displayName": "CUDA (Release)",
       "description": "Build with CUDA support"
     },
     {
       "name": "cuda-debug",
       "configurePreset": "cuda-debug",
+      "configuration": "Debug",
       "displayName": "CUDA (Debug)",
       "description": "Debug build with CUDA support"
     },
     {
       "name": "test",
       "configurePreset": "test",
+      "configuration": "Debug",
       "displayName": "Unit Tests",
       "description": "Build for running tests"
     },
     {
       "name": "python",
       "configurePreset": "python",
+      "configuration": "Release",
       "displayName": "Python Bindings",
       "description": "Build with Python bindings enabled"
     }
@@ -134,6 +141,7 @@
       "name": "default-tests",
       "description": "Run default tests",
       "configurePreset": "test",
+      "configuration": "Debug",
       "execution": {
         "stopOnFailure": true
       }
@@ -142,6 +150,7 @@
       "name": "cuda-tests-release",
       "description": "Run tests with CUDA (Release) enabled",
       "configurePreset": "cuda-release",
+      "configuration": "Release",
       "execution": {
         "stopOnFailure": true
       }
@@ -150,6 +159,7 @@
       "name": "cuda-tests-debug",
       "description": "Run tests with CUDA (Debug) enabled",
       "configurePreset": "cuda-debug",
+      "configuration": "Debug",
       "execution": {
         "stopOnFailure": true
       }
