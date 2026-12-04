@@ -1,6 +1,7 @@
 #include "lbvh.hpp"
 
 #include <ipc/broad_phase/details/connectivity_filters.hpp>
+#include <ipc/broad_phase/details/distance_cull.hpp>
 #include <ipc/broad_phase/details/lbvh_build.hpp>
 #include <ipc/broad_phase/details/lbvh_traverse.hpp>
 #include <ipc/candidates/candidate_vector.hpp>
@@ -36,6 +37,48 @@ LBVH::LBVH() : BroadPhase()
 }
 
 LBVH::~LBVH() = default;
+
+void LBVH::build(
+    Eigen::ConstRef<Eigen::MatrixXd> vertices,
+    Eigen::ConstRef<Eigen::MatrixXi> edges,
+    Eigen::ConstRef<Eigen::MatrixXi> faces,
+    const double inflation_radius)
+{
+    BroadPhase::build(vertices, edges, faces, inflation_radius);
+
+    // Retain the positions for the distance filter (clear(), which the base
+    // build already invoked, dropped any previous copy).
+    if (distance_filter.has_value() && vertices.rows() > 0) {
+        const bool is_3d = vertices.cols() == 3;
+        filter_positions.resize(vertices.rows());
+        for (Eigen::Index i = 0; i < vertices.rows(); i++) {
+            filter_positions[i] = Eigen::Vector3d(
+                vertices(i, 0), vertices(i, 1), is_3d ? vertices(i, 2) : 0.0);
+        }
+
+        const double required_inflation =
+            (1 + distance_filter->margin) * distance_filter->dhat / 2;
+        if (inflation_radius < required_inflation) {
+            logger().warn(
+                "LBVH: inflation_radius ({}) is below "
+                "(1 + margin) * dhat / 2 ({}); the AABB stage can prune "
+                "pairs the distance filter is entitled to keep",
+                inflation_radius, required_inflation);
+        }
+    }
+}
+
+void LBVH::build(
+    Eigen::ConstRef<Eigen::MatrixXd> vertices_t0,
+    Eigen::ConstRef<Eigen::MatrixXd> vertices_t1,
+    Eigen::ConstRef<Eigen::MatrixXi> edges,
+    Eigen::ConstRef<Eigen::MatrixXi> faces,
+    const double inflation_radius)
+{
+    // The distance filter does not apply to a two-position build; clear()
+    // (via the base build) drops any previously retained positions.
+    BroadPhase::build(vertices_t0, vertices_t1, edges, faces, inflation_radius);
+}
 
 void LBVH::build(
     Eigen::ConstRef<Eigen::MatrixXi> edges,
@@ -195,6 +238,8 @@ void LBVH::clear()
     // Clear vertex IDs
     edge_vertex_ids.clear();
     face_vertex_ids.clear();
+
+    filter_positions.clear();
 }
 
 namespace {
@@ -266,7 +311,7 @@ namespace {
             // 1. Create a buffer of the correct architecture-dependent size
             alignas(xs::default_arch::alignment())
                 std::array<float, batch_t::size>
-                    buffer {};
+                    buffer { };
 
 #ifdef __clang__
 #pragma unroll
@@ -413,6 +458,36 @@ void LBVH::detect_candidates(
     }
 }
 
+namespace {
+    /// Compose the exact-distance cull (see BroadPhase::DistanceFilter) into
+    /// a can_collide predicate. GetA/GetB load the two primitives' vertex
+    /// ids (NA and NB of them) from the pair's post-swap (i, j) ids.
+    template <int NA, int NB, typename GetA, typename GetB>
+    std::function<bool(size_t, size_t)> with_distance_cull(
+        std::function<bool(size_t, size_t)> base,
+        const double threshold_sq,
+        const std::vector<Eigen::Vector3d>& positions,
+        const GetA get_a,
+        const GetB get_b)
+    {
+        return [=, &positions](size_t i, size_t j) {
+            if (!base(i, j)) {
+                return false;
+            }
+            index_t a[NA];
+            get_a(i, a);
+            index_t b[NB];
+            get_b(j, b);
+            return details::primitive_distance_sq<NA, NB>(
+                       a, b,
+                       [&](const index_t v) -> const Eigen::Vector3d& {
+                           return positions[v];
+                       })
+                < threshold_sq;
+        };
+    }
+} // namespace
+
 void LBVH::detect_vertex_vertex_candidates(
     CandidateVector<VertexVertexCandidate>& candidates) const
 {
@@ -423,8 +498,14 @@ void LBVH::detect_vertex_vertex_candidates(
 
     IPC_TOOLKIT_PROFILE_BLOCK("LBVH::detect_vertex_vertex_candidates");
 
-    detect_candidates(
-        vertex_bvh, vertex_rightmost_leaves, can_vertices_collide, candidates);
+    std::function<bool(size_t, size_t)> filter = can_vertices_collide;
+    if (distance_filter.has_value() && !filter_positions.empty()) {
+        filter = with_distance_cull<1, 1>(
+            filter, distance_filter->threshold_sq(), filter_positions,
+            [](size_t i, index_t(&a)[1]) { a[0] = index_t(i); },
+            [](size_t j, index_t(&b)[1]) { b[0] = index_t(j); });
+    }
+    detect_candidates(vertex_bvh, vertex_rightmost_leaves, filter, candidates);
 }
 
 void LBVH::detect_edge_vertex_candidates(
@@ -439,9 +520,19 @@ void LBVH::detect_edge_vertex_candidates(
 
     // In 2D and for codimensional edge-vertex collisions, there are more
     // vertices than edges, so we want to iterate over the edges.
+    std::function<bool(size_t, size_t)> filter =
+        std::bind(&LBVH::can_edge_vertex_collide, this, _1, _2);
+    if (distance_filter.has_value() && !filter_positions.empty()) {
+        filter = with_distance_cull<2, 1>(
+            filter, distance_filter->threshold_sq(), filter_positions,
+            [this](size_t i, index_t(&a)[2]) {
+                a[0] = edge_vertex_ids[i][0];
+                a[1] = edge_vertex_ids[i][1];
+            },
+            [](size_t j, index_t(&b)[1]) { b[0] = index_t(j); });
+    }
     detect_candidates(
-        edge_bvh, vertex_bvh, vertex_rightmost_leaves,
-        std::bind(&LBVH::can_edge_vertex_collide, this, _1, _2), candidates);
+        edge_bvh, vertex_bvh, vertex_rightmost_leaves, filter, candidates);
 }
 
 void LBVH::detect_edge_edge_candidates(
@@ -454,9 +545,18 @@ void LBVH::detect_edge_edge_candidates(
 
     IPC_TOOLKIT_PROFILE_BLOCK("LBVH::detect_edge_edge_candidates");
 
-    detect_candidates(
-        edge_bvh, edge_rightmost_leaves,
-        std::bind(&LBVH::can_edges_collide, this, _1, _2), candidates);
+    std::function<bool(size_t, size_t)> filter =
+        std::bind(&LBVH::can_edges_collide, this, _1, _2);
+    if (distance_filter.has_value() && !filter_positions.empty()) {
+        const auto get_edge = [this](size_t i, index_t(&a)[2]) {
+            a[0] = edge_vertex_ids[i][0];
+            a[1] = edge_vertex_ids[i][1];
+        };
+        filter = with_distance_cull<2, 2>(
+            filter, distance_filter->threshold_sq(), filter_positions, get_edge,
+            get_edge);
+    }
+    detect_candidates(edge_bvh, edge_rightmost_leaves, filter, candidates);
 }
 
 void LBVH::detect_face_vertex_candidates(
@@ -470,9 +570,20 @@ void LBVH::detect_face_vertex_candidates(
     IPC_TOOLKIT_PROFILE_BLOCK("LBVH::detect_face_vertex_candidates");
 
     // The ratio vertices:faces is 1:2, so we want to iterate over the vertices.
+    std::function<bool(size_t, size_t)> filter =
+        std::bind(&LBVH::can_face_vertex_collide, this, _1, _2);
+    if (distance_filter.has_value() && !filter_positions.empty()) {
+        filter = with_distance_cull<3, 1>(
+            filter, distance_filter->threshold_sq(), filter_positions,
+            [this](size_t i, index_t(&a)[3]) {
+                a[0] = face_vertex_ids[i][0];
+                a[1] = face_vertex_ids[i][1];
+                a[2] = face_vertex_ids[i][2];
+            },
+            [](size_t j, index_t(&b)[1]) { b[0] = index_t(j); });
+    }
     detect_candidates<FaceVertexCandidate, /*swap_order=*/true>(
-        vertex_bvh, face_bvh, face_rightmost_leaves,
-        std::bind(&LBVH::can_face_vertex_collide, this, _1, _2), candidates);
+        vertex_bvh, face_bvh, face_rightmost_leaves, filter, candidates);
 }
 
 void LBVH::detect_edge_face_candidates(
@@ -569,7 +680,7 @@ void LBVH::detect_vertex_vertex_candidates(
 
     detect_candidates<VertexVertexCandidate, /*swap_order=*/true>(
         other.vertices.data(), other.vertices.size(), vertex_bvh,
-        /*rightmost_leaves=*/ {}, can_collide, candidates);
+        /*rightmost_leaves=*/ { }, can_collide, candidates);
 }
 
 void LBVH::detect_edge_vertex_candidates(
@@ -586,7 +697,7 @@ void LBVH::detect_edge_vertex_candidates(
 
     detect_candidates<EdgeVertexCandidate, /*swap_order=*/true>(
         other.vertices.data(), other.vertices.size(), edge_bvh,
-        /*rightmost_leaves=*/ {}, can_collide, candidates);
+        /*rightmost_leaves=*/ { }, can_collide, candidates);
 }
 
 void LBVH::detect_vertex_edge_candidates(
@@ -603,7 +714,7 @@ void LBVH::detect_vertex_edge_candidates(
 
     detect_candidates<EdgeVertexCandidate, /*swap_order=*/false>(
         other.edges.data(), other.edges.size(), vertex_bvh,
-        /*rightmost_leaves=*/ {}, can_collide, candidates);
+        /*rightmost_leaves=*/ { }, can_collide, candidates);
 }
 
 void LBVH::detect_edge_edge_candidates(
@@ -620,7 +731,7 @@ void LBVH::detect_edge_edge_candidates(
 
     detect_candidates<EdgeEdgeCandidate, /*swap_order=*/true>(
         other.edges.data(), other.edges.size(), edge_bvh,
-        /*rightmost_leaves=*/ {}, can_collide, candidates);
+        /*rightmost_leaves=*/ { }, can_collide, candidates);
 }
 
 void LBVH::detect_face_vertex_candidates(
@@ -637,7 +748,7 @@ void LBVH::detect_face_vertex_candidates(
 
     detect_candidates<FaceVertexCandidate, /*swap_order=*/true>(
         other.vertices.data(), other.vertices.size(), face_bvh,
-        /*rightmost_leaves=*/ {}, can_collide, candidates);
+        /*rightmost_leaves=*/ { }, can_collide, candidates);
 }
 
 void LBVH::detect_vertex_face_candidates(
@@ -654,7 +765,7 @@ void LBVH::detect_vertex_face_candidates(
 
     detect_candidates<FaceVertexCandidate, /*swap_order=*/false>(
         other.faces.data(), other.faces.size(), vertex_bvh,
-        /*rightmost_leaves=*/ {}, can_collide, candidates);
+        /*rightmost_leaves=*/ { }, can_collide, candidates);
 }
 
 // ============================================================================

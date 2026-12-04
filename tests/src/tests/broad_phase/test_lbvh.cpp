@@ -9,6 +9,8 @@
 #include <ipc/broad_phase/brute_force.hpp>
 #include <ipc/broad_phase/spatial_hash.hpp>
 #include <ipc/broad_phase/lbvh.hpp>
+#include <ipc/distance/edge_edge.hpp>
+#include <ipc/distance/point_triangle.hpp>
 #include <ipc/utils/profiler.hpp>
 
 #include <igl/edges.h>
@@ -610,4 +612,106 @@ TEST_CASE("Benchmark LBVH::build", "[!benchmark][broad_phase][lbvh]")
         // The cuda::LBVH counterpart lives in test_gpu_lbvh.cu, behind the
         // GPU skip.
     }
+}
+TEST_CASE("LBVH distance filter", "[broad_phase][lbvh][distance_filter]")
+{
+    std::string mesh_name = "cloth_ball92.ply";
+#ifdef NDEBUG
+    SECTION("Cloth-Ball") { mesh_name = "cloth_ball92.ply"; }
+    SECTION("Cloth-Funnel") { mesh_name = "cloth-funnel/227.ply"; }
+#endif
+
+    Eigen::MatrixXd vertices;
+    Eigen::MatrixXi edges, faces;
+    REQUIRE(tests::load_mesh(mesh_name, vertices, edges, faces));
+
+    const double dhat = 1e-3
+        * (vertices.colwise().maxCoeff() - vertices.colwise().minCoeff())
+              .norm();
+    const double inflation_radius = dhat / 2; // NormalCollisions convention
+
+    // Plain AABB candidates and the exact live subset (distance < dhat).
+    LBVH plain;
+    plain.build(vertices, edges, faces, inflation_radius);
+
+    LBVH filtered;
+    filtered.distance_filter = BroadPhase::DistanceFilter { dhat };
+    filtered.build(vertices, edges, faces, inflation_radius);
+
+    LBVH widened;
+    widened.distance_filter = BroadPhase::DistanceFilter { dhat, 0.5 };
+    widened.build(vertices, edges, faces, inflation_radius);
+
+    const auto sorted = [](auto candidates) {
+        std::sort(candidates.begin(), candidates.end());
+        return candidates;
+    };
+
+    const auto check = [&](auto detect, auto distance_sq) {
+        using CandidateVectorT =
+            std::decay_t<decltype(std::get<0>(detect(plain)))>;
+
+        const auto [plain_set] = detect(plain);
+        const auto [filtered_set] = detect(filtered);
+        const auto [widened_set] = detect(widened);
+
+        // Reference: the plain set post-filtered by the exact distance.
+        CandidateVectorT expected;
+        for (const auto& candidate : plain_set) {
+            if (distance_sq(candidate) < dhat * dhat) {
+                expected.push_back(candidate);
+            }
+        }
+
+        // margin = 0 emits exactly the live set: both sides make the
+        // decision with the same double-precision distance functions.
+        const auto sorted_filtered = sorted(filtered_set);
+        REQUIRE(sorted_filtered == sorted(expected));
+
+        // margin > 0 emits a superset of the live set and a subset of the
+        // plain AABB set.
+        const auto sorted_widened = sorted(widened_set);
+        CHECK(
+            std::includes(
+                sorted_widened.begin(), sorted_widened.end(),
+                sorted_filtered.begin(), sorted_filtered.end()));
+        const auto sorted_plain = sorted(plain_set);
+        CHECK(
+            std::includes(
+                sorted_plain.begin(), sorted_plain.end(),
+                sorted_widened.begin(), sorted_widened.end()));
+    };
+
+    check(
+        [](const LBVH& bp) {
+            CandidateVector<EdgeEdgeCandidate> c;
+            bp.detect_edge_edge_candidates(c);
+            return std::make_tuple(std::move(c));
+        },
+        [&](const EdgeEdgeCandidate& c) {
+            return edge_edge_distance(
+                vertices.row(edges(c.edge0_id, 0)),
+                vertices.row(edges(c.edge0_id, 1)),
+                vertices.row(edges(c.edge1_id, 0)),
+                vertices.row(edges(c.edge1_id, 1)));
+        });
+
+    check(
+        [](const LBVH& bp) {
+            CandidateVector<FaceVertexCandidate> c;
+            bp.detect_face_vertex_candidates(c);
+            return std::make_tuple(std::move(c));
+        },
+        [&](const FaceVertexCandidate& c) {
+            return point_triangle_distance(
+                vertices.row(c.vertex_id), vertices.row(faces(c.face_id, 0)),
+                vertices.row(faces(c.face_id, 1)),
+                vertices.row(faces(c.face_id, 2)));
+        });
+
+    // EF and FF are not distance-typed: the filter must leave them alone.
+    CandidateVector<EdgeFaceCandidate> ef_plain, ef_filtered;
+    plain.detect_edge_face_candidates(ef_plain);
+    filtered.detect_edge_face_candidates(ef_filtered);
+    REQUIRE(sorted(ef_plain) == sorted(ef_filtered));
 }

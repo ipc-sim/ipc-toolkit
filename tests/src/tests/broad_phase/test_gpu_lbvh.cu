@@ -18,6 +18,7 @@
 
 #include <ipc/broad_phase/lbvh.hpp>
 #include <ipc/broad_phase/cuda/lbvh.hpp>
+#include <ipc/collisions/normal/normal_collisions.hpp>
 
 #include <catch2/benchmark/catch_benchmark.hpp>
 #include <catch2/catch_test_macros.hpp>
@@ -27,6 +28,8 @@
 #include <igl/readCSV.h>
 
 #include <algorithm>
+#include <chrono>
+#include <cstdio>
 #include <array>
 #include <string>
 #include <vector>
@@ -557,3 +560,160 @@ TEST_CASE(
 }
 
 #endif // IPC_TOOLKIT_WITH_CUDA
+
+TEST_CASE(
+    "GPU LBVH distance filter",
+    "[broad_phase][lbvh][cuda][gpu][distance_filter]")
+{
+    Eigen::MatrixXd vertices;
+    Eigen::MatrixXi edges, faces;
+    REQUIRE(tests::load_mesh("cloth_ball92.ply", vertices, edges, faces));
+
+    const double dhat = 1e-3
+        * (vertices.colwise().maxCoeff() - vertices.colwise().minCoeff())
+              .norm();
+    const double inflation_radius = dhat / 2;
+
+    const double margin = GENERATE(0.0, 0.5);
+    CAPTURE(margin);
+
+    // Both backends with the same filter: the culling decisions run the
+    // same ipc:: distance functions in double on both, so the candidate
+    // sets must match exactly.
+    ipc::LBVH cpu;
+    cpu.distance_filter = BroadPhase::DistanceFilter { dhat, margin };
+    cpu.build(vertices, edges, faces, inflation_radius);
+
+    ipc::cuda::LBVH gpu;
+    gpu.distance_filter = BroadPhase::DistanceFilter { dhat, margin };
+    gpu.build(vertices, edges, faces, inflation_radius);
+
+    const auto sorted = [](auto candidates) {
+        std::sort(candidates.begin(), candidates.end());
+        return candidates;
+    };
+
+    CandidateVector<EdgeEdgeCandidate> cpu_ee, gpu_ee;
+    cpu.detect_edge_edge_candidates(cpu_ee);
+    gpu.detect_edge_edge_candidates(gpu_ee);
+    REQUIRE(sorted(cpu_ee) == sorted(gpu_ee));
+
+    CandidateVector<FaceVertexCandidate> cpu_fv, gpu_fv;
+    cpu.detect_face_vertex_candidates(cpu_fv);
+    gpu.detect_face_vertex_candidates(gpu_fv);
+    REQUIRE(sorted(cpu_fv) == sorted(gpu_fv));
+
+    CandidateVector<EdgeVertexCandidate> cpu_ev, gpu_ev;
+    cpu.detect_edge_vertex_candidates(cpu_ev);
+    gpu.detect_edge_vertex_candidates(gpu_ev);
+    REQUIRE(sorted(cpu_ev) == sorted(gpu_ev));
+
+    CandidateVector<VertexVertexCandidate> cpu_vv, gpu_vv;
+    cpu.detect_vertex_vertex_candidates(cpu_vv);
+    gpu.detect_vertex_vertex_candidates(gpu_vv);
+    REQUIRE(sorted(cpu_vv) == sorted(gpu_vv));
+
+    // A dynamic (two-position) build must ignore the filter: its output
+    // matches an unfiltered dynamic build.
+    // The static build aliases to the dynamic build with identical
+    // endpoints (which IS filtered), so distinct matrices are needed to
+    // exercise the genuinely dynamic path.
+    ipc::cuda::LBVH gpu_dynamic, gpu_dynamic_plain;
+    gpu_dynamic.distance_filter = BroadPhase::DistanceFilter { dhat, margin };
+    Eigen::MatrixXd vertices_t1 = vertices;
+    vertices_t1.col(1).array() += 1e-12; // distinct storage and values
+    CandidateVector<EdgeEdgeCandidate> dyn_ee, dyn_plain_ee;
+    gpu_dynamic.build(vertices, vertices_t1, edges, faces, inflation_radius);
+    gpu_dynamic.detect_edge_edge_candidates(dyn_ee);
+    gpu_dynamic_plain.build(
+        vertices, vertices_t1, edges, faces, inflation_radius);
+    gpu_dynamic_plain.detect_edge_edge_candidates(dyn_plain_ee);
+    REQUIRE(sorted(dyn_ee) == sorted(dyn_plain_ee));
+}
+
+// Timing/compression numbers for the DistanceFilter PR. Hidden: run with
+//   ipc_toolkit_tests "[lbvh_distance_filter_bench]"
+TEST_CASE(
+    "Benchmark LBVH distance filter",
+    "[!benchmark][broad_phase][lbvh][cuda][gpu][lbvh_distance_filter_bench]")
+{
+    using Clock = std::chrono::high_resolution_clock;
+    constexpr int SAMPLES = 10;
+
+    const std::array<std::string, 6> scenes = {
+        "cloth-funnel/227.ply",
+        "armadillo-rollers/326.ply",
+        "rod-twist/3036.ply",
+        "cloth_ball92.ply",
+        "n-body-simulation/balls16_18.ply",
+        "puffer-ball/20.ply",
+    };
+    const double dhat_rel = GENERATE(1e-3, 1e-4);
+
+    for (const auto& scene : scenes) {
+        Eigen::MatrixXd vertices;
+        Eigen::MatrixXi edges, faces;
+        REQUIRE(tests::load_mesh(scene, vertices, edges, faces));
+
+        const double dhat = dhat_rel
+            * (vertices.colwise().maxCoeff() - vertices.colwise().minCoeff())
+                  .norm();
+
+        const auto time_detect = [&](auto& bp) {
+            CandidateVector<EdgeEdgeCandidate> ee;
+            CandidateVector<FaceVertexCandidate> fv;
+            bp.detect_edge_edge_candidates(ee); // warm-up
+            bp.detect_face_vertex_candidates(fv);
+            const auto t0 = Clock::now();
+            for (int i = 0; i < SAMPLES; ++i) {
+                bp.detect_edge_edge_candidates(ee);
+                bp.detect_face_vertex_candidates(fv);
+            }
+            const auto t1 = Clock::now();
+            return std::make_tuple(
+                std::chrono::duration<double, std::milli>(t1 - t0).count()
+                    / SAMPLES,
+                ee.size(), fv.size());
+        };
+
+        const auto run = [&](auto& bp, const char* label) {
+            bp.build(vertices, edges, faces, dhat / 2);
+            const auto [ms, n_ee, n_fv] = time_detect(bp);
+            printf(
+                "%-28s dhat=%.0e %-14s %9.3f ms  EE=%-9zu FV=%zu\n",
+                scene.c_str(), dhat_rel, label, ms, n_ee, n_fv);
+        };
+
+        ipc::LBVH cpu_plain, cpu_filtered;
+        cpu_filtered.distance_filter = BroadPhase::DistanceFilter { dhat };
+        run(cpu_plain, "cpu");
+        run(cpu_filtered, "cpu+filter");
+
+        ipc::cuda::LBVH gpu_plain, gpu_filtered;
+        gpu_filtered.distance_filter = BroadPhase::DistanceFilter { dhat };
+        run(gpu_plain, "gpu");
+        run(gpu_filtered, "gpu+filter");
+
+        // End-to-end: the narrow phase consumes the candidates, so the
+        // filter's compression shows up as NormalCollisions::build time.
+        const CollisionMesh mesh(vertices, edges, faces);
+        const auto time_normal_build = [&](BroadPhase* bp, const char* label) {
+            NormalCollisions collisions;
+            collisions.build(mesh, vertices, dhat, std::nullopt, bp); // warm
+            const auto t0 = Clock::now();
+            for (int i = 0; i < SAMPLES; ++i) {
+                collisions.build(mesh, vertices, dhat, std::nullopt, bp);
+            }
+            const auto t1 = Clock::now();
+            printf(
+                "%-28s dhat=%.0e %-14s %9.3f ms  collisions=%zu\n",
+                scene.c_str(), dhat_rel, label,
+                std::chrono::duration<double, std::milli>(t1 - t0).count()
+                    / SAMPLES,
+                collisions.size());
+        };
+        time_normal_build(&gpu_plain, "e2e gpu");
+        time_normal_build(&gpu_filtered, "e2e gpu+filter");
+        fflush(stdout);
+    }
+}
