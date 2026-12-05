@@ -12,6 +12,8 @@
 
 #include <Eigen/Core>
 
+#include <optional>
+
 namespace ipc {
 
 class Candidates; // Forward declaration
@@ -103,6 +105,45 @@ public:
 
     /// @brief Filter for determining if two vertices can collide.
     CollisionFilter can_vertices_collide;
+
+    /// @brief Cull candidates whose exact primitive distance is at least
+    /// (1 + margin) * dhat.
+    ///
+    /// Opt-in: when set, a broad phase that supports it (ipc::LBVH and
+    /// ipc::cuda::LBVH) replaces the AABB leaf test for the distance-typed
+    /// candidates (VV, EV, EE, FV) with the exact primitive distance against
+    /// dhat, so the emitted set shrinks from the AABB-overlap superset to
+    /// exactly the pairs within the barrier's support. EF and FF candidates
+    /// (which have no cheap exact distance) and dynamic two-position (t0,
+    /// t1) builds are unaffected.
+    ///
+    /// Any broad phase is free to ignore the filter: its output is required
+    /// to contain every pair within dhat, and the unfiltered AABB set
+    /// already does.
+    ///
+    /// The caller must build with inflation_radius >= (1 + margin) * dhat /
+    /// 2 (the NormalCollisions::build convention is dhat / 2), or the AABB
+    /// stage can prune pairs the filter is entitled to keep.
+    struct DistanceFilter {
+        /// @brief The barrier activation distance (unsquared).
+        double dhat;
+        /// @brief Relative widening of the threshold: pairs within
+        /// (1 + margin) * dhat are kept. Zero emits exactly the pairs the
+        /// barrier needs; a positive value leaves headroom, e.g. so a
+        /// candidate set can be reused across sub-steps whose motion is
+        /// bounded.
+        double margin = 0;
+
+        /// @brief The squared culling threshold ((1 + margin) * dhat)^2.
+        double threshold_sq() const
+        {
+            const double thr = (1 + margin) * dhat;
+            return thr * thr;
+        }
+    };
+
+    /// @brief Optional exact-distance candidate culling (see DistanceFilter).
+    std::optional<DistanceFilter> distance_filter;
 
 protected:
     /// @brief Build the broad phase for collision detection.

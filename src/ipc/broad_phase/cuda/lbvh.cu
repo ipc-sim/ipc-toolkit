@@ -6,6 +6,7 @@
 
 #include <ipc/broad_phase/cuda/lbvh_impl.cuh>
 #include <ipc/broad_phase/details/connectivity_filters.hpp>
+#include <ipc/broad_phase/details/distance_cull.hpp>
 #include <ipc/broad_phase/details/lbvh_build.hpp>
 #include <ipc/broad_phase/details/lbvh_traverse.hpp>
 #include <ipc/math/morton.hpp>
@@ -462,12 +463,12 @@ namespace {
         IPC_TOOLKIT_CUDA_CHECK(
             cub::DeviceReduce::Reduce(
                 nullptr, temp_bytes, domains, impl.domain.data(), n_vertices,
-                DomainReduce {}, init));
+                DomainReduce { }, init));
         impl.reduce_temp.resize(temp_bytes);
         IPC_TOOLKIT_CUDA_CHECK(
             cub::DeviceReduce::Reduce(
                 impl.reduce_temp.data(), temp_bytes, domains,
-                impl.domain.data(), n_vertices, DomainReduce {}, init));
+                impl.domain.data(), n_vertices, DomainReduce { }, init));
     }
 
     /// @brief Upload vertex positions column-major, straight from the matrix
@@ -693,6 +694,10 @@ namespace {
         const int32_t* __restrict__ target_rightmost,
         const int32_t* __restrict__ source_conn,
         const int32_t* __restrict__ target_conn,
+        const double* __restrict__ positions,
+        const int n_positions,
+        const int positions_dim,
+        const double cull_sq,
         LBVH::CandidatePair* __restrict__ out_pairs,
         unsigned long long* __restrict__ counter,
         const unsigned long long capacity)
@@ -715,11 +720,39 @@ namespace {
                 int32_t leaf_ids[TargetCount];
                 load_vertex_ids<TargetCount>(
                     leaf.primitive_id, target_conn, leaf_ids);
-                if (!ipc::details::share_vertex(query_ids, leaf_ids)) {
-                    emit_pair<swap_order>(
-                        query.primitive_id, leaf.primitive_id, out_pairs,
-                        counter, capacity);
+                if (ipc::details::share_vertex(query_ids, leaf_ids)) {
+                    return;
                 }
+                // Exact-distance culling (see BroadPhase::DistanceFilter):
+                // the same ipc:: distance functions the CPU path calls, in
+                // double, so the two backends cull identically.
+                if constexpr (
+                    ipc::details::has_primitive_distance_v<
+                        SourceCount, TargetCount>) {
+                    const auto point_d = [&](const int32_t v) {
+                        return Eigen::Vector3d(
+                            positions[v], positions[n_positions + v],
+                            positions_dim == 3 ? positions[2 * n_positions + v]
+                                               : 0.0);
+                    };
+                    const auto point_f = [&](const int32_t v) {
+                        return Eigen::Vector3f(
+                            float(positions[v]),
+                            float(positions[n_positions + v]),
+                            positions_dim == 3
+                                ? float(positions[2 * n_positions + v])
+                                : 0.0f);
+                    };
+                    if (cull_sq >= 0
+                        && ipc::details::culled_by_distance<
+                            SourceCount, TargetCount>(
+                            query_ids, leaf_ids, point_f, point_d, cull_sq)) {
+                        return;
+                    }
+                }
+                emit_pair<swap_order>(
+                    query.primitive_id, leaf.primitive_id, out_pairs, counter,
+                    capacity);
             });
     }
 
@@ -940,7 +973,9 @@ namespace {
                     source.nodes.data(), n_source_leaves, source_leaf_offset,
                     target.nodes.data(), target_size,
                     target.rightmost_leaves.data(), T::source_conn(impl),
-                    T::target_conn(impl), buf.pairs.data(), impl.counter.data(),
+                    T::target_conn(impl), impl.vertices_t0.data(),
+                    impl.cull_n_vertices, impl.cull_dim, impl.cull_threshold_sq,
+                    buf.pairs.data(), impl.counter.data(),
                     static_cast<unsigned long long>(capacity));
             IPC_TOOLKIT_CUDA_CHECK(cudaGetLastError());
 
@@ -1185,6 +1220,24 @@ void LBVH::build(
     }
     const double* d_vertices_t1 =
         same_vertices ? device.vertices_t0.data() : device.vertices_t1.data();
+
+    // Capture the distance-filter state (see BroadPhase::DistanceFilter).
+    // Only a static build has positions the filter can test; clear() has
+    // already reset the state for every other path.
+    if (distance_filter.has_value() && same_vertices) {
+        device.cull_threshold_sq = distance_filter->threshold_sq();
+        device.cull_n_vertices = n_vertices;
+        device.cull_dim = dim;
+        const double required_inflation =
+            (1 + distance_filter->margin) * distance_filter->dhat / 2;
+        if (inflation_radius < required_inflation) {
+            logger().warn(
+                "cuda::LBVH: inflation_radius ({}) is below "
+                "(1 + margin) * dhat / 2 ({}); the AABB stage can prune "
+                "pairs the distance filter is entitled to keep",
+                inflation_radius, required_inflation);
+        }
+    }
 
     // Build vertex boxes on the device (always 3-wide storage).
     {
