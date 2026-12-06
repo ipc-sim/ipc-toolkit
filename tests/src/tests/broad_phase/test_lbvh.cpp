@@ -9,6 +9,7 @@
 #include <ipc/broad_phase/brute_force.hpp>
 #include <ipc/broad_phase/spatial_hash.hpp>
 #include <ipc/broad_phase/lbvh.hpp>
+#include <ipc/candidates/candidates.hpp>
 #include <ipc/distance/edge_edge.hpp>
 #include <ipc/distance/point_triangle.hpp>
 #include <ipc/utils/profiler.hpp>
@@ -714,4 +715,52 @@ TEST_CASE("LBVH distance filter", "[broad_phase][lbvh][distance_filter]")
     plain.detect_edge_face_candidates(ef_plain);
     filtered.detect_edge_face_candidates(ef_filtered);
     REQUIRE(sorted(ef_plain) == sorted(ef_filtered));
+}
+
+// A pair of primitives with thicknesses activates within the sum of its
+// thicknesses plus dhat, so culling at (1 + margin) * dhat would drop live
+// pairs. Candidates::build routes thickness meshes through the prebuilt-AABBs
+// build, to which the filter does not apply: pin that the filtered output is
+// the plain AABB set, not a culled one.
+TEST_CASE(
+    "LBVH distance filter ignores thickness meshes",
+    "[broad_phase][lbvh][distance_filter]")
+{
+    Eigen::MatrixXd vertices;
+    Eigen::MatrixXi edges, faces;
+    REQUIRE(tests::load_mesh("cloth_ball92.ply", vertices, edges, faces));
+
+    const double dhat = 1e-3
+        * (vertices.colwise().maxCoeff() - vertices.colwise().minCoeff())
+              .norm();
+
+    CollisionMesh mesh(vertices, edges, faces);
+    mesh.set_vertex_thickness(
+        Eigen::VectorXd::Constant(mesh.num_vertices(), dhat));
+
+    LBVH plain, filtered;
+    filtered.distance_filter = BroadPhase::DistanceFilter { dhat };
+
+    Candidates plain_candidates, filtered_candidates;
+    plain_candidates.build(mesh, vertices, dhat / 2, &plain);
+    filtered_candidates.build(mesh, vertices, dhat / 2, &filtered);
+
+    const auto sorted = [](auto candidates) {
+        std::sort(candidates.begin(), candidates.end());
+        return candidates;
+    };
+
+    REQUIRE(!plain_candidates.ee_candidates.empty());
+    CHECK(
+        sorted(filtered_candidates.ee_candidates)
+        == sorted(plain_candidates.ee_candidates));
+    CHECK(
+        sorted(filtered_candidates.fv_candidates)
+        == sorted(plain_candidates.fv_candidates));
+    CHECK(
+        sorted(filtered_candidates.ev_candidates)
+        == sorted(plain_candidates.ev_candidates));
+    CHECK(
+        sorted(filtered_candidates.vv_candidates)
+        == sorted(plain_candidates.vv_candidates));
 }

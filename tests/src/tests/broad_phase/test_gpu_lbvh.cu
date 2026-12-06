@@ -18,6 +18,7 @@
 
 #include <ipc/broad_phase/lbvh.hpp>
 #include <ipc/broad_phase/cuda/lbvh.hpp>
+#include <ipc/candidates/candidates.hpp>
 #include <ipc/collisions/normal/normal_collisions.hpp>
 
 #include <catch2/benchmark/catch_benchmark.hpp>
@@ -716,4 +717,51 @@ TEST_CASE(
         time_normal_build(&gpu_filtered, "e2e gpu+filter");
         fflush(stdout);
     }
+}
+
+// The CUDA mirror of "LBVH distance filter ignores thickness meshes" in
+// test_lbvh.cpp: a thickness mesh reaches the broad phase through the
+// prebuilt-AABBs build, which never applies the filter, so the filtered
+// output must be the plain AABB set, not a culled one.
+TEST_CASE(
+    "GPU LBVH distance filter ignores thickness meshes",
+    "[broad_phase][lbvh][cuda][gpu][distance_filter]")
+{
+    Eigen::MatrixXd vertices;
+    Eigen::MatrixXi edges, faces;
+    REQUIRE(tests::load_mesh("cloth_ball92.ply", vertices, edges, faces));
+
+    const double dhat = 1e-3
+        * (vertices.colwise().maxCoeff() - vertices.colwise().minCoeff())
+              .norm();
+
+    CollisionMesh mesh(vertices, edges, faces);
+    mesh.set_vertex_thickness(
+        Eigen::VectorXd::Constant(mesh.num_vertices(), dhat));
+
+    ipc::cuda::LBVH plain, filtered;
+    filtered.distance_filter = BroadPhase::DistanceFilter { dhat };
+
+    Candidates plain_candidates, filtered_candidates;
+    plain_candidates.build(mesh, vertices, dhat / 2, &plain);
+    filtered_candidates.build(mesh, vertices, dhat / 2, &filtered);
+
+    const auto sorted = [](auto candidates) {
+        std::sort(candidates.begin(), candidates.end());
+        return candidates;
+    };
+
+    REQUIRE(!plain_candidates.ee_candidates.empty());
+    CHECK(
+        sorted(filtered_candidates.ee_candidates)
+        == sorted(plain_candidates.ee_candidates));
+    CHECK(
+        sorted(filtered_candidates.fv_candidates)
+        == sorted(plain_candidates.fv_candidates));
+    CHECK(
+        sorted(filtered_candidates.ev_candidates)
+        == sorted(plain_candidates.ev_candidates));
+    CHECK(
+        sorted(filtered_candidates.vv_candidates)
+        == sorted(plain_candidates.vv_candidates));
 }

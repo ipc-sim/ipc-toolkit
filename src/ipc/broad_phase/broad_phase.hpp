@@ -124,6 +124,13 @@ public:
     /// The caller must build with inflation_radius >= (1 + margin) * dhat /
     /// 2 (the NormalCollisions::build convention is dhat / 2), or the AABB
     /// stage can prune pairs the filter is entitled to keep.
+    ///
+    /// A mesh with per-primitive thicknesses (CollisionMesh::set_thickness())
+    /// is never filtered: a pair's activation window there is the sum of its
+    /// thicknesses plus dhat, so culling at (1 + margin) * dhat would drop
+    /// live pairs. Candidates::build routes such meshes through the
+    /// prebuilt-AABBs build, to which the filter does not apply, leaving
+    /// their output the plain -- and valid -- AABB superset.
     struct DistanceFilter {
         /// @brief The barrier activation distance (unsquared).
         double dhat;
