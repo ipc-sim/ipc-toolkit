@@ -4,6 +4,7 @@ AlignAfterOpenBracket: AlwaysBreak
 AlignTrailingComments:
   Kind:            Always
   OverEmptyLines:  0
+  AlignPPAndNotPP: true
 BinPackParameters: false
 BreakArrays: false
 BreakBeforeBinaryOperators: NonAssignment
@@ -38,4 +39,5 @@ IncludeCategories:
     CaseSensitive:   true
 PackConstructorInitializers: CurrentLine
 SortIncludes: CaseInsensitive
+SpaceInEmptyBraces: Block
 ...

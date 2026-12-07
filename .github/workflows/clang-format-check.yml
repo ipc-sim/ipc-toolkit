@@ -27,7 +27,7 @@ jobs:
     steps:
     - uses: actions/checkout@v6
     - name: clang-format style check
-      uses: jidicula/clang-format-action@v4.17.0
+      uses: jidicula/clang-format-action@v4.19.0
       with:
-        clang-format-version: '21'
+        clang-format-version: '23'
         check-path: ${{ matrix.path }}
