@@ -464,7 +464,7 @@ namespace {
     /// ids (NA and NB of them) from the pair's post-swap (i, j) ids.
     template <int NA, int NB, typename GetA, typename GetB>
     std::function<bool(size_t, size_t)> with_distance_cull(
-        std::function<bool(size_t, size_t)> base,
+        const std::function<bool(size_t, size_t)>& base,
         const double threshold_sq,
         const std::vector<Eigen::Vector3d>& positions,
         const GetA get_a,
