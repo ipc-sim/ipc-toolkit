@@ -463,12 +463,12 @@ namespace {
         IPC_TOOLKIT_CUDA_CHECK(
             cub::DeviceReduce::Reduce(
                 nullptr, temp_bytes, domains, impl.domain.data(), n_vertices,
-                DomainReduce { }, init));
+                DomainReduce {}, init));
         impl.reduce_temp.resize(temp_bytes);
         IPC_TOOLKIT_CUDA_CHECK(
             cub::DeviceReduce::Reduce(
                 impl.reduce_temp.data(), temp_bytes, domains,
-                impl.domain.data(), n_vertices, DomainReduce { }, init));
+                impl.domain.data(), n_vertices, DomainReduce {}, init));
     }
 
     /// @brief Upload vertex positions column-major, straight from the matrix
@@ -726,9 +726,8 @@ namespace {
                 // Exact-distance culling (see BroadPhase::DistanceFilter):
                 // the same ipc:: distance functions the CPU path calls, in
                 // double, so the two backends cull identically.
-                if constexpr (
-                    ipc::details::has_primitive_distance_v<
-                        SourceCount, TargetCount>) {
+                if constexpr (ipc::details::has_primitive_distance_v<
+                                  SourceCount, TargetCount>) {
                     const auto point_d = [&](const int32_t v) {
                         return Eigen::Vector3d(
                             positions[v], positions[n_positions + v],
