@@ -726,8 +726,9 @@ namespace {
                 // Exact-distance culling (see BroadPhase::DistanceFilter):
                 // the same ipc:: distance functions the CPU path calls, in
                 // double, so the two backends cull identically.
-                if constexpr (ipc::details::has_primitive_distance_v<
-                                  SourceCount, TargetCount>) {
+                if constexpr (
+                    ipc::details::has_primitive_distance_v<
+                        SourceCount, TargetCount>) {
                     const auto point_d = [&](const int32_t v) {
                         return Eigen::Vector3d(
                             positions[v], positions[n_positions + v],
