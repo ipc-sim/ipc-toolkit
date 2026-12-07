@@ -146,10 +146,9 @@ Eigen::VectorXd semi_implicit_stiffness(
 
             // A collision keeps the dmin it was built with; a candidate its
             // two primitives' thicknesses.
+            using CollisionT = std::decay_t<decltype(collision)>;
             double stencil_dmin;
-            if constexpr (std::is_base_of_v<
-                              NormalCollision,
-                              std::decay_t<decltype(collision)>>) {
+            if constexpr (std::is_base_of_v<NormalCollision, CollisionT>) {
                 stencil_dmin = dmin.value_or(collision.dmin);
             } else {
                 stencil_dmin = dmin.value_or(mesh.pair_thickness(collision));
