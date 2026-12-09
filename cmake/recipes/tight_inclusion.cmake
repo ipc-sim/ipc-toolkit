@@ -7,7 +7,7 @@ endif()
 message(STATUS "Third-party: creating target 'tight_inclusion::tight_inclusion'")
 
 include(CPM)
-CPMAddPackage("gh:Continuous-Collision-Detection/Tight-Inclusion@1.1.0")
+CPMAddPackage("gh:Continuous-Collision-Detection/Tight-Inclusion@1.1.1")
 
 # Folder name for IDE
 set_target_properties(tight_inclusion PROPERTIES FOLDER "ThirdParty")
