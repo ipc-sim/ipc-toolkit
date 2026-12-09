@@ -123,38 +123,18 @@ public:
 
     using BroadPhase::build;
 
-    /// @brief Build the broad phase for static collision detection.
-    ///
-    /// When distance_filter is set, the positions are retained so the
-    /// traversal can test exact primitive distances against dhat (see
-    /// BroadPhase::DistanceFilter).
-    /// @param vertices Vertex positions (rowwise).
-    /// @param edges Collision mesh edges.
-    /// @param faces Collision mesh faces.
-    /// @param inflation_radius Radius of inflation around all elements.
-    void build(
-        Eigen::ConstRef<Eigen::MatrixXd> vertices,
-        Eigen::ConstRef<Eigen::MatrixXi> edges,
-        Eigen::ConstRef<Eigen::MatrixXi> faces,
-        const double inflation_radius = 0) override;
-
-    /// @brief Build the broad phase for continuous collision detection.
-    /// The distance filter does not apply to a two-position build.
-    /// @param vertices_t0 Starting vertex positions (rowwise).
-    /// @param vertices_t1 Ending vertex positions (rowwise).
-    /// @param edges Collision mesh edges.
-    /// @param faces Collision mesh faces.
-    /// @param inflation_radius Radius of inflation around all elements.
-    void build(
-        Eigen::ConstRef<Eigen::MatrixXd> vertices_t0,
-        Eigen::ConstRef<Eigen::MatrixXd> vertices_t1,
-        Eigen::ConstRef<Eigen::MatrixXi> edges,
-        Eigen::ConstRef<Eigen::MatrixXi> faces,
-        const double inflation_radius = 0) override;
-
     /// @brief Clear any built data.
     void clear() override;
 
+protected:
+    /// @brief Capture a distance filter for the just-built static build:
+    /// retain the positions and snapshot the threshold (see
+    /// BroadPhase::DistanceFilter).
+    void capture_distance_filter(
+        Eigen::ConstRef<Eigen::MatrixXd> vertices,
+        const DistanceFilter& distance_filter) override;
+
+public:
     /// @brief Find the candidate vertex-vertex collisions.
     /// @param[out] candidates The candidate vertex-vertex collisions.
     void detect_vertex_vertex_candidates(
@@ -438,10 +418,14 @@ private:
     /// @brief Face vertices in the original mesh order.
     FaceIndices face_vertex_ids;
 
-    /// @brief Vertex positions retained by the static build when
-    /// distance_filter is set (z = 0 in 2D); empty otherwise. See
-    /// BroadPhase::DistanceFilter.
+    /// @brief Vertex positions retained by a filtered static build (z = 0
+    /// in 2D); empty otherwise. See BroadPhase::DistanceFilter.
     std::vector<Eigen::Vector3d> filter_positions;
+
+    /// @brief The squared culling threshold captured by a filtered static
+    /// build; negative when no filter is active. See
+    /// BroadPhase::DistanceFilter.
+    double filter_threshold_sq = -1;
 
     /// @brief The axis-aligned bounding box of the entire mesh.
     struct {

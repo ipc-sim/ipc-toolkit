@@ -38,46 +38,23 @@ LBVH::LBVH() : BroadPhase()
 
 LBVH::~LBVH() = default;
 
-void LBVH::build(
+void LBVH::capture_distance_filter(
     Eigen::ConstRef<Eigen::MatrixXd> vertices,
-    Eigen::ConstRef<Eigen::MatrixXi> edges,
-    Eigen::ConstRef<Eigen::MatrixXi> faces,
-    const double inflation_radius)
+    const DistanceFilter& distance_filter)
 {
-    BroadPhase::build(vertices, edges, faces, inflation_radius);
-
-    // Retain the positions for the distance filter (clear(), which the base
-    // build already invoked, dropped any previous copy).
-    if (distance_filter.has_value() && vertices.rows() > 0) {
-        const bool is_3d = vertices.cols() == 3;
-        filter_positions.resize(vertices.rows());
-        for (Eigen::Index i = 0; i < vertices.rows(); i++) {
-            filter_positions[i] = Eigen::Vector3d(
-                vertices(i, 0), vertices(i, 1), is_3d ? vertices(i, 2) : 0.0);
-        }
-
-        const double required_inflation =
-            (1 + distance_filter->margin) * distance_filter->dhat / 2;
-        if (inflation_radius < required_inflation) {
-            logger().warn(
-                "LBVH: inflation_radius ({}) is below "
-                "(1 + margin) * dhat / 2 ({}); the AABB stage can prune "
-                "pairs the distance filter is entitled to keep",
-                inflation_radius, required_inflation);
-        }
+    // Snapshot the threshold and retain the positions for this build
+    // (clear(), which the build already invoked, dropped any previous
+    // state); later changes to the caller's filter cannot affect detection.
+    if (vertices.rows() == 0) {
+        return;
     }
-}
-
-void LBVH::build(
-    Eigen::ConstRef<Eigen::MatrixXd> vertices_t0,
-    Eigen::ConstRef<Eigen::MatrixXd> vertices_t1,
-    Eigen::ConstRef<Eigen::MatrixXi> edges,
-    Eigen::ConstRef<Eigen::MatrixXi> faces,
-    const double inflation_radius)
-{
-    // The distance filter does not apply to a two-position build; clear()
-    // (via the base build) drops any previously retained positions.
-    BroadPhase::build(vertices_t0, vertices_t1, edges, faces, inflation_radius);
+    filter_threshold_sq = distance_filter.threshold_sq();
+    const bool is_3d = vertices.cols() == 3;
+    filter_positions.resize(vertices.rows());
+    for (Eigen::Index i = 0; i < vertices.rows(); i++) {
+        filter_positions[i] = Eigen::Vector3d(
+            vertices(i, 0), vertices(i, 1), is_3d ? vertices(i, 2) : 0.0);
+    }
 }
 
 void LBVH::build(
@@ -240,6 +217,7 @@ void LBVH::clear()
     face_vertex_ids.clear();
 
     filter_positions.clear();
+    filter_threshold_sq = -1;
 }
 
 namespace {
@@ -499,9 +477,9 @@ void LBVH::detect_vertex_vertex_candidates(
     IPC_TOOLKIT_PROFILE_BLOCK("LBVH::detect_vertex_vertex_candidates");
 
     std::function<bool(size_t, size_t)> filter = can_vertices_collide;
-    if (distance_filter.has_value() && !filter_positions.empty()) {
+    if (filter_threshold_sq >= 0 && !filter_positions.empty()) {
         filter = with_distance_cull<1, 1>(
-            filter, distance_filter->threshold_sq(), filter_positions,
+            filter, filter_threshold_sq, filter_positions,
             [](size_t i, index_t(&a)[1]) { a[0] = index_t(i); },
             [](size_t j, index_t(&b)[1]) { b[0] = index_t(j); });
     }
@@ -522,9 +500,9 @@ void LBVH::detect_edge_vertex_candidates(
     // vertices than edges, so we want to iterate over the edges.
     std::function<bool(size_t, size_t)> filter =
         std::bind(&LBVH::can_edge_vertex_collide, this, _1, _2);
-    if (distance_filter.has_value() && !filter_positions.empty()) {
+    if (filter_threshold_sq >= 0 && !filter_positions.empty()) {
         filter = with_distance_cull<2, 1>(
-            filter, distance_filter->threshold_sq(), filter_positions,
+            filter, filter_threshold_sq, filter_positions,
             [this](size_t i, index_t(&a)[2]) {
                 a[0] = edge_vertex_ids[i][0];
                 a[1] = edge_vertex_ids[i][1];
@@ -547,14 +525,13 @@ void LBVH::detect_edge_edge_candidates(
 
     std::function<bool(size_t, size_t)> filter =
         std::bind(&LBVH::can_edges_collide, this, _1, _2);
-    if (distance_filter.has_value() && !filter_positions.empty()) {
+    if (filter_threshold_sq >= 0 && !filter_positions.empty()) {
         const auto get_edge = [this](size_t i, index_t(&a)[2]) {
             a[0] = edge_vertex_ids[i][0];
             a[1] = edge_vertex_ids[i][1];
         };
         filter = with_distance_cull<2, 2>(
-            filter, distance_filter->threshold_sq(), filter_positions, get_edge,
-            get_edge);
+            filter, filter_threshold_sq, filter_positions, get_edge, get_edge);
     }
     detect_candidates(edge_bvh, edge_rightmost_leaves, filter, candidates);
 }
@@ -572,9 +549,9 @@ void LBVH::detect_face_vertex_candidates(
     // The ratio vertices:faces is 1:2, so we want to iterate over the vertices.
     std::function<bool(size_t, size_t)> filter =
         std::bind(&LBVH::can_face_vertex_collide, this, _1, _2);
-    if (distance_filter.has_value() && !filter_positions.empty()) {
+    if (filter_threshold_sq >= 0 && !filter_positions.empty()) {
         filter = with_distance_cull<3, 1>(
-            filter, distance_filter->threshold_sq(), filter_positions,
+            filter, filter_threshold_sq, filter_positions,
             [this](size_t i, index_t(&a)[3]) {
                 a[0] = face_vertex_ids[i][0];
                 a[1] = face_vertex_ids[i][1];

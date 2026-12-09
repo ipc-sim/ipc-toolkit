@@ -107,52 +107,97 @@ public:
     CollisionFilter can_vertices_collide;
 
     /// @brief Cull candidates whose exact primitive distance is at least
-    /// (1 + margin) * dhat.
+    /// (1 + margin) * dhat + dmin.
     ///
-    /// Opt-in: when set, a broad phase that supports it (ipc::LBVH and
+    /// Opt-in and per build: when passed to the static
+    /// build(vertices, edges, faces, inflation_radius, distance_filter)
+    /// overload, a broad phase that supports it (ipc::LBVH and
     /// ipc::cuda::LBVH) replaces the AABB leaf test for the distance-typed
     /// candidates (VV, EV, EE, FV) with the exact primitive distance against
-    /// dhat, so the emitted set shrinks from the AABB-overlap superset to
-    /// exactly the pairs within the barrier's support. EF and FF candidates
-    /// (which have no cheap exact distance) and dynamic two-position (t0,
-    /// t1) builds are unaffected.
+    /// the threshold, so the emitted set shrinks from the AABB-overlap
+    /// superset to exactly the pairs within the barrier's support. EF and FF
+    /// candidates (which have no cheap exact distance) are unaffected, and
+    /// the dynamic two-position (t0, t1) and prebuilt-AABBs builds take no
+    /// filter. The filter applies only to the build it is passed to; a later
+    /// build without one is unfiltered.
     ///
     /// Any broad phase is free to ignore the filter: its output is required
-    /// to contain every pair within dhat, and the unfiltered AABB set
-    /// already does.
+    /// to contain every pair within the threshold, and the unfiltered AABB
+    /// set already does.
     ///
-    /// The caller must build with inflation_radius >= (1 + margin) * dhat /
-    /// 2 (the NormalCollisions::build convention is dhat / 2), or the AABB
+    /// The caller must build with
+    /// inflation_radius >= ((1 + margin) * dhat + dmin) / 2 (the
+    /// NormalCollisions::build convention is (dhat + dmin) / 2), or the AABB
     /// stage can prune pairs the filter is entitled to keep.
     ///
     /// A mesh with per-primitive thicknesses (CollisionMesh::set_thickness())
     /// is never filtered: a pair's activation window there is the sum of its
-    /// thicknesses plus dhat, so culling at (1 + margin) * dhat would drop
-    /// live pairs. Candidates::build routes such meshes through the
+    /// thicknesses plus dhat, so culling at the threshold would drop live
+    /// pairs. Candidates::build routes such meshes through the
     /// prebuilt-AABBs build, to which the filter does not apply, leaving
     /// their output the plain -- and valid -- AABB superset.
     struct DistanceFilter {
         /// @brief The barrier activation distance (unsquared).
         double dhat;
         /// @brief Relative widening of the threshold: pairs within
-        /// (1 + margin) * dhat are kept. Zero emits exactly the pairs the
-        /// barrier needs; a positive value leaves headroom, e.g. so a
+        /// (1 + margin) * dhat + dmin are kept. Zero emits exactly the pairs
+        /// the barrier needs; a positive value leaves headroom, e.g. so a
         /// candidate set can be reused across sub-steps whose motion is
         /// bounded.
         double margin = 0;
+        /// @brief The minimum separation distance (the deprecated dmin of
+        /// NormalCollisions::build): a pair is active while its distance is
+        /// below dmin + dhat, so the culling threshold widens by it.
+        double dmin = 0;
 
-        /// @brief The squared culling threshold ((1 + margin) * dhat)^2.
+        /// @brief The squared culling threshold
+        /// ((1 + margin) * dhat + dmin)^2.
         double threshold_sq() const
         {
-            const double thr = (1 + margin) * dhat;
+            const double thr = (1 + margin) * dhat + dmin;
             return thr * thr;
         }
     };
 
-    /// @brief Optional exact-distance candidate culling (see DistanceFilter).
-    std::optional<DistanceFilter> distance_filter;
+    /// @brief Build the broad phase for static collision detection with
+    /// optional exact-distance candidate culling (see DistanceFilter).
+    ///
+    /// Equivalent to build(vertices, edges, faces, inflation_radius)
+    /// followed by capturing the filter for this build: the backends that
+    /// support the filter snapshot the positions and threshold here, so
+    /// resetting or changing the filter afterwards cannot desynchronize
+    /// build and detect.
+    ///
+    /// @param vertices Vertex positions
+    /// @param edges Collision mesh edges
+    /// @param faces Collision mesh faces
+    /// @param inflation_radius Radius of inflation around all elements.
+    /// @param distance_filter Optional exact-distance candidate culling.
+    void build(
+        Eigen::ConstRef<Eigen::MatrixXd> vertices,
+        Eigen::ConstRef<Eigen::MatrixXi> edges,
+        Eigen::ConstRef<Eigen::MatrixXi> faces,
+        const double inflation_radius,
+        const std::optional<DistanceFilter>& distance_filter);
 
 protected:
+    /// @brief Capture a distance filter for the just-built static build.
+    ///
+    /// Called by the filtered static build overload after the virtual build
+    /// completes. The default implementation ignores the filter (any broad
+    /// phase is free to: the unfiltered output is already a valid
+    /// superset). Overriders snapshot whatever they need (positions,
+    /// threshold) so later changes to the filter cannot affect this build.
+    ///
+    /// @param vertices The positions the build was given.
+    /// @param distance_filter The filter to capture.
+    virtual void capture_distance_filter(
+        Eigen::ConstRef<Eigen::MatrixXd> /*vertices*/,
+        const DistanceFilter& /*distance_filter*/)
+    {
+        // Ignored by default; see DistanceFilter.
+    }
+
     /// @brief Build the broad phase for collision detection.
     /// @note Assumes the vertex_boxes have been built.
     /// @param edges Collision mesh edges

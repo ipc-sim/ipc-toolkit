@@ -13,7 +13,9 @@ void define_candidates(py::module_& m)
             "build",
             py::overload_cast<
                 const CollisionMesh&, Eigen::ConstRef<Eigen::MatrixXd>,
-                const double, BroadPhase*, const bool>(&Candidates::build),
+                const double, BroadPhase*, const bool,
+                const std::optional<BroadPhase::DistanceFilter>&>(
+                &Candidates::build),
             R"ipc_Qu8mg5v7(
             Initialize the set of discrete collision detection candidates.
 
@@ -23,9 +25,11 @@ void define_candidates(py::module_& m)
                 inflation_radius: Amount to inflate the bounding boxes.
                 broad_phase: Broad phase to use.
                 all_types: Also detect the candidate types only ESP needs.
+                distance_filter: Optional exact-distance candidate culling for this build (see BroadPhase.DistanceFilter). Ignored for meshes with per-primitive thicknesses.
             )ipc_Qu8mg5v7",
             "mesh"_a, "vertices"_a, "inflation_radius"_a = 0,
-            "broad_phase"_a = nullptr, "all_types"_a = false)
+            "broad_phase"_a = nullptr, "all_types"_a = false,
+            "distance_filter"_a = py::none())
         .def(
             "build",
             py::overload_cast<

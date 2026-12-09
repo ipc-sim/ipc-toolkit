@@ -77,7 +77,8 @@ void Candidates::build(
     Eigen::ConstRef<Eigen::MatrixXd> vertices,
     const double inflation_radius,
     BroadPhase* broad_phase,
-    const bool all_types)
+    const bool all_types,
+    const std::optional<BroadPhase::DistanceFilter>& distance_filter)
 {
     IPC_TOOLKIT_PROFILE_BLOCK("Candidates::build(static)");
 
@@ -101,9 +102,13 @@ void Candidates::build(
                                        Eigen::ConstRef<Eigen::MatrixXi> F,
                                        Eigen::ConstRef<Eigen::VectorXd> V_t) {
         if (V_t.size() == 0) {
-            broad_phase->build(V, E, F, inflation_radius);
+            broad_phase->build(V, E, F, inflation_radius, distance_filter);
             return;
         }
+        // A thickness mesh routes through the prebuilt-AABBs build, which
+        // takes no distance filter: a pair's activation window there is the
+        // sum of its thicknesses plus dhat, so culling at the filter's
+        // threshold would drop live pairs.
         AABBs boxes;
         build_vertex_boxes(V, boxes, inflation_radius, V_t);
         broad_phase->build(boxes, E, F, uint8_t(dim));

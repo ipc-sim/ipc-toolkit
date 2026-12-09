@@ -3,6 +3,7 @@
 #include <ipc/config.hpp>
 #include <ipc/broad_phase/details/connectivity_filters.hpp>
 #include <ipc/candidates/candidates.hpp>
+#include <ipc/utils/logger.hpp>
 #include <ipc/utils/profiler.hpp>
 
 #include <tbb/blocked_range.h>
@@ -21,6 +22,30 @@ void BroadPhase::build(
     dim = static_cast<uint8_t>(vertices.cols());
     build_vertex_boxes(vertices, vertex_boxes, inflation_radius);
     build(edges, faces);
+}
+
+void BroadPhase::build(
+    Eigen::ConstRef<Eigen::MatrixXd> vertices,
+    Eigen::ConstRef<Eigen::MatrixXi> edges,
+    Eigen::ConstRef<Eigen::MatrixXi> faces,
+    const double inflation_radius,
+    const std::optional<DistanceFilter>& distance_filter)
+{
+    build(vertices, edges, faces, inflation_radius); // virtual dispatch
+
+    if (distance_filter.has_value()) {
+        const double required_inflation = 0.5
+            * ((1 + distance_filter->margin) * distance_filter->dhat
+               + distance_filter->dmin);
+        if (inflation_radius < required_inflation) {
+            logger().warn(
+                "{}: inflation_radius ({}) is below "
+                "((1 + margin) * dhat + dmin) / 2 ({}); the AABB stage can "
+                "prune pairs the distance filter is entitled to keep",
+                name(), inflation_radius, required_inflation);
+        }
+        capture_distance_filter(vertices, *distance_filter);
+    }
 }
 
 void BroadPhase::build(

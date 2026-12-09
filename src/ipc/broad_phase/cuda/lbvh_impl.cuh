@@ -125,9 +125,10 @@ struct LBVH::Impl {
     // unset, the build was dynamic or from boxes, or the positions are
     // otherwise not current), and the vertex count/dimension needed to index
     // the column-major vertices_t0.
-    double cull_threshold_sq = -1; ///< ((1 + margin) * dhat)^2, or < 0 (off).
-    int cull_n_vertices = 0;       ///< Rows of the uploaded positions.
-    int cull_dim = 0;              ///< Columns of the uploaded positions.
+    double cull_threshold_sq =
+        -1;                  ///< ((1 + margin) * dhat + dmin)^2, or < 0 (off).
+    int cull_n_vertices = 0; ///< Rows of the uploaded positions.
+    int cull_dim = 0;        ///< Columns of the uploaded positions.
 
     /// @brief Forget the built trees, connectivity, and candidates. Every
     /// allocation is kept for the next build (see DeviceCandidates).

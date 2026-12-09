@@ -44,12 +44,19 @@ public:
     /// @param dhat The activation distance of the barrier.
     /// @param dmin Deprecated: give the mesh a thickness (CollisionMesh::set_thickness()) instead. If given, every collision keeps this minimum distance and the mesh's thickness is ignored; otherwise each keeps its two primitives' thicknesses (zero without a thickness).
     /// @param broad_phase Broad-phase method to use.
+    /// @param distance_filter_margin Opt-in exact-distance candidate culling
+    ///     (see BroadPhase::DistanceFilter): when given, the broad phase is
+    ///     asked to cull candidates beyond (1 + margin) * dhat + dmin. Zero
+    ///     emits exactly the pairs the barrier needs; a positive value
+    ///     leaves headroom. Ignored for meshes with per-primitive
+    ///     thicknesses.
     void build(
         const CollisionMesh& mesh,
         Eigen::ConstRef<Eigen::MatrixXd> vertices,
         const double dhat,
         const std::optional<double> dmin = std::nullopt,
-        BroadPhase* broad_phase = nullptr);
+        BroadPhase* broad_phase = nullptr,
+        const std::optional<double> distance_filter_margin = std::nullopt);
 
     /// @brief Initialize the set of collisions used to compute the barrier potential.
     /// @param candidates Distance candidates from which the collision set is built.

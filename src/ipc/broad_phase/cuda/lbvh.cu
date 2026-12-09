@@ -725,7 +725,8 @@ namespace {
                 }
                 // Exact-distance culling (see BroadPhase::DistanceFilter):
                 // the same ipc:: distance functions the CPU path calls, in
-                // double, so the two backends cull identically.
+                // double, so the two backends cull identically (up to
+                // floating-point contraction; see culled_by_distance).
                 if constexpr (
                     ipc::details::has_primitive_distance_v<
                         SourceCount, TargetCount>) {
@@ -735,18 +736,10 @@ namespace {
                             positions_dim == 3 ? positions[2 * n_positions + v]
                                                : 0.0);
                     };
-                    const auto point_f = [&](const int32_t v) {
-                        return Eigen::Vector3f(
-                            float(positions[v]),
-                            float(positions[n_positions + v]),
-                            positions_dim == 3
-                                ? float(positions[2 * n_positions + v])
-                                : 0.0f);
-                    };
                     if (cull_sq >= 0
                         && ipc::details::culled_by_distance<
                             SourceCount, TargetCount>(
-                            query_ids, leaf_ids, point_f, point_d, cull_sq)) {
+                            query_ids, leaf_ids, point_d, cull_sq)) {
                         return;
                     }
                 }
@@ -1185,6 +1178,23 @@ void LBVH::build(
     build(vertices, vertices, edges, faces, inflation_radius);
 }
 
+void LBVH::capture_distance_filter(
+    Eigen::ConstRef<Eigen::MatrixXd> vertices,
+    const DistanceFilter& distance_filter)
+{
+    // Snapshot the threshold for the just-finished static build (clear(),
+    // which the build already invoked, reset any previous state); the
+    // positions themselves are already resident as vertices_t0. Later
+    // changes to the caller's filter cannot affect detection.
+    if (vertices.rows() == 0) {
+        return;
+    }
+    Impl& device = impl();
+    device.cull_threshold_sq = distance_filter.threshold_sq();
+    device.cull_n_vertices = static_cast<int>(vertices.rows());
+    device.cull_dim = dim;
+}
+
 void LBVH::build(
     Eigen::ConstRef<Eigen::MatrixXd> vertices_t0,
     Eigen::ConstRef<Eigen::MatrixXd> vertices_t1,
@@ -1220,24 +1230,6 @@ void LBVH::build(
     }
     const double* d_vertices_t1 =
         same_vertices ? device.vertices_t0.data() : device.vertices_t1.data();
-
-    // Capture the distance-filter state (see BroadPhase::DistanceFilter).
-    // Only a static build has positions the filter can test; clear() has
-    // already reset the state for every other path.
-    if (distance_filter.has_value() && same_vertices) {
-        device.cull_threshold_sq = distance_filter->threshold_sq();
-        device.cull_n_vertices = n_vertices;
-        device.cull_dim = dim;
-        const double required_inflation =
-            (1 + distance_filter->margin) * distance_filter->dhat / 2;
-        if (inflation_radius < required_inflation) {
-            logger().warn(
-                "cuda::LBVH: inflation_radius ({}) is below "
-                "(1 + margin) * dhat / 2 ({}); the AABB stage can prune "
-                "pairs the distance filter is entitled to keep",
-                inflation_radius, required_inflation);
-        }
-    }
 
     // Build vertex boxes on the device (always 3-wide storage).
     {

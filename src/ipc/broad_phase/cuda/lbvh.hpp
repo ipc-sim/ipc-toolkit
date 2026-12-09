@@ -114,6 +114,15 @@ public:
     /// @brief Clear any built data. Device memory is retained for reuse.
     void clear() override;
 
+protected:
+    /// @brief Capture a distance filter for the just-built static build:
+    /// snapshot the threshold next to the already-resident positions (see
+    /// BroadPhase::DistanceFilter).
+    void capture_distance_filter(
+        Eigen::ConstRef<Eigen::MatrixXd> vertices,
+        const DistanceFilter& distance_filter) override;
+
+public:
     // ------------------------------------------------------------------
     // BroadPhase interface (host-materializing). The BVH descent (AABB overlap
     // + triangular dedup) and the mesh-connectivity (shared-vertex) exclusion

@@ -21,16 +21,34 @@ void NormalCollisions::build(
     Eigen::ConstRef<Eigen::MatrixXd> vertices,
     const double dhat,
     const std::optional<double> dmin,
-    BroadPhase* broad_phase)
+    BroadPhase* broad_phase,
+    const std::optional<double> distance_filter_margin)
 {
     assert(vertices.rows() == mesh.num_vertices());
     IPC_TOOLKIT_PROFILE_BLOCK("NormalCollisions::build");
 
+    // The filter's threshold widens by dmin to match the activation window
+    // (a pair is active while its distance is below dmin + dhat), and the
+    // inflation widens with the margin so the AABB stage cannot prune pairs
+    // the filter is entitled to keep.
+    std::optional<BroadPhase::DistanceFilter> distance_filter;
+    if (distance_filter_margin.has_value()) {
+        distance_filter = BroadPhase::DistanceFilter {
+            dhat,
+            *distance_filter_margin,
+            dmin.value_or(0.0),
+        };
+    }
+
     // Candidates::build() adds each primitive's thickness on top of this.
-    const double inflation_radius = 0.5 * (dhat + dmin.value_or(0.0));
+    const double inflation_radius = 0.5
+        * ((1 + distance_filter_margin.value_or(0.0)) * dhat
+           + dmin.value_or(0.0));
 
     Candidates candidates;
-    candidates.build(mesh, vertices, inflation_radius, broad_phase);
+    candidates.build(
+        mesh, vertices, inflation_radius, broad_phase, /*all_types=*/false,
+        distance_filter);
 
     this->build(candidates, mesh, vertices, dhat, dmin);
 }
