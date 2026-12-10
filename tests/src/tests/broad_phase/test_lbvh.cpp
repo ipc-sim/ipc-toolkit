@@ -814,8 +814,10 @@ TEST_CASE("LBVH distance filter 2D", "[broad_phase][lbvh][distance_filter]")
     Eigen::MatrixXi edges(2 * N, 2), faces;
     for (int i = 0; i < N; i++) {
         const double a = 2 * static_cast<double>(EIGEN_PI) * i / N;
-        vertices.row(i) = Eigen::RowVector2d(R * cos(a), R * sin(a));
-        vertices.row(N + i) = Eigen::RowVector2d(r * cos(a), r * sin(a));
+        vertices(i, 0) = R * cos(a);
+        vertices(i, 1) = R * sin(a);
+        vertices(N + i, 0) = r * cos(a);
+        vertices(N + i, 1) = r * sin(a);
         edges.row(i) << i, (i + 1) % N;
         edges.row(N + i) << N + i, N + (i + 1) % N;
     }
@@ -964,4 +966,3 @@ TEST_CASE(
         REQUIRE(ee_ids(plain) == ee_ids(filtered));
     }
 }
-
