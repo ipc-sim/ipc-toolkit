@@ -6,6 +6,7 @@
 
 #include <ipc/broad_phase/cuda/lbvh_impl.cuh>
 #include <ipc/broad_phase/details/connectivity_filters.hpp>
+#include <ipc/broad_phase/details/distance_cull.hpp>
 #include <ipc/broad_phase/details/lbvh_build.hpp>
 #include <ipc/broad_phase/details/lbvh_traverse.hpp>
 #include <ipc/math/morton.hpp>
@@ -693,6 +694,10 @@ namespace {
         const int32_t* __restrict__ target_rightmost,
         const int32_t* __restrict__ source_conn,
         const int32_t* __restrict__ target_conn,
+        const double* __restrict__ positions,
+        const int n_positions,
+        const int positions_dim,
+        const double cull_sq,
         LBVH::CandidatePair* __restrict__ out_pairs,
         unsigned long long* __restrict__ counter,
         const unsigned long long capacity)
@@ -715,11 +720,32 @@ namespace {
                 int32_t leaf_ids[TargetCount];
                 load_vertex_ids<TargetCount>(
                     leaf.primitive_id, target_conn, leaf_ids);
-                if (!ipc::details::share_vertex(query_ids, leaf_ids)) {
-                    emit_pair<swap_order>(
-                        query.primitive_id, leaf.primitive_id, out_pairs,
-                        counter, capacity);
+                if (ipc::details::share_vertex(query_ids, leaf_ids)) {
+                    return;
                 }
+                // Exact-distance culling (see BroadPhase::DistanceFilter):
+                // the same ipc:: distance functions the CPU path calls, in
+                // double, so the two backends cull identically (up to
+                // floating-point contraction; see culled_by_distance).
+                if constexpr (
+                    ipc::details::has_primitive_distance_v<
+                        SourceCount, TargetCount>) {
+                    const auto point_d = [&](const int32_t v) {
+                        return Eigen::Vector3d(
+                            positions[v], positions[n_positions + v],
+                            positions_dim == 3 ? positions[2 * n_positions + v]
+                                               : 0.0);
+                    };
+                    if (cull_sq >= 0
+                        && ipc::details::culled_by_distance<
+                            SourceCount, TargetCount>(
+                            query_ids, leaf_ids, point_d, cull_sq)) {
+                        return;
+                    }
+                }
+                emit_pair<swap_order>(
+                    query.primitive_id, leaf.primitive_id, out_pairs, counter,
+                    capacity);
             });
     }
 
@@ -940,7 +966,9 @@ namespace {
                     source.nodes.data(), n_source_leaves, source_leaf_offset,
                     target.nodes.data(), target_size,
                     target.rightmost_leaves.data(), T::source_conn(impl),
-                    T::target_conn(impl), buf.pairs.data(), impl.counter.data(),
+                    T::target_conn(impl), impl.vertices_t0.data(),
+                    impl.cull_n_vertices, impl.cull_dim, impl.cull_threshold_sq,
+                    buf.pairs.data(), impl.counter.data(),
                     static_cast<unsigned long long>(capacity));
             IPC_TOOLKIT_CUDA_CHECK(cudaGetLastError());
 
@@ -1148,6 +1176,23 @@ void LBVH::build(
     // A static box is a temporal one whose endpoints coincide. The dynamic
     // build notices the two refs alias and uploads the vertices only once.
     build(vertices, vertices, edges, faces, inflation_radius);
+}
+
+void LBVH::capture_distance_filter(
+    Eigen::ConstRef<Eigen::MatrixXd> vertices,
+    const DistanceFilter& distance_filter)
+{
+    // Snapshot the threshold for the just-finished static build (clear(),
+    // which the build already invoked, reset any previous state); the
+    // positions themselves are already resident as vertices_t0. Later
+    // changes to the caller's filter cannot affect detection.
+    if (vertices.rows() == 0) {
+        return;
+    }
+    Impl& device = impl();
+    device.cull_threshold_sq = distance_filter.threshold_sq();
+    device.cull_n_vertices = static_cast<int>(vertices.rows());
+    device.cull_dim = dim;
 }
 
 void LBVH::build(

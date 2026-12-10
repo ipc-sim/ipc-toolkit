@@ -36,12 +36,18 @@ public:
     /// @param all_types Also detect the candidate types only ESP needs (see
     ///                  BroadPhase::detect_collision_candidates). Recorded in
     ///                  has_all_types.
+    /// @param distance_filter Optional exact-distance candidate culling for
+    ///                        this build (see BroadPhase::DistanceFilter).
+    ///                        Ignored for meshes with per-primitive
+    ///                        thicknesses, whose activation window exceeds
+    ///                        the filter's threshold.
     void build(
         const CollisionMesh& mesh,
         Eigen::ConstRef<Eigen::MatrixXd> vertices,
         const double inflation_radius = 0,
         BroadPhase* broad_phase = nullptr,
-        const bool all_types = false);
+        const bool all_types = false,
+        const std::optional<BroadPhase::DistanceFilter>& distance_filter = {});
 
     /// @brief Initialize the set of continuous collision detection candidates.
     /// @note Assumes the trajectory is linear.

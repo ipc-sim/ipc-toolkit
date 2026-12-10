@@ -132,9 +132,40 @@ public:
 
 void define_broad_phase(py::module_& m)
 {
-    py::class_<BroadPhase, PyBroadPhase, std::shared_ptr<BroadPhase>>(
-        m, "BroadPhase")
-        .def(py::init<>())
+    py::class_<BroadPhase, PyBroadPhase, std::shared_ptr<BroadPhase>>
+        broad_phase(m, "BroadPhase");
+
+    py::class_<BroadPhase::DistanceFilter>(
+        broad_phase, "DistanceFilter",
+        R"ipc_Qu8mg5v7(
+        Cull candidates whose exact primitive distance is at least (1 + margin) * dhat + dmin.
+
+        Opt-in and per build: when passed to the static build, a broad phase
+        that supports it (LBVH) replaces the AABB leaf test for the
+        distance-typed candidates (VV, EV, EE, FV) with the exact primitive
+        distance against the threshold. Any broad phase is free to ignore the
+        filter: its unfiltered output is already a valid superset.
+        )ipc_Qu8mg5v7")
+        .def(
+            py::init(
+                [](const double dhat, const double margin, const double dmin) {
+                    return BroadPhase::DistanceFilter { dhat, margin, dmin };
+                }),
+            "dhat"_a, "margin"_a = 0, "dmin"_a = 0)
+        .def_readwrite(
+            "dhat", &BroadPhase::DistanceFilter::dhat,
+            "The barrier activation distance (unsquared).")
+        .def_readwrite(
+            "margin", &BroadPhase::DistanceFilter::margin,
+            "Relative widening of the threshold: pairs within (1 + margin) * dhat + dmin are kept.")
+        .def_readwrite(
+            "dmin", &BroadPhase::DistanceFilter::dmin,
+            "The minimum separation distance; the culling threshold widens by it.")
+        .def(
+            "threshold_sq", &BroadPhase::DistanceFilter::threshold_sq,
+            "The squared culling threshold ((1 + margin) * dhat + dmin)^2.");
+
+    broad_phase.def(py::init<>())
         .def("name", &BroadPhase::name, "Get the name of the broad phase.")
         .def(
             "build",
@@ -153,6 +184,26 @@ void define_broad_phase(py::module_& m)
                 inflation_radius: Radius of inflation around all elements.
             )ipc_Qu8mg5v7",
             "vertices"_a, "edges"_a, "faces"_a, "inflation_radius"_a = 0)
+        .def(
+            "build",
+            py::overload_cast<
+                Eigen::ConstRef<Eigen::MatrixXd>,
+                Eigen::ConstRef<Eigen::MatrixXi>,
+                Eigen::ConstRef<Eigen::MatrixXi>, const double,
+                const std::optional<BroadPhase::DistanceFilter>&>(
+                &BroadPhase::build),
+            R"ipc_Qu8mg5v7(
+            Build the broad phase for static collision detection with optional exact-distance candidate culling.
+
+            Parameters:
+                vertices: Vertex positions
+                edges: Collision mesh edges
+                faces: Collision mesh faces
+                inflation_radius: Radius of inflation around all elements.
+                distance_filter: Optional exact-distance candidate culling.
+            )ipc_Qu8mg5v7",
+            "vertices"_a, "edges"_a, "faces"_a, "inflation_radius"_a,
+            "distance_filter"_a)
         .def(
             "build",
             py::overload_cast<

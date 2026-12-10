@@ -126,6 +126,15 @@ public:
     /// @brief Clear any built data.
     void clear() override;
 
+protected:
+    /// @brief Capture a distance filter for the just-built static build:
+    /// retain the positions and snapshot the threshold (see
+    /// BroadPhase::DistanceFilter).
+    void capture_distance_filter(
+        Eigen::ConstRef<Eigen::MatrixXd> vertices,
+        const DistanceFilter& distance_filter) override;
+
+public:
     /// @brief Find the candidate vertex-vertex collisions.
     /// @param[out] candidates The candidate vertex-vertex collisions.
     void detect_vertex_vertex_candidates(
@@ -408,6 +417,15 @@ private:
     EdgeIndices edge_vertex_ids;
     /// @brief Face vertices in the original mesh order.
     FaceIndices face_vertex_ids;
+
+    /// @brief Vertex positions retained by a filtered static build (z = 0
+    /// in 2D); empty otherwise. See BroadPhase::DistanceFilter.
+    std::vector<Eigen::Vector3d> filter_positions;
+
+    /// @brief The squared culling threshold captured by a filtered static
+    /// build; negative when no filter is active. See
+    /// BroadPhase::DistanceFilter.
+    double filter_threshold_sq = -1;
 
     /// @brief The axis-aligned bounding box of the entire mesh.
     struct {
