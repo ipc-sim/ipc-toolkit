@@ -639,7 +639,8 @@ void define_collision_mesh(py::module_& m)
         .def_readwrite(
             "planes", &CollisionMesh::planes,
             R"ipc_Qu8mg5v7(
-            A vector of planes in the collision mesh.
+            A vector of planes in the collision mesh. A plane is a static
+            obstacle, so it never collides with an obstacle vertex.
 
             Each plane is represented as a `Hyperplane` object (wrapping `Eigen::Hyperplane<double, 3>`).
             In Python, a `Hyperplane` can be constructed from either:

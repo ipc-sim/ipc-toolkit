@@ -211,9 +211,13 @@ void Candidates::build(
         }
     }
 
-    // Planes to vertices:
+    // Planes to vertices. A plane is a static obstacle, and two obstacles never
+    // collide, so obstacle vertices are skipped.
     for (const auto& plane : mesh.planes) {
         for (index_t vi = 0; vi < mesh.num_vertices(); ++vi) {
+            if (mesh.is_obstacle_vertex(vi)) {
+                continue;
+            }
             if (plane.signedDistance(vertices.row(vi))
                 < inflation_radius + mesh.vertex_thickness(vi)) {
                 pv_candidates.emplace_back(plane, vi);
@@ -359,9 +363,12 @@ void Candidates::build(
         }
     }
 
-    // Planes to vertices:
+    // Planes to vertices (see the static build() for the obstacles).
     for (const auto& plane : mesh.planes) {
         for (index_t vi = 0; vi < mesh.num_vertices(); ++vi) {
+            if (mesh.is_obstacle_vertex(vi)) {
+                continue;
+            }
             const double d_t0 = plane.signedDistance(vertices_t0.row(vi));
             const double d_t1 = plane.signedDistance(vertices_t1.row(vi));
             const double r = inflation_radius + mesh.vertex_thickness(vi);
