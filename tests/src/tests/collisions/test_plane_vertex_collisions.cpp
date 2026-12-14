@@ -1,16 +1,20 @@
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/catch_approx.hpp>
+#include <catch2/generators/catch_generators.hpp>
 
 #include <ipc/candidates/candidates.hpp>
 #include <ipc/candidates/plane_vertex.hpp>
 #include <ipc/ccd/additive_ccd.hpp>
 #include <ipc/collision_mesh.hpp>
+#include <ipc/ipc.hpp>
 #include <ipc/collisions/normal/normal_collisions.hpp>
 #include <ipc/collisions/normal/plane_vertex.hpp>
 #include <ipc/collisions/tangential/plane_vertex.hpp>
 #include <ipc/collisions/tangential/tangential_collisions.hpp>
 #include <ipc/potentials/barrier_potential.hpp>
 #include <ipc/potentials/friction_potential.hpp>
+
+#include <igl/edges.h>
 
 using namespace ipc;
 
@@ -319,9 +323,34 @@ TEST_CASE(
     }
 }
 
-// =============================================================================
-// Integration: NormalCollisions::build with planes
-// =============================================================================
+TEST_CASE(
+    "A plane contact activates within dhat, like a face",
+    "[collisions][normal][plane-vertex][build]")
+{
+    constexpr double dhat = 0.2;
+    const double fraction = GENERATE(0.25, 0.75, 1.25);
+    CAPTURE(fraction);
+    const double y = fraction * dhat;
+
+    // A vertex over the ground plane, and the same vertex over a large
+    // triangle in that plane.
+    Eigen::MatrixXd V(4, 3);
+    V << 0, y, 0, //
+        -10, 0, -10, 10, 0, -10, 0, 0, 10;
+    Eigen::MatrixXi F(1, 3);
+    F << 1, 3, 2;
+    Eigen::MatrixXi E;
+    igl::edges(F, E);
+
+    CollisionMesh plane_mesh(V.topRows(1));
+    plane_mesh.planes.emplace_back(Eigen::Vector3d::UnitY(), 0);
+    CollisionMesh face_mesh(V, E, F);
+    NormalCollisions plane_collisions, face_collisions;
+    plane_collisions.build(plane_mesh, V.topRows(1), dhat);
+    face_collisions.build(face_mesh, V, dhat);
+    CHECK(plane_collisions.pv_collisions.size() == (fraction < 1 ? 1 : 0));
+    CHECK(plane_collisions.size() == face_collisions.size());
+}
 
 TEST_CASE(
     "NormalCollisions build with ground plane",

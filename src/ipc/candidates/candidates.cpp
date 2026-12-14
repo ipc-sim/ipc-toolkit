@@ -142,10 +142,12 @@ void Candidates::build(
         }
     }
 
-    // Planes to vertices:
+    // Planes to vertices. Each box above is inflated by inflation_radius, so a
+    // pair is found up to twice that apart; a plane has no box, so it takes
+    // both halves.
     for (const auto& plane : mesh.planes) {
         for (index_t vi = 0; vi < mesh.num_vertices(); ++vi) {
-            if (plane.signedDistance(vertices.row(vi)) < inflation_radius) {
+            if (plane.signedDistance(vertices.row(vi)) < 2 * inflation_radius) {
                 pv_candidates.emplace_back(plane, vi);
             }
         }
@@ -263,12 +265,12 @@ void Candidates::build(
         }
     }
 
-    // Planes to vertices:
+    // Planes to vertices (see the static build() for the inflation).
     for (const auto& plane : mesh.planes) {
         for (index_t vi = 0; vi < mesh.num_vertices(); ++vi) {
             const double d_t0 = plane.signedDistance(vertices_t0.row(vi));
             const double d_t1 = plane.signedDistance(vertices_t1.row(vi));
-            if (d_t0 < inflation_radius || d_t1 < inflation_radius) {
+            if (d_t0 < 2 * inflation_radius || d_t1 < 2 * inflation_radius) {
                 pv_candidates.emplace_back(plane, vi);
             }
         }
