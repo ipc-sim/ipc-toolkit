@@ -8260,7 +8260,7 @@
 <dt class="sig sig-object highlight cpp" id="_CPPv4N3ipc13CollisionMesh6planesE">
 <span class="n">std</span><span class="p">::</span><span class="n">vector</span><span class="p">&lt;</span><span class="n">Eigen</span><span class="p">::</span><span class="n">Hyperplane</span><span class="p">&lt;</span><span class="kt">double</span><span class="p">,</span><span class="w">&nbsp;</span><span class="m">3</span><span class="p">&gt;</span><span class="p">&gt;</span><span class="w">&nbsp;</span><span class="sig-name descname"><span class="n">planes;</span></span><a class="headerlink" href="#_CPPv4N3ipc13CollisionMesh6planesE" title="Link to this definition">¶</a></dt>
 <dd><p>Analytic planes in the scene that can be collided with. </p>
-<p>This is useful for representing infinite planes (e.g., the ground plane) or planes that are not part of the collision mesh. </p>
+<p>This is useful for representing infinite planes (e.g., the ground plane) or planes that are not part of the collision mesh. A plane is a static obstacle, so it never collides with an obstacle vertex (see <a class="reference internal" href="#classipc_1_1_collision_mesh_1a8ee17f5e60d859f4b738466ef77f2ec0"><span class="std std-ref">is_obstacle_vertex()</span></a>). </p>
 </dd></dl>
 
 </div>

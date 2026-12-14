@@ -2599,7 +2599,7 @@
       <span aria-label="Python property" class="objinfo-icon objinfo-icon__alias" title="Python property">P</span>
     
     <span class="md-ellipsis">
-      <span title="ipctk.CollisionMesh.planes (Python property) — A vector of planes in the collision mesh."><span>planes</span></span>
+      <span title="ipctk.CollisionMesh.planes (Python property) — A vector of planes in the collision mesh. A plane is a static obstacle, so it never collides with an obstacle vertex."><span>planes</span></span>
     </span>
   </a>
   
@@ -4414,7 +4414,7 @@
       <span aria-label="Python property" class="objinfo-icon objinfo-icon__alias" title="Python property">P</span>
     
     <span class="md-ellipsis">
-      <span title="ipctk.CollisionMesh.planes (Python property) — A vector of planes in the collision mesh."><span>planes</span></span>
+      <span title="ipctk.CollisionMesh.planes (Python property) — A vector of planes in the collision mesh. A plane is a static obstacle, so it never collides with an obstacle vertex."><span>planes</span></span>
     </span>
   </a>
   
@@ -4966,7 +4966,7 @@
 <tr class="row-even"><td><p><a class="reference internal" href="#ipctk.CollisionMesh.can_collide" title="ipctk.CollisionMesh.can_collide (Python property) — A function that takes two vertex IDs and returns true if the vertices (and faces or edges containing the vertices) can collide."><code class="xref py py-obj docutils literal notranslate"><span class="pre">can_collide</span></code></a></p></td>
 <td><p>A function that takes two vertex IDs and returns true if the vertices (and faces or edges containing the vertices) can collide.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#ipctk.CollisionMesh.planes" title="ipctk.CollisionMesh.planes (Python property) — A vector of planes in the collision mesh."><code class="xref py py-obj docutils literal notranslate"><span class="pre">planes</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#ipctk.CollisionMesh.planes" title="ipctk.CollisionMesh.planes (Python property) — A vector of planes in the collision mesh. A plane is a static obstacle, so it never collides with an obstacle vertex."><code class="xref py py-obj docutils literal notranslate"><span class="pre">planes</span></code></a></p></td>
 <td><p>A vector of planes in the collision mesh.</p></td>
 </tr>
 </tbody>
@@ -5452,7 +5452,8 @@ displacement_map: The displacement mapping from displacements on the full mesh t
 <dl class="py property objdesc">
 <dt class="sig sig-object highlight py" id="ipctk.CollisionMesh.planes">
 <em class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">planes</span></span><span class="p"> <span class="pre">:</span> </span><span class="desctype"><span class="pre">list</span><span class="p"><span class="pre">[</span></span><span class="pre">ipctk.Hyperplane</span><span class="p"><span class="pre">]</span></span></span><a class="headerlink" href="#ipctk.CollisionMesh.planes" title="Link to this definition">¶</a></dt>
-<dd><p>A vector of planes in the collision mesh.</p>
+<dd><p>A vector of planes in the collision mesh. A plane is a static
+obstacle, so it never collides with an obstacle vertex.</p>
 <p>Each plane is represented as a <cite>Hyperplane</cite> object (wrapping <cite>Eigen::Hyperplane&lt;double, 3&gt;</cite>).
 In Python, a <cite>Hyperplane</cite> can be constructed from either:</p>
 <ul class="simple">
