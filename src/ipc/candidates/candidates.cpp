@@ -212,14 +212,16 @@ void Candidates::build(
     }
 
     // Planes to vertices. A plane is a static obstacle, and two obstacles never
-    // collide, so obstacle vertices are skipped.
+    // collide, so obstacle vertices are skipped. Each box above is inflated by
+    // inflation_radius, so a pair is found up to twice that apart; a plane has
+    // no box, so it takes both halves.
     for (const auto& plane : mesh.planes) {
         for (index_t vi = 0; vi < mesh.num_vertices(); ++vi) {
             if (mesh.is_obstacle_vertex(vi)) {
                 continue;
             }
             if (plane.signedDistance(vertices.row(vi))
-                < inflation_radius + mesh.vertex_thickness(vi)) {
+                < 2 * inflation_radius + mesh.vertex_thickness(vi)) {
                 pv_candidates.emplace_back(plane, vi);
             }
         }
@@ -371,7 +373,7 @@ void Candidates::build(
             }
             const double d_t0 = plane.signedDistance(vertices_t0.row(vi));
             const double d_t1 = plane.signedDistance(vertices_t1.row(vi));
-            const double r = inflation_radius + mesh.vertex_thickness(vi);
+            const double r = 2 * inflation_radius + mesh.vertex_thickness(vi);
             if (d_t0 < r || d_t1 < r) {
                 pv_candidates.emplace_back(plane, vi);
             }
