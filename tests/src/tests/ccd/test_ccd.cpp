@@ -2,6 +2,7 @@
 #include <tests/utils.hpp>
 
 #include <catch2/catch_test_macros.hpp>
+#include <catch2/catch_approx.hpp>
 #include <catch2/generators/catch_generators_adapters.hpp>
 #include <catch2/generators/catch_generators_random.hpp>
 #include <catch2/benchmark/catch_benchmark.hpp>
@@ -154,6 +155,45 @@ TEST_CASE("Point-Plane CCD", "[ccd][point-plane]")
     CAPTURE(p_t0.x(), p_t0.y(), p_t0.z(), p_t1.x(), p_t1.y(), p_t1.z());
     CHECK(is_colliding);
     CHECK(toi <= t);
+}
+
+TEST_CASE("Point-plane CCD stops at the minimum distance", "[ccd][point-plane]")
+{
+    const double min_distance = GENERATE(0.0, 0.1, 0.3);
+    const double side = GENERATE(-1.0, 1.0); // start above or below the plane
+    CAPTURE(min_distance, side);
+    constexpr double conservative_rescaling = 0.9;
+
+    const Eigen::Vector3d origin(0, 0, 0), normal(0, 2, 0); // not unit length
+    const Eigen::Vector3d p_t0(0.3, side * 1.0, -0.2);
+    const Eigen::Vector3d p_t1(0.5, -side * 1.0, 0.1); // through the plane
+
+    double toi;
+    REQUIRE(point_static_plane_ccd(
+        p_t0, p_t1, origin, normal, toi, conservative_rescaling, min_distance));
+    // The point stops the rescaled fraction of the gap short of min_distance.
+    const double distance = std::abs((p_t0 + toi * (p_t1 - p_t0)).y());
+    CHECK(
+        distance
+        == Catch::Approx(
+            min_distance + (1 - conservative_rescaling) * (1 - min_distance)));
+
+    // Moving away, or parallel to the plane, never impacts.
+    CHECK(!point_static_plane_ccd(
+        p_t0, 2 * p_t0, origin, normal, toi, conservative_rescaling,
+        min_distance));
+    CHECK(!point_static_plane_ccd(
+        p_t0, p_t0 + Eigen::Vector3d(1, 0, 1), origin, normal, toi,
+        conservative_rescaling, min_distance));
+
+    // Starting inside the minimum distance impacts immediately.
+    if (min_distance > 0) {
+        const Eigen::Vector3d p_inside(0, side * 0.5 * min_distance, 0);
+        REQUIRE(point_static_plane_ccd(
+            p_inside, p_t1, origin, normal, toi, conservative_rescaling,
+            min_distance));
+        CHECK(toi == 0);
+    }
 }
 
 TEST_CASE("Squash Tet", "[ccd]")

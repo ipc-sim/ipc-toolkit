@@ -1,6 +1,8 @@
 #include "point_static_plane.hpp"
 
+#include <ipc/ccd/check_initial_distance.hpp>
 #include <ipc/distance/point_plane.hpp>
+#include <ipc/utils/logger.hpp>
 
 #include <array>
 
@@ -14,47 +16,52 @@ bool point_static_plane_ccd(
     Eigen::ConstRef<VectorMax3d> plane_origin,
     Eigen::ConstRef<VectorMax3d> plane_normal,
     double& toi,
-    double conservative_rescaling)
+    const double conservative_rescaling,
+    const double min_distance)
 {
     static constexpr double SMALL_TOI = 1e-6;
 
     assert(p_t1.size() == p_t0.size());
     assert(plane_origin.size() == p_t0.size());
     assert(plane_normal.size() == p_t0.size());
+    assert(min_distance >= 0);
 
-    double initial_distance =
+    const double initial_distance =
         sqrt(point_plane_distance(p_t0, plane_origin, plane_normal));
 
-    if (initial_distance == 0) {
-        logger().warn("Initial point-plane distance is 0, returning toi=0!");
-        toi = 0;
+    if (check_initial_distance(initial_distance, min_distance, toi)) {
         return true;
     }
 
+    // The times at which the point is d from the plane, on either side. Motion
+    // parallel to the plane gives ±∞ or NaN, which are never in [0, 1].
     auto compute_toi = [&](double d) -> double {
         return (d * plane_normal.norm() + plane_normal.dot(plane_origin - p_t0))
             / plane_normal.dot(p_t1 - p_t0);
     };
-    auto compute_tois = [&compute_toi](double d) -> std::array<double, 2> {
-        return { { compute_toi(d), compute_toi(-d) } };
+    auto earliest_toi = [&compute_toi](double d, double& t) -> bool {
+        const std::array<double, 2> tois { { compute_toi(d),
+                                             compute_toi(-d) } };
+        bool found = false;
+        for (const double t_d : tois) {
+            if (is_in_01(t_d) && (!found || t_d < t)) {
+                t = t_d;
+                found = true;
+            }
+        }
+        return found;
     };
 
-    double min_distance = (1.0 - conservative_rescaling) * initial_distance;
-    assert(min_distance < initial_distance);
-    std::array<double, 2> tois = compute_tois(min_distance);
+    // We stop short of the minimum distance by the rescaled fraction of the
+    // gap beyond it, which is the whole gap when min_distance is zero.
+    const double min_effective_distance = min_distance
+        + (1.0 - conservative_rescaling) * (initial_distance - min_distance);
+    assert(min_effective_distance < initial_distance);
 
-    bool is_impacting = is_in_01(tois[0]) || is_in_01(tois[1]);
-    if (is_in_01(tois[0]) && is_in_01(tois[1])) {
-        toi = std::min(tois[0], tois[1]);
-    } else if (is_in_01(tois[0])) {
-        toi = tois[0];
-    } else if (is_in_01(tois[1])) {
-        toi = tois[1];
-    }
+    bool is_impacting = earliest_toi(min_effective_distance, toi);
 
     if (is_impacting && toi < SMALL_TOI) {
-        toi = compute_toi(/*d=*/0);
-        is_impacting = is_in_01(toi);
+        is_impacting = earliest_toi(min_distance, toi);
         if (is_impacting) {
             toi *= conservative_rescaling;
             if (toi == 0) {

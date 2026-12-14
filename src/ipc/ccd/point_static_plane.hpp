@@ -11,6 +11,7 @@ namespace ipc {
 /// @param[in] plane_normal The normal of the plane.
 /// @param[out] toi Output time of impact.
 /// @param[in] conservative_rescaling Conservative rescaling of the time of impact.
+/// @param[in] min_distance Minimum separation distance between the point and the plane.
 /// @return True if a collision was detected, false otherwise.
 bool point_static_plane_ccd(
     Eigen::ConstRef<VectorMax3d> p_t0,
@@ -19,6 +20,7 @@ bool point_static_plane_ccd(
     Eigen::ConstRef<VectorMax3d> plane_normal,
     double& toi,
     const double conservative_rescaling =
-        TightInclusionCCD::DEFAULT_CONSERVATIVE_RESCALING);
+        TightInclusionCCD::DEFAULT_CONSERVATIVE_RESCALING,
+    const double min_distance = 0.0);
 
 } // namespace ipc

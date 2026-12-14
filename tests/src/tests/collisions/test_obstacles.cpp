@@ -191,7 +191,8 @@ TEST_CASE("Normal collisions skip obstacles", "[collisions][obstacle]")
 {
     CollisionMesh mesh = star_mesh(LOWER_OBSTACLE);
     const Eigen::MatrixXd& V = mesh.rest_positions();
-    // A ground plane just below the obstacle's tip (vertex 7).
+    // A ground plane just below the obstacle's tip (vertex 7), which is the
+    // only vertex near it.
     mesh.planes.emplace_back(
         Eigen::Vector3d::UnitZ(), Eigen::Vector3d(0, 0, -1.1));
 
@@ -218,7 +219,8 @@ TEST_CASE("Normal collisions skip obstacles", "[collisions][obstacle]")
         return n;
     };
     REQUIRE(count_obstacle_vertices(all) > 0);
-    REQUIRE(!all.pv_collisions.empty());
+    // A plane is a static obstacle, so it never pairs with the obstacle's tip.
+    CHECK(all.pv_collisions.empty());
     CHECK(count_obstacle_vertices(skipped) == 0);
     CHECK(skipped.size() < all.size());
 
