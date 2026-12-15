@@ -130,7 +130,11 @@ class CMakeBuild(build_ext):
 
 
 setup(
-    ext_modules=[CMakeExtension("ipctk")],
+    # ipctk is a package: python/ipctk/ holds its __init__.py, and the CMake
+    # build writes the compiled _ipctk and _cpu_check next to it.
+    packages=["ipctk"],
+    package_dir={"": "python"},
+    ext_modules=[CMakeExtension("ipctk._ipctk")],
     cmdclass={"build_ext": CMakeBuild},
     zip_safe=False,
 )
