@@ -66,6 +66,8 @@ Pre-built binary wheels from PyPI have SIMD support baked in at wheel-build time
 ```sh
 IPCTK_WITH_SIMD=0 pip install --no-binary ipctk ipctk
 ```
+
+The Linux wheels need an x86-64-v3 CPU (AVX2, FMA, BMI1/2), the Windows wheels need AVX2, and the macOS wheels run on any Apple silicon. On a CPU without these, `import ipctk` raises an `ImportError` naming the missing instructions. A source build (`pip install --no-binary ipctk ipctk`) targets the CPU it is built on instead.
 :::
 
 ### CMake Build
