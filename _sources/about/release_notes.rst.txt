@@ -226,6 +226,47 @@ Miscellaneous
 - Take the ``distance_squared`` functor of the private ``AdditiveCCD::additive_ccd`` helper as a template parameter rather than a ``std::function`` (`#247 <https://github.com/ipc-sim/ipc-toolkit/pull/247>`_).
 - Fix stale ``IPC_TOOLKIT_CCD_BENCHMARK_DIR`` and ``IPC_TOOLKIT_CCD_NEW_BENCHMARK_DIR`` references in the CMake status messages; the cache variables are ``IPC_TOOLKIT_TESTS_CCD_BENCHMARK_DIR`` and ``IPC_TOOLKIT_TESTS_NEW_CCD_BENCHMARK_DIR`` (`#248 <https://github.com/ipc-sim/ipc-toolkit/pull/248>`_).
 
+v1.6.2 (December 15, 2026)
+--------------------------
+
+This patch release backports fixes and small, non-breaking additions from ``main``.
+
+Highlights
+~~~~~~~~~~
+
+- Fix the Linux wheels crashing with ``Illegal instruction`` on CPUs without AVX-512. The wheels were built with ``-march=native`` on whichever runner built them. They now target x86-64-v3 (AVX2, FMA, BMI1/2) on Linux and the Apple M1 on macOS (issue `#316 <https://github.com/ipc-sim/ipc-toolkit/issues/316>`_, `#272 <https://github.com/ipc-sim/ipc-toolkit/pull/272>`_, `#317 <https://github.com/ipc-sim/ipc-toolkit/pull/317>`_).
+- On a CPU that lacks instructions the extension was compiled for, ``import ipctk`` now raises an ``ImportError`` naming them instead of crashing. ``ipctk`` is now a package wrapping the compiled ``ipctk._ipctk``, and its public names are unchanged (`#318 <https://github.com/ipc-sim/ipc-toolkit/pull/318>`_).
+- Update Tight-Inclusion to v1.1.1. Tight-Inclusion 1.1 makes bucket depth-first search the default root-finding method of ``ticcd::edgeEdgeCCD`` and ``ticcd::vertexFaceCCD``, so :cpp:class:`ipc::TightInclusionCCD` now uses it (`#313 <https://github.com/ipc-sim/ipc-toolkit/pull/313>`_).
+
+Bug Fixes
+~~~~~~~~~
+
+- Find plane-vertex contacts up to the full activation distance instead of half of it, and honor ``min_distance`` in point-plane CCD (`#315 <https://github.com/ipc-sim/ipc-toolkit/pull/315>`_).
+- Apply the collision filter by mesh vertex id in the codimensional broad-phase passes. Before, it was applied to the wrong vertices (`#303 <https://github.com/ipc-sim/ipc-toolkit/pull/303>`_).
+- Fix an out-of-bounds read in ``ipc::SmoothCollisionTemplate::core_vertex_ids``, which now returns one id per core point (`#284 <https://github.com/ipc-sim/ipc-toolkit/pull/284>`_).
+- Stop :cpp:func:`ipc::logger` from registering its default logger in spdlog's global registry, which threw when two shared libraries embedded the toolkit (`#294 <https://github.com/ipc-sim/ipc-toolkit/pull/294>`_).
+
+Additions
+~~~~~~~~~
+
+- Add ``ipc::PI``, ``ipc::sinc`` (for doubles and filib intervals), ``ipc::nearest_rotation``, and a 2D scalar overload of :cpp:func:`ipc::cross_product_matrix` (`#291 <https://github.com/ipc-sim/ipc-toolkit/pull/291>`_).
+- Add :cpp:func:`ipc::write_candidates_obj` in ``<ipc/io/write_candidates_obj.hpp>`` and :cpp:func:`ipc::Candidates::write_obj`. ``ipc::save_obj`` and ``Candidates::save_obj`` still work but are deprecated (`#292 <https://github.com/ipc-sim/ipc-toolkit/pull/292>`_).
+
+Build and CI
+~~~~~~~~~~~~
+
+- Fix building as a subproject of a CUDA-enabled parent project, and update Scalable CCD to keep the parent's ``CMAKE_CUDA_ARCHITECTURES`` (`#308 <https://github.com/ipc-sim/ipc-toolkit/pull/308>`_).
+- Fix the build presets building Debug with multi-config generators (`#309 <https://github.com/ipc-sim/ipc-toolkit/pull/309>`_).
+- Build wheels for Python 3.11–3.15 and drop Python 3.10, which reached end of life (`#299 <https://github.com/ipc-sim/ipc-toolkit/pull/299>`_).
+- Stop the wheels from installing the C++ sources as a top-level ``ipc`` package (`#318 <https://github.com/ipc-sim/ipc-toolkit/pull/318>`_).
+
+Documentation
+~~~~~~~~~~~~~
+
+- Update the tutorials to match the current API (`#247 <https://github.com/ipc-sim/ipc-toolkit/pull/247>`_).
+- Restyle the docs tables as cards (`#295 <https://github.com/ipc-sim/ipc-toolkit/pull/295>`_).
+- Move the example notebook into ``python/examples`` (`#296 <https://github.com/ipc-sim/ipc-toolkit/pull/296>`_).
+
 v1.6.1 (October 21, 2026)
 -------------------------
 
