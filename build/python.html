@@ -2267,6 +2267,7 @@
 <div class="highlight-sh notranslate"><div class="highlight"><pre><span></span><code><span class="nv">IPCTK_WITH_SIMD</span><span class="o">=</span><span class="m">0</span><span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span>--no-binary<span class="w"> </span>ipctk<span class="w"> </span>ipctk
 </code></pre></div>
 </div>
+<p>The Linux wheels need an x86-64-v3 CPU (AVX2, FMA, BMI1/2), the Windows wheels need AVX2, and the macOS wheels run on any Apple silicon. On a CPU without these, <code class="docutils literal notranslate"><span class="pre">import</span> <span class="pre">ipctk</span></code> raises an <code class="docutils literal notranslate"><span class="pre">ImportError</span></code> naming the missing instructions. A source build (<code class="docutils literal notranslate"><span class="pre">pip</span> <span class="pre">install</span> <span class="pre">--no-binary</span> <span class="pre">ipctk</span> <span class="pre">ipctk</span></code>) targets the CPU it is built on instead.</p>
 </div>
 <h3 id="cmake-build">CMake Build<a class="headerlink" href="#cmake-build" title="Link to this heading">¶</a></h3>
 <p>Alternatively, you can use <code class="docutils literal notranslate"><span class="pre">cmake</span></code> directly. To do this, use the following commands from the root of the repository:</p>
