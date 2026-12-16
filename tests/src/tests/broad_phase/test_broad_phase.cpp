@@ -17,6 +17,7 @@
 #include <igl/readCSV.h>
 #include <igl/readDMAT.h>
 
+#include <algorithm>
 #include <array>
 #include <atomic>
 #include <optional>
@@ -530,6 +531,66 @@ TEST_CASE("Broad phase build from boxes", "[broad_phase]")
 
     CAPTURE(broad_phase->name());
     CHECK(candidates.size() == boxes.size() - 1);
+}
+
+TEST_CASE("Broad phase build with per-vertex inflation", "[broad_phase]")
+{
+    Eigen::MatrixXd V0, V1;
+    Eigen::MatrixXi E, F;
+    REQUIRE(tests::load_mesh("two-cubes-far.ply", V0, E, F));
+    REQUIRE(tests::load_mesh("two-cubes-close.ply", V1, E, F));
+
+    const bool swept = GENERATE(false, true);
+    const auto broad_phase = GENERATE(tests::BroadPhaseGenerator::create());
+    CAPTURE(broad_phase->name(), swept);
+
+    constexpr double inflation_radius = 1e-3;
+    Eigen::VectorXd vertex_inflation(V0.rows());
+    for (int i = 0; i < V0.rows(); ++i) {
+        vertex_inflation[i] = 0.25 * (i % 3);
+    }
+
+    const auto detect = [&]() {
+        Candidates c;
+        broad_phase->detect_collision_candidates(c, /*all_types=*/true);
+        return c;
+    };
+    const auto build = [&](Eigen::ConstRef<Eigen::VectorXd> _inflation) {
+        if (swept) {
+            broad_phase->build(V0, V1, E, F, inflation_radius, _inflation);
+        } else {
+            broad_phase->build(V0, E, F, inflation_radius, _inflation);
+        }
+    };
+
+    build(vertex_inflation);
+    Candidates got = detect();
+
+    // The same broad phase, built from the boxes the inflation describes.
+    AABBs boxes;
+    if (swept) {
+        build_vertex_boxes(V0, V1, boxes, inflation_radius, vertex_inflation);
+    } else {
+        build_vertex_boxes(V0, boxes, inflation_radius, vertex_inflation);
+    }
+    broad_phase->build(boxes, E, F, /*dim=*/3);
+    Candidates expected = detect();
+
+    const auto sorted = [](auto _candidates) {
+        std::sort(_candidates.begin(), _candidates.end());
+        return _candidates;
+    };
+    CHECK(sorted(got.vv_candidates) == sorted(expected.vv_candidates));
+    CHECK(sorted(got.ev_candidates) == sorted(expected.ev_candidates));
+    CHECK(sorted(got.ee_candidates) == sorted(expected.ee_candidates));
+    CHECK(sorted(got.fv_candidates) == sorted(expected.fv_candidates));
+    CHECK(sorted(got.ef_candidates) == sorted(expected.ef_candidates));
+    CHECK(sorted(got.ff_candidates) == sorted(expected.ff_candidates));
+
+    // An empty per-vertex inflation is no extra inflation, and the extra
+    // inflation above is large enough to find more pairs.
+    build(Eigen::VectorXd());
+    CHECK(detect().size() < got.size());
 }
 
 TEST_CASE("Create broad phase", "[broad_phase]")

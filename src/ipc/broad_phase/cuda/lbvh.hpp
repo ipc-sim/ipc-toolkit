@@ -107,6 +107,41 @@ public:
         Eigen::ConstRef<Eigen::MatrixXi> faces,
         const double inflation_radius = 0) override;
 
+    /// @brief Build the broad phase for static collision detection, inflating
+    /// each vertex's box by its own amount on top of inflation_radius.
+    /// The vertex boxes and everything after them are built on the device.
+    /// @param vertices Vertex positions (rowwise, |V| × 2 or |V| × 3).
+    /// @param edges Collision mesh edges.
+    /// @param faces Collision mesh faces.
+    /// @param inflation_radius Radius of inflation around all elements.
+    /// @param vertex_inflation Extra inflation of each vertex's box, or empty
+    ///                         for none.
+    void build(
+        Eigen::ConstRef<Eigen::MatrixXd> vertices,
+        Eigen::ConstRef<Eigen::MatrixXi> edges,
+        Eigen::ConstRef<Eigen::MatrixXi> faces,
+        const double inflation_radius,
+        Eigen::ConstRef<Eigen::VectorXd> vertex_inflation) override;
+
+    /// @brief Build the broad phase for continuous collision detection,
+    /// inflating each vertex's box by its own amount on top of
+    /// inflation_radius.
+    /// The vertex boxes and everything after them are built on the device.
+    /// @param vertices_t0 Starting vertex positions (rowwise).
+    /// @param vertices_t1 Ending vertex positions (rowwise).
+    /// @param edges Collision mesh edges.
+    /// @param faces Collision mesh faces.
+    /// @param inflation_radius Radius of inflation around all elements.
+    /// @param vertex_inflation Extra inflation of each vertex's box, or empty
+    ///                         for none.
+    void build(
+        Eigen::ConstRef<Eigen::MatrixXd> vertices_t0,
+        Eigen::ConstRef<Eigen::MatrixXd> vertices_t1,
+        Eigen::ConstRef<Eigen::MatrixXi> edges,
+        Eigen::ConstRef<Eigen::MatrixXi> faces,
+        const double inflation_radius,
+        Eigen::ConstRef<Eigen::VectorXd> vertex_inflation) override;
+
     // BroadPhase::build(const AABBs&, edges, faces, dim) is inherited: it
     // copies the boxes into BroadPhase::vertex_boxes and calls the protected
     // build(edges, faces) below, which uploads them.

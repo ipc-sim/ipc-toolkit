@@ -223,6 +223,48 @@ void define_broad_phase(py::module_& m)
             )ipc_Qu8mg5v7",
             "vertices_t0"_a, "vertices_t1"_a, "edges"_a, "faces"_a,
             "inflation_radius"_a = 0)
+        .def(
+            "build",
+            py::overload_cast<
+                Eigen::ConstRef<Eigen::MatrixXd>,
+                Eigen::ConstRef<Eigen::MatrixXi>,
+                Eigen::ConstRef<Eigen::MatrixXi>, const double,
+                Eigen::ConstRef<Eigen::VectorXd>>(&BroadPhase::build),
+            R"ipc_Qu8mg5v7(
+            Build the broad phase for static collision detection, inflating
+            each vertex's box by its own amount on top of inflation_radius.
+
+            Parameters:
+                vertices: Vertex positions
+                edges: Collision mesh edges
+                faces: Collision mesh faces
+                inflation_radius: Radius of inflation around all elements.
+                vertex_inflation: Extra inflation of each vertex's box, or empty for none.
+            )ipc_Qu8mg5v7",
+            "vertices"_a, "edges"_a, "faces"_a, "inflation_radius"_a,
+            "vertex_inflation"_a)
+        .def(
+            "build",
+            py::overload_cast<
+                Eigen::ConstRef<Eigen::MatrixXd>,
+                Eigen::ConstRef<Eigen::MatrixXd>,
+                Eigen::ConstRef<Eigen::MatrixXi>,
+                Eigen::ConstRef<Eigen::MatrixXi>, const double,
+                Eigen::ConstRef<Eigen::VectorXd>>(&BroadPhase::build),
+            R"ipc_Qu8mg5v7(
+            Build the broad phase for continuous collision detection, inflating
+            each vertex's box by its own amount on top of inflation_radius.
+
+            Parameters:
+                vertices_t0: Starting vertices of the vertices.
+                vertices_t1: Ending vertices of the vertices.
+                edges: Collision mesh edges
+                faces: Collision mesh faces
+                inflation_radius: Radius of inflation around all elements.
+                vertex_inflation: Extra inflation of each vertex's box, or empty for none.
+            )ipc_Qu8mg5v7",
+            "vertices_t0"_a, "vertices_t1"_a, "edges"_a, "faces"_a,
+            "inflation_radius"_a, "vertex_inflation"_a)
         .def("clear", &BroadPhase::clear, "Clear any built data.")
         .def(
             "detect_vertex_vertex_candidates",

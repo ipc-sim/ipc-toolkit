@@ -42,6 +42,44 @@ void BroadPhase::build(
 }
 
 void BroadPhase::build(
+    Eigen::ConstRef<Eigen::MatrixXd> vertices,
+    Eigen::ConstRef<Eigen::MatrixXi> edges,
+    Eigen::ConstRef<Eigen::MatrixXi> faces,
+    const double inflation_radius,
+    Eigen::ConstRef<Eigen::VectorXd> vertex_inflation)
+{
+    if (vertex_inflation.size() == 0) {
+        build(vertices, edges, faces, inflation_radius);
+        return;
+    }
+    assert(vertex_inflation.size() == vertices.rows());
+    // Through build(vertex_boxes, ...), which a subclass may override.
+    AABBs boxes;
+    build_vertex_boxes(vertices, boxes, inflation_radius, vertex_inflation);
+    build(boxes, edges, faces, static_cast<uint8_t>(vertices.cols()));
+}
+
+void BroadPhase::build(
+    Eigen::ConstRef<Eigen::MatrixXd> vertices_t0,
+    Eigen::ConstRef<Eigen::MatrixXd> vertices_t1,
+    Eigen::ConstRef<Eigen::MatrixXi> edges,
+    Eigen::ConstRef<Eigen::MatrixXi> faces,
+    const double inflation_radius,
+    Eigen::ConstRef<Eigen::VectorXd> vertex_inflation)
+{
+    if (vertex_inflation.size() == 0) {
+        build(vertices_t0, vertices_t1, edges, faces, inflation_radius);
+        return;
+    }
+    assert(vertices_t0.rows() == vertices_t1.rows());
+    assert(vertex_inflation.size() == vertices_t0.rows());
+    AABBs boxes;
+    build_vertex_boxes(
+        vertices_t0, vertices_t1, boxes, inflation_radius, vertex_inflation);
+    build(boxes, edges, faces, static_cast<uint8_t>(vertices_t0.cols()));
+}
+
+void BroadPhase::build(
     const AABBs& _vertex_boxes,
     Eigen::ConstRef<Eigen::MatrixXi> edges,
     Eigen::ConstRef<Eigen::MatrixXi> faces,

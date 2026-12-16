@@ -121,13 +121,7 @@ void Candidates::build(
                                        Eigen::ConstRef<Eigen::MatrixXi> E,
                                        Eigen::ConstRef<Eigen::MatrixXi> F,
                                        Eigen::ConstRef<Eigen::VectorXd> V_t) {
-        if (V_t.size() == 0) {
-            broad_phase->build(V, E, F, box_inflation);
-            return;
-        }
-        AABBs boxes;
-        build_vertex_boxes(V, boxes, box_inflation, V_t);
-        broad_phase->build(boxes, E, F, uint8_t(dim));
+        broad_phase->build(V, E, F, box_inflation, V_t);
     };
 
     broad_phase->can_vertices_collide = mesh.can_collide;
@@ -276,13 +270,7 @@ void Candidates::build(
                                        Eigen::ConstRef<Eigen::MatrixXi> E,
                                        Eigen::ConstRef<Eigen::MatrixXi> F,
                                        Eigen::ConstRef<Eigen::VectorXd> V_t) {
-        if (V_t.size() == 0) {
-            broad_phase->build(V_t0, V_t1, E, F, inflation_radius);
-            return;
-        }
-        AABBs boxes;
-        build_vertex_boxes(V_t0, V_t1, boxes, inflation_radius, V_t);
-        broad_phase->build(boxes, E, F, uint8_t(dim));
+        broad_phase->build(V_t0, V_t1, E, F, inflation_radius, V_t);
     };
 
     broad_phase->can_vertices_collide = mesh.can_collide;

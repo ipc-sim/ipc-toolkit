@@ -104,6 +104,10 @@ struct LBVH::Impl {
     DeviceBuffer<double> fbox_min;    ///< Face box min corners (3 per box).
     DeviceBuffer<double> fbox_max;    ///< Face box max corners (3 per box).
     DeviceBuffer<Domain> domain;      ///< The normalization domain (1).
+
+    /// @brief Uploaded per-vertex inflation, when the build has one.
+    DeviceBuffer<double> vertex_inflation;
+
     /// @brief The Morton codes (keys) and box ids (values) to sort, as the two
     /// ping-pong buffers each an out-of-place radix sort needs: the codes
     /// kernel fills [0], and CUB alternates between [0] and [1] per pass (see

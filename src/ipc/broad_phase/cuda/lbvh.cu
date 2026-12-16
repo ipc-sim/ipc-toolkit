@@ -100,11 +100,16 @@ namespace {
     /// the first `dim` components of the constructor argument are assigned) --
     /// so the z bound is an exact, uninflated 0.0. Replicate that exactly.
     ///
+    /// With per-vertex inflation the radius is inflation_radius +
+    /// vertex_inflation[i], summed in the same order as the host's
+    /// build_vertex_boxes(), so the boxes stay bit-identical.
+    ///
     /// @param vertices_t0 Positions at t0, column-major (dim * n).
     /// @param vertices_t1 Positions at t1, column-major (dim * n).
     /// @param n The number of vertices.
     /// @param dim The simulation dimension (2 or 3).
     /// @param inflation_radius The inflation radius.
+    /// @param vertex_inflation Extra inflation per vertex (n), or nullptr.
     /// @param[out] box_min The box min corners (always 3 * n, row-major).
     /// @param[out] box_max The box max corners (always 3 * n, row-major).
     __global__ void build_vertex_boxes_kernel(
@@ -113,6 +118,7 @@ namespace {
         const int n,
         const int dim,
         const double inflation_radius,
+        const double* __restrict__ vertex_inflation,
         double* __restrict__ box_min,
         double* __restrict__ box_max)
     {
@@ -120,15 +126,18 @@ namespace {
         if (i >= n) {
             return;
         }
+        const double r = vertex_inflation == nullptr
+            ? inflation_radius
+            : (inflation_radius + vertex_inflation[i]);
 #pragma unroll
         for (int k = 0; k < 3; ++k) {
             if (k < dim) {
                 const double a = vertices_t0[k * n + i];
                 const double b = vertices_t1[k * n + i];
-                box_min[3 * i + k] = AABB::conservative_lower_bound(
-                    fmin(a, b), inflation_radius);
-                box_max[3 * i + k] = AABB::conservative_upper_bound(
-                    fmax(a, b), inflation_radius);
+                box_min[3 * i + k] =
+                    AABB::conservative_lower_bound(fmin(a, b), r);
+                box_max[3 * i + k] =
+                    AABB::conservative_upper_bound(fmax(a, b), r);
             } else {
                 box_min[3 * i + k] = 0.0;
                 box_max[3 * i + k] = 0.0;
@@ -1236,9 +1245,35 @@ void LBVH::build(
     Eigen::ConstRef<Eigen::MatrixXi> faces,
     const double inflation_radius)
 {
+    build(
+        vertices_t0, vertices_t1, edges, faces, inflation_radius,
+        Eigen::VectorXd());
+}
+
+void LBVH::build(
+    Eigen::ConstRef<Eigen::MatrixXd> vertices,
+    Eigen::ConstRef<Eigen::MatrixXi> edges,
+    Eigen::ConstRef<Eigen::MatrixXi> faces,
+    const double inflation_radius,
+    Eigen::ConstRef<Eigen::VectorXd> vertex_inflation)
+{
+    build(vertices, vertices, edges, faces, inflation_radius, vertex_inflation);
+}
+
+void LBVH::build(
+    Eigen::ConstRef<Eigen::MatrixXd> vertices_t0,
+    Eigen::ConstRef<Eigen::MatrixXd> vertices_t1,
+    Eigen::ConstRef<Eigen::MatrixXi> edges,
+    Eigen::ConstRef<Eigen::MatrixXi> faces,
+    const double inflation_radius,
+    Eigen::ConstRef<Eigen::VectorXd> vertex_inflation)
+{
     IPC_TOOLKIT_PROFILE_BLOCK("cuda::LBVH::build");
 
     assert(vertices_t0.rows() == vertices_t1.rows());
+    assert(
+        vertex_inflation.size() == 0
+        || vertex_inflation.size() == vertices_t0.rows());
     assert(vertices_t0.cols() == vertices_t1.cols());
     assert(vertices_t0.rows() <= std::numeric_limits<int32_t>::max());
 
@@ -1265,6 +1300,13 @@ void LBVH::build(
     const double* d_vertices_t1 =
         same_vertices ? device.vertices_t0.data() : device.vertices_t1.data();
 
+    const double* d_vertex_inflation = nullptr;
+    if (vertex_inflation.size() != 0) {
+        device.vertex_inflation.upload(
+            vertex_inflation.data(), size_t(vertex_inflation.size()));
+        d_vertex_inflation = device.vertex_inflation.data();
+    }
+
     // Build vertex boxes on the device (always 3-wide storage).
     {
         IPC_TOOLKIT_PROFILE_BLOCK_CUDA("build_vertex_boxes");
@@ -1273,7 +1315,8 @@ void LBVH::build(
         build_vertex_boxes_kernel<<<
             kernel_grid_size(n_vertices), KERNEL_BLOCK_SIZE>>>(
             device.vertices_t0.data(), d_vertices_t1, n_vertices, dim,
-            inflation_radius, device.vbox_min.data(), device.vbox_max.data());
+            inflation_radius, d_vertex_inflation, device.vbox_min.data(),
+            device.vbox_max.data());
         IPC_TOOLKIT_CUDA_CHECK(cudaGetLastError());
     }
 
