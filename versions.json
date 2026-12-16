@@ -3,9 +3,12 @@
     "title": "main",
     "aliases": ["latest", "head"]
 }, {
-    "version": "https://ipctk.xyz/v1.6.1",
-    "title": "v1.6.1",
+    "version": "https://ipctk.xyz/v1.6.2",
+    "title": "v1.6.2",
     "aliases": ["stable"]
+}, {
+    "version": "https://ipctk.xyz/v1.6.1",
+    "title": "v1.6.1"
 }, {
     "version": "https://ipctk.xyz/v1.6.0",
     "title": "v1.6.0"
