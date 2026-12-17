@@ -756,15 +756,21 @@ TEST_CASE(
         const CollisionMesh mesh(vertices, edges, faces);
         const auto time_normal_build =
             [&](BroadPhase* bp, const char* label,
-                const std::optional<double> filter_margin) {
+                const std::optional<BroadPhase::DistanceFilter>&
+                    distance_filter) {
                 NormalCollisions collisions;
-                collisions.build(
-                    mesh, vertices, dhat, std::nullopt, bp,
-                    filter_margin); // warm
+                const auto build = [&]() {
+                    if (distance_filter) {
+                        collisions.build(mesh, vertices, *distance_filter, bp);
+                    } else {
+                        collisions.build(
+                            mesh, vertices, dhat, std::nullopt, bp);
+                    }
+                };
+                build(); // warm
                 const auto t0 = Clock::now();
                 for (int i = 0; i < SAMPLES; ++i) {
-                    collisions.build(
-                        mesh, vertices, dhat, std::nullopt, bp, filter_margin);
+                    build();
                 }
                 const auto t1 = Clock::now();
                 printf(
@@ -775,7 +781,7 @@ TEST_CASE(
                     collisions.size());
             };
         time_normal_build(&gpu_plain, "e2e gpu", std::nullopt);
-        time_normal_build(&gpu_filtered, "e2e gpu+filter", 0.0);
+        time_normal_build(&gpu_filtered, "e2e gpu+filter", filter);
         fflush(stdout);
     }
 }
