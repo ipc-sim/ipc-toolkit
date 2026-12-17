@@ -294,8 +294,8 @@ protected:
 
     /// @brief Detect candidate collisions between a LBVH and a sets of boxes.
     /// @tparam Candidate Type of candidate collision.
-    /// @tparam swap_order Whether to swap the order of box id with the LBVH id when adding to the candidates.
-    /// @tparam triangular Whether to consider (i, j) and (j, i) as the same.
+    /// @tparam SWAP_ORDER Whether to swap the order of box id with the LBVH id when adding to the candidates.
+    /// @tparam TRIANGULAR Whether to consider (i, j) and (j, i) as the same.
     /// @param[in] source The LBVH to traverse.
     /// @param[in] target The LBVH to traverse.
     /// @param[in] rightmost_leaves The rightmost leaf indices for the target LBVH (used for self-collision skip).
@@ -303,8 +303,8 @@ protected:
     /// @param[out] candidates The candidate collisions.
     template <
         typename Candidate,
-        bool swap_order = false,
-        bool triangular = false>
+        bool SWAP_ORDER = false,
+        bool TRIANGULAR = false>
     static void detect_candidates(
         const Nodes& source,
         const Nodes& target,
@@ -318,15 +318,15 @@ protected:
         // An LBVH over n primitives stores its n - 1 internal nodes first and
         // its n leaves after them, so the leaves start at size / 2.
         const size_t leaf_offset = source.size() / 2;
-        detect_candidates<Candidate, swap_order, triangular>(
+        detect_candidates<Candidate, SWAP_ORDER, TRIANGULAR>(
             source.data() + leaf_offset, leaf_offset + 1, target,
             rightmost_leaves, can_collide, candidates);
     }
 
     /// @brief Detect candidate collisions between a set of leaves and a LBVH.
     /// @tparam Candidate Type of candidate collision.
-    /// @tparam swap_order Whether to swap the order of box id with the LBVH id when adding to the candidates.
-    /// @tparam triangular Whether to consider (i, j) and (j, i) as the same.
+    /// @tparam SWAP_ORDER Whether to swap the order of box id with the LBVH id when adding to the candidates.
+    /// @tparam TRIANGULAR Whether to consider (i, j) and (j, i) as the same.
     /// @param[in] source_leaves The leaves to query with, contiguous in memory.
     /// @param[in] n_source_leaves The number of leaves.
     /// @param[in] target The LBVH to traverse.
@@ -335,8 +335,8 @@ protected:
     /// @param[out] candidates The candidate collisions.
     template <
         typename Candidate,
-        bool swap_order = false,
-        bool triangular = false>
+        bool SWAP_ORDER = false,
+        bool TRIANGULAR = false>
     static void detect_candidates(
         const Node* source_leaves,
         const size_t n_source_leaves,

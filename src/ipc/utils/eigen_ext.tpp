@@ -12,15 +12,14 @@ namespace ipc {
 
 // Matrix Projection onto Positive Definite Cone
 template <
-    typename _Scalar,
-    int _Rows,
-    int _Cols,
-    int _Options,
-    int _MaxRows,
-    int _MaxCols>
-Eigen::Matrix<_Scalar, _Rows, _Cols, _Options, _MaxRows, _MaxCols>
-project_to_pd(
-    const Eigen::Matrix<_Scalar, _Rows, _Cols, _Options, _MaxRows, _MaxCols>& A,
+    typename Scalar,
+    int ROWS,
+    int COLS,
+    int OPTIONS,
+    int MAX_ROWS,
+    int MAX_COLS>
+Eigen::Matrix<Scalar, ROWS, COLS, OPTIONS, MAX_ROWS, MAX_COLS> project_to_pd(
+    const Eigen::Matrix<Scalar, ROWS, COLS, OPTIONS, MAX_ROWS, MAX_COLS>& A,
     double eps)
 {
     assert(eps > 0);
@@ -28,7 +27,7 @@ project_to_pd(
 
     // https://math.stackexchange.com/q/2776803
     Eigen::SelfAdjointEigenSolver<
-        Eigen::Matrix<_Scalar, _Rows, _Cols, _Options, _MaxRows, _MaxCols>>
+        Eigen::Matrix<Scalar, ROWS, COLS, OPTIONS, MAX_ROWS, MAX_COLS>>
         eigensolver(A);
     if (eigensolver.info() != Eigen::Success) {
         log_and_throw_error(
@@ -54,15 +53,14 @@ project_to_pd(
 
 // Matrix Projection onto Positive Semi-Definite Cone
 template <
-    typename _Scalar,
-    int _Rows,
-    int _Cols,
-    int _Options,
-    int _MaxRows,
-    int _MaxCols>
-Eigen::Matrix<_Scalar, _Rows, _Cols, _Options, _MaxRows, _MaxCols>
-project_to_psd(
-    const Eigen::Matrix<_Scalar, _Rows, _Cols, _Options, _MaxRows, _MaxCols>& A,
+    typename Scalar,
+    int ROWS,
+    int COLS,
+    int OPTIONS,
+    int MAX_ROWS,
+    int MAX_COLS>
+Eigen::Matrix<Scalar, ROWS, COLS, OPTIONS, MAX_ROWS, MAX_COLS> project_to_psd(
+    const Eigen::Matrix<Scalar, ROWS, COLS, OPTIONS, MAX_ROWS, MAX_COLS>& A,
     const PSDProjectionMethod method)
 {
     assert(A.isApprox(A.transpose()) && "A must be symmetric");
@@ -73,7 +71,7 @@ project_to_psd(
 
     // https://math.stackexchange.com/q/2776803
     Eigen::SelfAdjointEigenSolver<
-        Eigen::Matrix<_Scalar, _Rows, _Cols, _Options, _MaxRows, _MaxCols>>
+        Eigen::Matrix<Scalar, ROWS, COLS, OPTIONS, MAX_ROWS, MAX_COLS>>
         eigensolver(A);
     if (eigensolver.info() != Eigen::Success) {
         log_and_throw_error(

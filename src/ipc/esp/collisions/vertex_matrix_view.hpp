@@ -24,7 +24,7 @@ namespace ipc {
 /// the end of the constructor call, which would leave the view dangling.
 /// Instead, expressions without direct access fail to compile, and so do
 /// temporary plain matrices, since a view of them would dangle the same way.
-template <int ncols = 3> class VertexMatrixView {
+template <int NCOLS = 3> class VertexMatrixView {
 public:
     /// @brief Construct a view concatenating two matrices vertically.
     /// @param A The top matrix.
@@ -44,7 +44,7 @@ public:
     {
         check_viewable<DerivedA>();
         check_viewable<DerivedB>();
-        if (A.cols() != ncols || B.cols() != ncols) {
+        if (A.cols() != NCOLS || B.cols() != NCOLS) {
             log_and_throw_error("Incompatible matrix columns!");
         }
     }
@@ -62,7 +62,7 @@ public:
         , m_b_col_stride(0)
     {
         check_viewable<DerivedA>();
-        if (A.cols() != ncols) {
+        if (A.cols() != NCOLS) {
             log_and_throw_error("Incompatible matrix columns!");
         }
     }
@@ -82,7 +82,7 @@ public:
         const Eigen::PlainObjectBase<DerivedB>&&) = delete;
 
     /// @brief Access row i of the concatenated matrix.
-    Eigen::RowVector<double, ncols> operator()(index_t i) const
+    Eigen::RowVector<double, NCOLS> operator()(index_t i) const
     {
         assert(i < rows());
         const bool in_a = i < m_n_a_rows;
@@ -90,8 +90,8 @@ public:
         const index_t li = in_a ? i : (i - m_n_a_rows);
         const Eigen::Index row_stride = in_a ? m_a_row_stride : m_b_row_stride;
         const Eigen::Index col_stride = in_a ? m_a_col_stride : m_b_col_stride;
-        Eigen::RowVector<double, ncols> row;
-        for (int d = 0; d < ncols; ++d) {
+        Eigen::RowVector<double, NCOLS> row;
+        for (int d = 0; d < NCOLS; ++d) {
             row[d] = src[li * row_stride + d * col_stride];
         }
         return row;
@@ -101,7 +101,7 @@ public:
     index_t rows() const { return m_n_a_rows + m_n_b_rows; }
 
     /// @brief Number of columns (compile-time constant).
-    index_t cols() const { return ncols; }
+    index_t cols() const { return NCOLS; }
 
     const index_t m_n_a_rows;
     const index_t m_n_b_rows;

@@ -40,17 +40,17 @@ namespace ipc {
 /// ESPPotential, just evaluated for a virtual point
 /// (id == V.rows()) instead of a real mesh vertex, via VertexMatrixView.
 ///
-/// @tparam dim Spatial dimension of the mesh, 2 or 3.
-template <int dim> class ArbitraryPointESP {
-    static_assert(dim == 2 || dim == 3, "dim must be 2 or 3");
+/// @tparam DIM Spatial dimension of the mesh, 2 or 3.
+template <int DIM> class ArbitraryPointESP {
+    static_assert(DIM == 2 || DIM == 3, "dim must be 2 or 3");
 
 public:
     /// @brief A query point in space.
-    using Point = Eigen::RowVector<double, dim>;
+    using Point = Eigen::RowVector<double, DIM>;
     /// @brief Gradient of the potential w.r.t. a query point.
-    using Gradient = Eigen::Vector<double, dim>;
+    using Gradient = Eigen::Vector<double, DIM>;
     /// @brief Hessian of the potential w.r.t. a query point.
-    using Hessian = Eigen::Matrix<double, dim, dim>;
+    using Hessian = Eigen::Matrix<double, DIM, DIM>;
 
     /// @throws std::runtime_error if mesh.dim() != dim.
     ArbitraryPointESP(const CollisionMesh& mesh, ESPParameters params);

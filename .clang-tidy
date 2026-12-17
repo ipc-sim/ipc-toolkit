@@ -58,3 +58,8 @@ CheckOptions:
   readability-identifier-naming.VariableIgnoredRegexp: '^(_.*)$'
   readability-identifier-naming.EnumCase: CamelCase
   readability-identifier-naming.EnumConstantCase: UPPER_CASE
+  # Template parameters: types are named like classes, and values like the
+  # compile-time constants they are.
+  readability-identifier-naming.TypeTemplateParameterCase: CamelCase
+  readability-identifier-naming.TemplateTemplateParameterCase: CamelCase
+  readability-identifier-naming.ValueTemplateParameterCase: UPPER_CASE

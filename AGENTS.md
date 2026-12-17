@@ -116,7 +116,7 @@ cmake --build build/benchmark -j 8
   clang-format --style=file -i <file>
   ```
 - **Linter:** clang-tidy with modernize-\*, performance-\*, readability-\*, bugprone-\* checks (treated as errors).
-- **Naming:** Classes `CamelCase`, functions/methods `lower_case`, constants `UPPER_CASE`, member variables `lower_case`.
+- **Naming:** Classes `CamelCase`, functions/methods `lower_case`, constants `UPPER_CASE`, member variables `lower_case`. Template type parameters are `CamelCase` and template value parameters `UPPER_CASE` (e.g., `template <typename Scalar, int DIM>`).
 
 ## Architecture
 

@@ -30,7 +30,7 @@ namespace ipc::details {
 /// host filters and appends to a std::vector, while the device filters against
 /// the mesh connectivity and appends through an atomic counter.
 ///
-/// @tparam triangular Self-collision: skip any subtree lying entirely to the
+/// @tparam TRIANGULAR Self-collision: skip any subtree lying entirely to the
 /// left of the query, so each unordered pair is reported exactly once.
 /// @tparam Intersects Callable (const LBVH::Node&) -> Mask, where Mask is bool
 /// for a single query or a lane mask for a batch of queries. Either must
@@ -52,7 +52,7 @@ namespace ipc::details {
 /// only by the triangular skip.
 /// @param intersects The per-node overlap test.
 /// @param emit The per-overlap callback.
-template <bool triangular, typename Intersects, typename Emit>
+template <bool TRIANGULAR, typename Intersects, typename Emit>
 IPC_TOOLKIT_HOST_DEVICE void traverse_lbvh(
     const int query_leaf_idx,
     const LBVH::Node* target,
@@ -82,7 +82,7 @@ IPC_TOOLKIT_HOST_DEVICE void traverse_lbvh(
 
         if (target_size == 1) { // only the root, which is therefore a leaf
             assert(node.is_leaf());
-            if constexpr (triangular) {
+            if constexpr (TRIANGULAR) {
                 break; // a lone primitive cannot collide with itself
             }
             const Mask mask = intersects(node);
@@ -111,7 +111,7 @@ IPC_TOOLKIT_HOST_DEVICE void traverse_lbvh(
         // this uses its smallest query position, so it is conservative: a
         // subtree left of every query is skipped here, and emit() re-checks
         // the rest per lane.
-        if constexpr (triangular) {
+        if constexpr (TRIANGULAR) {
             if constexpr (std::is_same_v<Mask, bool>) {
                 // A scalar overlap result is a free branch, so test it first
                 // and skip the rightmost-leaf load when nothing overlaps.
