@@ -99,6 +99,47 @@ public:
         Eigen::ConstRef<Eigen::MatrixXi> faces,
         const double inflation_radius = 0);
 
+    /// @brief Build the broad phase for static collision detection, inflating
+    /// each vertex's box by its own amount on top of inflation_radius.
+    ///
+    /// An edge's or face's box is the union of its vertices' boxes, so a
+    /// per-vertex amount covers per-primitive thickness. The default builds
+    /// the vertex boxes on the host and calls build(vertex_boxes, ...); a
+    /// broad phase that builds its boxes elsewhere (e.g., on the GPU)
+    /// overrides it.
+    ///
+    /// @param vertices Vertex positions
+    /// @param edges Collision mesh edges
+    /// @param faces Collision mesh faces
+    /// @param inflation_radius Radius of inflation around all elements.
+    /// @param vertex_inflation Extra inflation of each vertex's box, or empty
+    ///                         for none.
+    virtual void build(
+        Eigen::ConstRef<Eigen::MatrixXd> vertices,
+        Eigen::ConstRef<Eigen::MatrixXi> edges,
+        Eigen::ConstRef<Eigen::MatrixXi> faces,
+        const double inflation_radius,
+        Eigen::ConstRef<Eigen::VectorXd> vertex_inflation);
+
+    /// @brief Build the broad phase for continuous collision detection,
+    /// inflating each vertex's box by its own amount on top of
+    /// inflation_radius.
+    /// @see build(vertices, edges, faces, inflation_radius, vertex_inflation)
+    /// @param vertices_t0 Starting vertices of the vertices.
+    /// @param vertices_t1 Ending vertices of the vertices.
+    /// @param edges Collision mesh edges
+    /// @param faces Collision mesh faces
+    /// @param inflation_radius Radius of inflation around all elements.
+    /// @param vertex_inflation Extra inflation of each vertex's box, or empty
+    ///                         for none.
+    virtual void build(
+        Eigen::ConstRef<Eigen::MatrixXd> vertices_t0,
+        Eigen::ConstRef<Eigen::MatrixXd> vertices_t1,
+        Eigen::ConstRef<Eigen::MatrixXi> edges,
+        Eigen::ConstRef<Eigen::MatrixXi> faces,
+        const double inflation_radius,
+        Eigen::ConstRef<Eigen::VectorXd> vertex_inflation);
+
     /// @brief Build the broad phase for collision detection.
     /// @param vertex_boxes AABBs for the vertices.
     /// @param edges Collision mesh edges

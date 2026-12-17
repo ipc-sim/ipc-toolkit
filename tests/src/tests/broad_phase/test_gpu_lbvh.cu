@@ -108,6 +108,56 @@ TEST_CASE("GPU LBVH build", "[broad_phase][lbvh][cuda][gpu]")
     CHECK(nodes.empty());
 }
 
+// Per-vertex inflation is added on the device in the same order as the host's
+// build_vertex_boxes(), so the trees match the CPU's node for node.
+TEST_CASE(
+    "GPU LBVH build with per-vertex inflation",
+    "[broad_phase][lbvh][cuda][gpu]")
+{
+    tests::skip_if_no_cuda_device();
+
+    Eigen::MatrixXd vertices_t0, vertices_t1;
+    Eigen::MatrixXi edges, faces;
+    REQUIRE(tests::load_mesh("cloth_ball92.ply", vertices_t0, edges, faces));
+    REQUIRE(tests::load_mesh("cloth_ball93.ply", vertices_t1, edges, faces));
+
+    constexpr double inflation_radius = 1e-3;
+    Eigen::VectorXd vertex_inflation(vertices_t0.rows());
+    for (int i = 0; i < vertices_t0.rows(); ++i) {
+        vertex_inflation[i] = 1e-3 * (1 + i % 5);
+    }
+
+    cuda::LBVH gpu_lbvh;
+    LBVH cpu_lbvh;
+    if (GENERATE(false, true)) {
+        gpu_lbvh.build(
+            vertices_t0, vertices_t1, edges, faces, inflation_radius,
+            vertex_inflation);
+        cpu_lbvh.build(
+            vertices_t0, vertices_t1, edges, faces, inflation_radius,
+            vertex_inflation);
+    } else {
+        gpu_lbvh.build(
+            vertices_t0, edges, faces, inflation_radius, vertex_inflation);
+        cpu_lbvh.build(
+            vertices_t0, edges, faces, inflation_radius, vertex_inflation);
+    }
+
+    LBVH::Nodes nodes;
+    LBVH::RightmostLeaves rightmost;
+    gpu_lbvh.vertex_nodes_to_host(nodes, rightmost);
+    tests::check_lbvh_nodes_match(nodes, cpu_lbvh.vertex_nodes());
+    gpu_lbvh.edge_nodes_to_host(nodes, rightmost);
+    tests::check_lbvh_nodes_match(nodes, cpu_lbvh.edge_nodes());
+    gpu_lbvh.face_nodes_to_host(nodes, rightmost);
+    tests::check_lbvh_nodes_match(nodes, cpu_lbvh.face_nodes());
+
+    ipc::CandidateVector<FaceVertexCandidate> gpu_c, cpu_c;
+    gpu_lbvh.detect_face_vertex_candidates(gpu_c);
+    cpu_lbvh.detect_face_vertex_candidates(cpu_c);
+    compare_candidates_exact(gpu_c, cpu_c);
+}
+
 TEST_CASE("GPU LBVH detect candidates", "[broad_phase][lbvh][cuda][gpu]")
 {
     tests::skip_if_no_cuda_device();
@@ -784,6 +834,39 @@ TEST_CASE(
         time_normal_build(&gpu_filtered, "e2e gpu+filter", filter);
         fflush(stdout);
     }
+}
+
+// Candidates::build reaches cuda::LBVH through the per-vertex inflation
+// build, which must still leave the positions the device cull measures from.
+TEST_CASE(
+    "GPU LBVH distance filter through Candidates::build",
+    "[broad_phase][lbvh][cuda][gpu][distance_filter]")
+{
+    tests::skip_if_no_cuda_device();
+
+    Eigen::MatrixXd vertices;
+    Eigen::MatrixXi edges, faces;
+    REQUIRE(tests::load_mesh("cloth_ball92.ply", vertices, edges, faces));
+
+    const double dhat = 1e-3
+        * (vertices.colwise().maxCoeff() - vertices.colwise().minCoeff())
+              .norm();
+
+    CollisionMesh mesh(vertices, edges, faces);
+
+    ipc::cuda::LBVH plain, filtered;
+    Candidates plain_candidates, filtered_candidates;
+    plain_candidates.build(mesh, vertices, dhat / 2, &plain);
+    filtered_candidates.build(
+        mesh, vertices, dhat / 2, &filtered, /*all_types=*/false,
+        BroadPhase::DistanceFilter { dhat });
+
+    CHECK(
+        filtered_candidates.ee_candidates.size()
+        < plain_candidates.ee_candidates.size());
+    CHECK(
+        filtered_candidates.fv_candidates.size()
+        < plain_candidates.fv_candidates.size());
 }
 
 // The CUDA mirror of "LBVH distance filter ignores thickness meshes" in
