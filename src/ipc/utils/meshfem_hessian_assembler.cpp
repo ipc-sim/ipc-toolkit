@@ -77,7 +77,7 @@ struct MeshFEMHessianAssembler::Impl final
                 assert(
                     m_assembler.detectChangedEntries(
                         *m_H, num_stencils, block_vars_of_stencil)
-                    != MeshFEM::SystemAssembler<dim>::NEW_ENTRIES);
+                    != MeshFEM::SystemAssembler<DIM>::NEW_ENTRIES);
                 m_H->setZero();
                 return true;
             }
@@ -112,10 +112,10 @@ struct MeshFEMHessianAssembler::Impl final
     {
         assert(m_H != nullptr);
         assert(local_hess.rows() == local_hess.cols());
-        assert(local_hess.rows() % dim == 0);
+        assert(local_hess.rows() % DIM == 0);
 
         const Stencil evars = to_stencil(vertex_ids);
-        assert(evars.size() == size_t(local_hess.rows()) / dim);
+        assert(evars.size() == size_t(local_hess.rows()) / DIM);
 
         // Per-vertex-pair dim×dim block of the local Hessian; (a, b) are
         // scalar offsets computed by the assembler (multiples of dim).
