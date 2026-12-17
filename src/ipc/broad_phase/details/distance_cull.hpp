@@ -83,12 +83,16 @@ primitive_distance_sq(const Id (&a)[NA], const Id (&b)[NB], GetPoint&& point)
 /// pairs are still far outside dhat.
 ///
 /// The slack constant is an engineering bound on the float closest-point
-/// rounding error (validated adversarially in the tests), not a derived
-/// certificate. Edge-edge pairs that float classifies as nearly parallel
-/// are never screened: edge_edge_distance_type's parallel threshold scales
-/// with the precision's epsilon, so float and double can take different
-/// branches there and the float distance may overestimate by ~sin(theta)
-/// times the edge length.
+/// rounding error (validated by sweeping the conditioning in the tests), not
+/// a derived certificate. It only holds for well-conditioned pairs, so three
+/// kinds are never screened and always go to double:
+/// - Edge-edge pairs that float classifies as nearly parallel:
+///   edge_edge_distance_type's parallel threshold scales with the
+///   precision's epsilon, so float and double can take different branches
+///   there and the float distance may overestimate by ~sin(theta) times the
+///   edge length.
+/// - Point-triangle pairs whose triangle is a sliver relative to the pair.
+/// - Point-edge pairs whose edge is short relative to the pair.
 ///
 /// @tparam NA The first primitive's vertex count (1, 2, or 3).
 /// @tparam NB The second primitive's vertex count (1, 2, or 3).
@@ -140,6 +144,22 @@ IPC_TOOLKIT_HOST_DEVICE inline bool culled_by_distance(
         const Eigen::Vector3f v = local[3] - local[2];
         screen = u.cross(v).squaredNorm()
             >= 8 * PARALLEL_THRESHOLD_F * u.squaredNorm() * v.squaredNorm();
+    } else if constexpr (NA * NB == 3) {
+        // A sliver's normal is the float cross product of two nearly parallel
+        // edges, so it cancels and the point-plane distance's error grows like
+        // s² / |n|. We skip the screen below |n| = 2e-2 s², where that error
+        // reaches about 8 eps s, an eighth of K.
+        constexpr int T0 = NA == 3 ? 0 : 1; // the triangle's first vertex
+        const Eigen::Vector3f n =
+            (local[T0 + 1] - local[T0]).cross(local[T0 + 2] - local[T0]);
+        const float s2 = s * s;
+        screen = n.squaredNorm() >= 4e-4f * s2 * s2;
+    } else if constexpr (NA * NB == 2) {
+        // The point-line distance divides by the edge's length, so its error
+        // grows like s / |e|. We skip the screen below |e| = 4e-2 s, where
+        // that error reaches about 8 eps s.
+        constexpr int E0 = NA == 2 ? 0 : 1; // the edge's first vertex
+        screen = (local[E0 + 1] - local[E0]).squaredNorm() >= 1.6e-3f * s * s;
     }
 
     if (screen) {
