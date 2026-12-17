@@ -1,5 +1,5 @@
 // Runs the additive CCD queries in a CUDA kernel and checks them against
-// AdditiveCCD on the host, which calls the same detail functions after
+// ipc::AdditiveCCD on the host, which calls the same detail functions after
 // handling its query mode.
 
 #include <ipc/config.hpp>
@@ -18,7 +18,8 @@
 #include <random>
 #include <vector>
 
-using namespace ipc;
+// Only ipc::tests: with `using namespace ipc`, nvcc's generated stub cannot
+// tell this file's anonymous namespace from those in ipc's headers.
 using namespace ipc::tests;
 
 namespace {
@@ -46,10 +47,10 @@ __global__ void additive_ccd_kernel(const double* in, double* out)
         };
         double toi = -1;
         const bool hit = q[0] == 0
-            ? detail::additive_point_triangle_ccd<double>(
+            ? ipc::detail::additive_point_triangle_ccd<double>(
                   v(0), v(1), v(2), v(3), v(4), v(5), v(6), v(7), toi,
                   min_distance, 1.0, rescaling, max_iterations)
-            : detail::additive_edge_edge_ccd<double>(
+            : ipc::detail::additive_edge_edge_ccd<double>(
                   v(0), v(1), v(2), v(3), v(4), v(5), v(6), v(7), toi,
                   min_distance, 1.0, rescaling, max_iterations);
         out[2 * i] = hit ? 1 : 0;
@@ -125,9 +126,10 @@ TEST_CASE("GPU additive CCD matches the host", "[ccd][additive][cuda][gpu]")
     };
     const Config config = GENERATE(
         Config { 0.0, 0.99, 10'000 }, // CloIPC's
-        Config { 0.0, AdditiveCCD::DEFAULT_CONSERVATIVE_RESCALING,
-                 AdditiveCCD::UNLIMITTED_ITERATIONS }, // the default
-        Config { 1e-3, AdditiveCCD::DEFAULT_CONSERVATIVE_RESCALING, 10'000 });
+        Config { 0.0, ipc::AdditiveCCD::DEFAULT_CONSERVATIVE_RESCALING,
+                 ipc::AdditiveCCD::UNLIMITTED_ITERATIONS }, // the default
+        Config { 1e-3, ipc::AdditiveCCD::DEFAULT_CONSERVATIVE_RESCALING,
+                 10'000 });
     CAPTURE(config.min_distance, config.rescaling, config.max_iterations);
 
     const std::vector<Query> queries = make_queries();
@@ -144,7 +146,7 @@ TEST_CASE("GPU additive CCD matches the host", "[ccd][additive][cuda][gpu]")
     const std::vector<double> out =
         run_gpu_kernel(additive_ccd_kernel, in, 2 * queries.size());
 
-    const AdditiveCCD ccd(config.max_iterations, config.rescaling);
+    const ipc::AdditiveCCD ccd(config.max_iterations, config.rescaling);
     int hits = 0;
     for (size_t i = 0; i < queries.size(); ++i) {
         CAPTURE(i);
