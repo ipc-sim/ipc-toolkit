@@ -117,12 +117,13 @@ void Candidates::build(
     // are within the sum of their thicknesses plus 2 * box_inflation.
     const Eigen::VectorXd box_thickness =
         mesh.has_thickness() ? vertex_box_thickness(mesh) : Eigen::VectorXd();
-    const auto build_broad_phase = [&](Eigen::ConstRef<Eigen::MatrixXd> V,
-                                       Eigen::ConstRef<Eigen::MatrixXi> E,
-                                       Eigen::ConstRef<Eigen::MatrixXi> F,
-                                       Eigen::ConstRef<Eigen::VectorXd> V_t) {
-        broad_phase->build(V, E, F, box_inflation, V_t);
-    };
+    const auto build_broad_phase =
+        [&](Eigen::ConstRef<Eigen::MatrixXd> V,
+            Eigen::ConstRef<Eigen::MatrixXi> E,
+            Eigen::ConstRef<Eigen::MatrixXi> F,
+            Eigen::ConstRef<Eigen::VectorXd> vertex_thickness) {
+            broad_phase->build(V, E, F, box_inflation, vertex_thickness);
+        };
 
     broad_phase->can_vertices_collide = mesh.can_collide;
     build_broad_phase(vertices, mesh.edges(), mesh.faces(), box_thickness);
@@ -265,13 +266,15 @@ void Candidates::build(
     // See the static build() for the thickness.
     const Eigen::VectorXd box_thickness =
         mesh.has_thickness() ? vertex_box_thickness(mesh) : Eigen::VectorXd();
-    const auto build_broad_phase = [&](Eigen::ConstRef<Eigen::MatrixXd> V_t0,
-                                       Eigen::ConstRef<Eigen::MatrixXd> V_t1,
-                                       Eigen::ConstRef<Eigen::MatrixXi> E,
-                                       Eigen::ConstRef<Eigen::MatrixXi> F,
-                                       Eigen::ConstRef<Eigen::VectorXd> V_t) {
-        broad_phase->build(V_t0, V_t1, E, F, inflation_radius, V_t);
-    };
+    const auto build_broad_phase =
+        [&](Eigen::ConstRef<Eigen::MatrixXd> V_t0,
+            Eigen::ConstRef<Eigen::MatrixXd> V_t1,
+            Eigen::ConstRef<Eigen::MatrixXi> E,
+            Eigen::ConstRef<Eigen::MatrixXi> F,
+            Eigen::ConstRef<Eigen::VectorXd> vertex_thickness) {
+            broad_phase->build(
+                V_t0, V_t1, E, F, inflation_radius, vertex_thickness);
+        };
 
     broad_phase->can_vertices_collide = mesh.can_collide;
     build_broad_phase(
