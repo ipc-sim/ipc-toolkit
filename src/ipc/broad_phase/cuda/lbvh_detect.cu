@@ -28,6 +28,10 @@ namespace ipc::cuda {
 namespace {
 
     using DeviceCandidates = LBVH::Impl::DeviceCandidates;
+    /// @brief A pointer to one of LBVH::Impl's candidate buffers. Spelled out
+    /// in a declaration, nvcc rewrites it into one GCC rejects as
+    /// -Werror=parentheses, so we only ever use this alias.
+    using CandidateBuffer = DeviceCandidates LBVH::Impl::*;
 
     // -- Device helpers -----------------------------------------------------
 
@@ -373,7 +377,7 @@ namespace {
         bool IS_TRIANGULAR,
         bool IS_SWAPPED,
         bool EXCLUDES_SHARED,
-        DeviceCandidates LBVH::Impl::* BUFFER>
+        CandidateBuffer BUFFER>
     struct Query {
         static constexpr int SOURCE_COUNT = N_SOURCE;
         static constexpr int TARGET_COUNT = N_TARGET;
@@ -385,7 +389,7 @@ namespace {
         /// cannot serve both of its vertex numberings.
         static constexpr bool CULL_BY_DISTANCE = EXCLUDES_SHARED
             && ipc::details::has_primitive_distance_v<N_SOURCE, N_TARGET>;
-        static constexpr DeviceCandidates LBVH::Impl::* CANDIDATES = BUFFER;
+        static constexpr CandidateBuffer CANDIDATES = BUFFER;
     };
 
     /// @brief How one self-query candidate type is traversed. Each tuple is
@@ -399,7 +403,7 @@ namespace {
         int N_TARGET,
         bool IS_TRIANGULAR,
         bool IS_SWAPPED,
-        DeviceCandidates LBVH::Impl::* BUFFER>
+        CandidateBuffer BUFFER>
     using SelfTraversal = Query<
         N_SOURCE,
         N_TARGET,
