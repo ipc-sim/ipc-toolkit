@@ -96,7 +96,8 @@ primitive_distance_sq(const Id (&a)[NA], const Id (&b)[NB], GetPoint&& point)
 /// @param a The first primitive's vertex ids.
 /// @param b The second primitive's vertex ids.
 /// @param point_d The double-precision vertex position accessor.
-/// @param threshold_sq The squared culling threshold.
+/// @param threshold_sq The squared culling threshold; negative means no
+///        culling, so no pair is culled and point_d is never called.
 /// @return Whether the pair's distance is at least the threshold.
 template <int NA, int NB, typename Id, typename GetPointD>
 IPC_TOOLKIT_HOST_DEVICE inline bool culled_by_distance(
@@ -106,6 +107,10 @@ IPC_TOOLKIT_HOST_DEVICE inline bool culled_by_distance(
     const double threshold_sq)
 {
     static_assert(has_primitive_distance_v<NA, NB>);
+
+    if (threshold_sq < 0) {
+        return false;
+    }
 
     // Pair-local float positions: subtract in double, then cast.
     const Eigen::Vector3d origin = point_d(a[0]);

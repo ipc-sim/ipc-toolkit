@@ -795,10 +795,8 @@ TEST_CASE(
         == sorted(plain_candidates.vv_candidates));
 }
 
-// In 2D the filter pads z = 0 and the 3D distance functions degenerate
-// correctly; pin that against a brute-force post-filter of the plain AABB
 // A dynamic build's boxes span two positions per vertex, so there is no one
-// position to measure from and a filter must be rejected.
+// position to measure from and a filter culls nothing.
 TEST_CASE(
     "LBVH forgets its static positions on any other build",
     "[broad_phase][lbvh][distance_filter]")
@@ -815,8 +813,11 @@ TEST_CASE(
     LBVH bvh;
     bvh.build(vertices, edges, faces, dhat / 2);
 
-    CandidateVector<EdgeEdgeCandidate> candidates;
-    REQUIRE_NOTHROW(bvh.detect_edge_edge_candidates(candidates, filter));
+    CandidateVector<EdgeEdgeCandidate> plain, filtered;
+    bvh.detect_edge_edge_candidates(plain);
+    bvh.detect_edge_edge_candidates(filtered, filter);
+    REQUIRE(!filtered.empty());
+    REQUIRE(filtered.size() < plain.size());
 
     SECTION("dynamic build")
     {
@@ -830,16 +831,21 @@ TEST_CASE(
         build_vertex_boxes(vertices, vertex_boxes, dhat / 2);
         bvh.build(vertex_boxes, edges, faces, 3);
     }
-    SECTION("clear") { bvh.clear(); }
 
-    CHECK_THROWS_AS(
-        bvh.detect_edge_edge_candidates(candidates, filter),
-        std::runtime_error);
+    // With no positions to measure from, the filter culls nothing.
+    bvh.detect_edge_edge_candidates(plain);
+    bvh.detect_edge_edge_candidates(filtered, filter);
+    CHECK(filtered.size() == plain.size());
 
+    // A static build restores them.
     bvh.build(vertices, edges, faces, dhat / 2);
-    CHECK_NOTHROW(bvh.detect_edge_edge_candidates(candidates, filter));
+    bvh.detect_edge_edge_candidates(plain);
+    bvh.detect_edge_edge_candidates(filtered, filter);
+    CHECK(filtered.size() < plain.size());
 }
 
+// In 2D the filter pads z = 0 and the 3D distance functions degenerate
+// correctly; pin that against a brute-force post-filter of the plain AABB
 // set for the 2D candidate types (VV, EV, EE).
 TEST_CASE("LBVH distance filter 2D", "[broad_phase][lbvh][distance_filter]")
 {
@@ -972,7 +978,7 @@ TEST_CASE(
         REQUIRE(sorted(filtered_candidates.ee_candidates) == sorted(expected));
     }
 
-    // End to end: NormalCollisions::build with the margin opt-in must
+    // End to end: NormalCollisions::build with a distance filter must
     // produce the same collision set as the unfiltered build. A pair at
     // 1.2 * dhat is active with dmin = 0.5 * dhat; culling at dhat alone
     // would lose it.
@@ -981,8 +987,8 @@ TEST_CASE(
         LBVH plain_bp, filtered_bp;
         plain.build(mesh, vertices, dhat, dmin, &plain_bp);
         filtered.build(
-            mesh, vertices, dhat, dmin, &filtered_bp,
-            /*distance_filter_margin=*/0.0);
+            mesh, vertices, BroadPhase::DistanceFilter { dhat, 0.0, dmin },
+            &filtered_bp);
 
         REQUIRE(!plain.empty());
         REQUIRE(plain.size() == filtered.size());
@@ -1002,5 +1008,66 @@ TEST_CASE(
             return ids;
         };
         REQUIRE(ee_ids(plain) == ee_ids(filtered));
+    }
+}
+
+TEST_CASE(
+    "Candidates::build with a distance filter",
+    "[broad_phase][lbvh][distance_filter]")
+{
+    Eigen::MatrixXd vertices;
+    Eigen::MatrixXi edges, faces;
+    REQUIRE(tests::load_mesh("cloth_ball92.ply", vertices, edges, faces));
+
+    const double dhat = 1e-3
+        * (vertices.colwise().maxCoeff() - vertices.colwise().minCoeff())
+              .norm();
+    const BroadPhase::DistanceFilter filter { dhat };
+
+    const auto sorted = [](auto candidates) {
+        std::sort(candidates.begin(), candidates.end());
+        return candidates;
+    };
+
+    CollisionMesh mesh(vertices, edges, faces);
+
+    Candidates reference;
+    {
+        LBVH bp;
+        reference.build(
+            mesh, vertices, 0.5 * filter.threshold(), &bp, /*all_types=*/false,
+            filter);
+    }
+    REQUIRE(!reference.ee_candidates.empty());
+
+    SECTION("An inflation radius that is too small is raised")
+    {
+        Candidates candidates;
+        LBVH bp;
+        candidates.build(
+            mesh, vertices, /*inflation_radius=*/0, &bp, /*all_types=*/false,
+            filter);
+        CHECK(
+            sorted(candidates.ee_candidates)
+            == sorted(reference.ee_candidates));
+        CHECK(
+            sorted(candidates.fv_candidates)
+            == sorted(reference.fv_candidates));
+    }
+
+    SECTION("A mesh with thickness is built without the filter")
+    {
+        mesh.set_face_thickness(
+            Eigen::VectorXd::Constant(mesh.num_faces(), 1e-12));
+        REQUIRE(mesh.has_thickness());
+
+        LBVH plain_bp, filtered_bp;
+        Candidates plain, filtered;
+        plain.build(mesh, vertices, 0.5 * filter.threshold(), &plain_bp);
+        filtered.build(
+            mesh, vertices, 0.5 * filter.threshold(), &filtered_bp,
+            /*all_types=*/false, filter);
+        CHECK(sorted(filtered.ee_candidates) == sorted(plain.ee_candidates));
+        CHECK(sorted(filtered.fv_candidates) == sorted(plain.fv_candidates));
     }
 }

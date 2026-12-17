@@ -120,13 +120,13 @@ struct LBVH::Impl {
     /// BroadPhase interface but share the candidate buffers and the counter.
     std::mutex mutex;
 
-    // After a static build, vertices_t0 holds the positions the boxes were
-    // built from, so the distance-filtered detects can read them (see
-    // BroadPhase::DistanceFilter). After a dynamic or prebuilt-boxes build
-    // there are no such positions, and a distance filter is rejected.
-    bool is_static_build = false; ///< Whether the last build was static.
-    int static_n_vertices = 0;    ///< Rows of the static positions.
-    int static_dim = 0;           ///< Columns of the static positions.
+    /// @brief The last static build's positions for the distance-filtered detects.
+    /// @see BroadPhase::DistanceFilter
+    /// Row-major with 3 coordinates per vertex (z = 0 in 2D), so a vertex's
+    /// coordinates share a cache line. Empty after a dynamic or prebuilt-boxes
+    /// build, which have no single position per vertex; the vertex count is
+    /// size() / 3.
+    DeviceBuffer<double> static_positions;
 
     /// @brief Forget the built trees, connectivity, and candidates. Every
     /// allocation is kept for the next build (see DeviceCandidates).
@@ -145,9 +145,7 @@ struct LBVH::Impl {
         fv_candidates.clear();
         ef_candidates.clear();
         ff_candidates.clear();
-        is_static_build = false;
-        static_n_vertices = 0;
-        static_dim = 0;
+        static_positions.clear();
     }
 };
 

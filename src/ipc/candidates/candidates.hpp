@@ -31,22 +31,24 @@ public:
     /// @brief Initialize the set of discrete collision detection candidates.
     /// @param mesh The surface of the collision mesh.
     /// @param vertices Surface vertex positions (rowwise).
-    /// @param inflation_radius Amount to inflate the bounding boxes. With a mesh thickness (CollisionMesh::set_thickness()), each box is inflated by its primitive's thickness on top of this.
+    /// @param inflation_radius Amount to inflate the bounding boxes. With a mesh thickness (CollisionMesh::set_thickness()), each box is inflated by its primitive's thickness on top of this. With a distance filter it is raised to at least half the filter's threshold, so the AABB stage cannot prune pairs the filter would keep.
     /// @param broad_phase Broad phase method to use.
     /// @param all_types Also detect the candidate types only ESP needs (see
     ///                  BroadPhase::detect_collision_candidates). Recorded in
     ///                  has_all_types.
     /// @param distance_filter Optional exact-distance culling of the
     ///     detected candidates (see BroadPhase::DistanceFilter). Throws if the
-    ///     broad phase cannot apply it. Ignored for meshes with per-primitive
-    ///     thicknesses, whose activation window exceeds the filter's threshold.
+    ///     broad phase cannot apply it. Ignored, with a warning, for meshes
+    ///     with per-primitive thicknesses, whose activation window exceeds the
+    ///     filter's threshold.
     void build(
         const CollisionMesh& mesh,
         Eigen::ConstRef<Eigen::MatrixXd> vertices,
         const double inflation_radius = 0,
         BroadPhase* broad_phase = nullptr,
         const bool all_types = false,
-        const std::optional<BroadPhase::DistanceFilter>& distance_filter = {});
+        const std::optional<BroadPhase::DistanceFilter>& distance_filter =
+            std::nullopt);
 
     /// @brief Initialize the set of continuous collision detection candidates.
     /// @note Assumes the trajectory is linear.

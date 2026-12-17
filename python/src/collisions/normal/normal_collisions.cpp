@@ -166,8 +166,8 @@ void define_normal_collisions(py::module_& m)
             "build",
             py::overload_cast<
                 const CollisionMesh&, Eigen::ConstRef<Eigen::MatrixXd>,
-                const double, const std::optional<double>, BroadPhase*,
-                const std::optional<double>>(&NormalCollisions::build),
+                const double, const std::optional<double>, BroadPhase*>(
+                &NormalCollisions::build),
             R"ipc_Qu8mg5v7(
             Initialize the set of collisions used to compute the barrier potential.
 
@@ -177,10 +177,29 @@ void define_normal_collisions(py::module_& m)
                 dhat: The activation distance of the barrier.
                 dmin: Deprecated: give the mesh a thickness (CollisionMesh.set_thickness) instead. If given, every collision keeps this minimum distance and the mesh's thickness is ignored; otherwise each keeps its two primitives' thicknesses.
                 broad_phase: Broad-phase to use.
-                distance_filter_margin: Opt-in exact-distance candidate culling (see BroadPhase.DistanceFilter): when given, the broad phase culls candidates beyond (1 + margin) * dhat + dmin. Raises if the broad phase cannot apply it (only LBVH can). Ignored for meshes with per-primitive thicknesses.
             )ipc_Qu8mg5v7",
             "mesh"_a, "vertices"_a, "dhat"_a, "dmin"_a = py::none(),
-            "broad_phase"_a = nullptr, "distance_filter_margin"_a = py::none())
+            "broad_phase"_a = nullptr)
+        .def(
+            "build",
+            py::overload_cast<
+                const CollisionMesh&, Eigen::ConstRef<Eigen::MatrixXd>,
+                const BroadPhase::DistanceFilter&, BroadPhase*>(
+                &NormalCollisions::build),
+            R"ipc_Qu8mg5v7(
+            Initialize the set of collisions used to compute the barrier potential, culling candidates by their exact distance.
+
+            Parameters:
+                mesh: The collision mesh.
+                vertices: Vertices of the collision mesh.
+                distance_filter: The activation distance (dhat), minimum distance (dmin), and margin of the culling (see BroadPhase.DistanceFilter). A zero dmin defers to the mesh's thickness.
+                broad_phase: Broad-phase to use. Raises if it cannot apply the filter (only LBVH can).
+
+            Note:
+                A mesh with per-primitive thicknesses is built without the filter, and a warning is logged.
+            )ipc_Qu8mg5v7",
+            "mesh"_a, "vertices"_a, "distance_filter"_a,
+            "broad_phase"_a = nullptr)
         .def(
             "build",
             py::overload_cast<

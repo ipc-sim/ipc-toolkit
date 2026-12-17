@@ -21,36 +21,42 @@ void NormalCollisions::build(
     Eigen::ConstRef<Eigen::MatrixXd> vertices,
     const double dhat,
     const std::optional<double> dmin,
-    BroadPhase* broad_phase,
-    const std::optional<double> distance_filter_margin)
+    BroadPhase* broad_phase)
 {
     assert(vertices.rows() == mesh.num_vertices());
     IPC_TOOLKIT_PROFILE_BLOCK("NormalCollisions::build");
 
-    // The filter's threshold widens by dmin to match the activation window
-    // (a pair is active while its distance is below dmin + dhat), and the
-    // inflation widens with the margin so the AABB stage cannot prune pairs
-    // the filter is entitled to keep.
-    std::optional<BroadPhase::DistanceFilter> distance_filter;
-    if (distance_filter_margin.has_value()) {
-        distance_filter = BroadPhase::DistanceFilter {
-            dhat,
-            *distance_filter_margin,
-            dmin.value_or(0.0),
-        };
-    }
-
     // Candidates::build() adds each primitive's thickness on top of this.
-    const double inflation_radius = 0.5
-        * ((1 + distance_filter_margin.value_or(0.0)) * dhat
-           + dmin.value_or(0.0));
+    const double inflation_radius = 0.5 * (dhat + dmin.value_or(0.0));
 
     Candidates candidates;
-    candidates.build(
-        mesh, vertices, inflation_radius, broad_phase, /*all_types=*/false,
-        distance_filter);
+    candidates.build(mesh, vertices, inflation_radius, broad_phase);
 
     this->build(candidates, mesh, vertices, dhat, dmin);
+}
+
+void NormalCollisions::build(
+    const CollisionMesh& mesh,
+    Eigen::ConstRef<Eigen::MatrixXd> vertices,
+    const BroadPhase::DistanceFilter& distance_filter,
+    BroadPhase* broad_phase)
+{
+    assert(vertices.rows() == mesh.num_vertices());
+    IPC_TOOLKIT_PROFILE_BLOCK("NormalCollisions::build(distance_filter)");
+
+    // The filter's threshold already widens by dmin and the margin, and the
+    // AABB stage must not prune pairs the filter is entitled to keep, so the
+    // inflation is half of it.
+    Candidates candidates;
+    candidates.build(
+        mesh, vertices, 0.5 * distance_filter.threshold(), broad_phase,
+        /*all_types=*/false, distance_filter);
+
+    // A zero dmin means "use the mesh's thickness", not "force zero".
+    const std::optional<double> dmin = distance_filter.dmin > 0
+        ? std::optional<double>(distance_filter.dmin)
+        : std::nullopt;
+    this->build(candidates, mesh, vertices, distance_filter.dhat, dmin);
 }
 
 void NormalCollisions::build(

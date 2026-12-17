@@ -44,20 +44,25 @@ public:
     /// @param dhat The activation distance of the barrier.
     /// @param dmin Deprecated: give the mesh a thickness (CollisionMesh::set_thickness()) instead. If given, every collision keeps this minimum distance and the mesh's thickness is ignored; otherwise each keeps its two primitives' thicknesses (zero without a thickness).
     /// @param broad_phase Broad-phase method to use.
-    /// @param distance_filter_margin Opt-in exact-distance candidate culling
-    ///     (see BroadPhase::DistanceFilter): when given, the broad phase is
-    ///     asked to cull candidates beyond (1 + margin) * dhat + dmin. Zero
-    ///     emits exactly the pairs the barrier needs; a positive value
-    ///     leaves headroom. Throws if the broad phase cannot apply it
-    ///     (only LBVH can). Ignored for meshes with per-primitive
-    ///     thicknesses.
     void build(
         const CollisionMesh& mesh,
         Eigen::ConstRef<Eigen::MatrixXd> vertices,
         const double dhat,
         const std::optional<double> dmin = std::nullopt,
-        BroadPhase* broad_phase = nullptr,
-        const std::optional<double> distance_filter_margin = std::nullopt);
+        BroadPhase* broad_phase = nullptr);
+
+    /// @brief Initialize the set of collisions used to compute the barrier potential, culling candidates by their exact distance.
+    /// @note The candidates beyond the filter's threshold, (1 + margin) * dhat + dmin, are dropped before the collision set is built. A zero margin keeps exactly the pairs the barrier needs; a positive one leaves headroom.
+    /// @param mesh The collision mesh.
+    /// @param vertices Vertices of the collision mesh.
+    /// @param distance_filter The activation distance (dhat), minimum distance (dmin), and margin of the culling (see BroadPhase::DistanceFilter). A zero dmin defers to the mesh's thickness, as in the overload above.
+    /// @param broad_phase Broad-phase method to use. Throws if it cannot apply the filter (only LBVH can).
+    /// @warning A mesh with per-primitive thicknesses (CollisionMesh::set_thickness()) is built without the filter and logs a warning: its pairs stay active past the filter's threshold.
+    void build(
+        const CollisionMesh& mesh,
+        Eigen::ConstRef<Eigen::MatrixXd> vertices,
+        const BroadPhase::DistanceFilter& distance_filter,
+        BroadPhase* broad_phase = nullptr);
 
     /// @brief Initialize the set of collisions used to compute the barrier potential.
     /// @param candidates Distance candidates from which the collision set is built.

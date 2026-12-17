@@ -671,13 +671,15 @@ TEST_CASE(
     });
 
     // After a dynamic (two-position) build on the same object there is no one
-    // position per vertex to measure from, so a filter is rejected.
+    // position per vertex to measure from, so the filter culls nothing.
     Eigen::MatrixXd vertices_t1 = vertices;
     vertices_t1.col(1).array() += 1e-12; // distinct storage and values
-    CandidateVector<EdgeEdgeCandidate> dyn_ee;
     gpu.build(vertices, vertices_t1, edges, faces, inflation_radius);
-    CHECK_THROWS_AS(
-        gpu.detect_edge_edge_candidates(dyn_ee, filter), std::runtime_error);
+    CandidateVector<EdgeEdgeCandidate> dyn_ee, dyn_ee_filtered;
+    gpu.detect_edge_edge_candidates(dyn_ee);
+    gpu.detect_edge_edge_candidates(dyn_ee_filtered, filter);
+    CHECK(!dyn_ee.empty());
+    CHECK(dyn_ee_filtered.size() == dyn_ee.size());
 }
 
 // Timing/compression numbers for the exact-distance candidate filter

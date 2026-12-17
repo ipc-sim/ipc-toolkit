@@ -92,9 +92,29 @@ void Candidates::build(
 
     clear();
 
+    // A pair of a thickness mesh stays active up to its two thicknesses plus
+    // dhat, which is past the filter's threshold, so we can't filter those.
+    std::optional<BroadPhase::DistanceFilter> filter;
+    if (distance_filter.has_value()) {
+        if (mesh.has_thickness()) {
+            logger().warn(
+                "Candidates::build: ignoring the distance filter because the "
+                "mesh has per-primitive thicknesses");
+        } else {
+            filter = distance_filter;
+        }
+    }
+
+    // The AABB stage runs before the filter, so its boxes must reach every
+    // pair the filter keeps: two boxes inflated by half the threshold overlap
+    // exactly when their primitives are within the threshold.
+    const double box_inflation = filter.has_value()
+        ? std::max(inflation_radius, 0.5 * filter->threshold())
+        : inflation_radius;
+
     // Each vertex's box is inflated by its thickness on top of
-    // inflation_radius, so the boxes of two primitives overlap whenever they
-    // are within the sum of their thicknesses plus 2 * inflation_radius.
+    // box_inflation, so the boxes of two primitives overlap whenever they
+    // are within the sum of their thicknesses plus 2 * box_inflation.
     const Eigen::VectorXd box_thickness =
         mesh.has_thickness() ? vertex_box_thickness(mesh) : Eigen::VectorXd();
     const auto build_broad_phase = [&](Eigen::ConstRef<Eigen::MatrixXd> V,
@@ -102,27 +122,13 @@ void Candidates::build(
                                        Eigen::ConstRef<Eigen::MatrixXi> F,
                                        Eigen::ConstRef<Eigen::VectorXd> V_t) {
         if (V_t.size() == 0) {
-            broad_phase->build(V, E, F, inflation_radius);
+            broad_phase->build(V, E, F, box_inflation);
             return;
         }
         AABBs boxes;
-        build_vertex_boxes(V, boxes, inflation_radius, V_t);
+        build_vertex_boxes(V, boxes, box_inflation, V_t);
         broad_phase->build(boxes, E, F, uint8_t(dim));
     };
-
-    // A pair of a thickness mesh stays active up to its two thicknesses plus
-    // dhat, which is past the filter's threshold, so we don't filter those.
-    std::optional<BroadPhase::DistanceFilter> filter;
-    if (distance_filter.has_value() && !mesh.has_thickness()) {
-        filter = distance_filter;
-        if (inflation_radius < 0.5 * filter->threshold()) {
-            logger().warn(
-                "Candidates::build: inflation_radius ({}) is below half the "
-                "distance filter's threshold ({}); the AABB stage can prune "
-                "pairs the filter would keep",
-                inflation_radius, 0.5 * filter->threshold());
-        }
-    }
 
     broad_phase->can_vertices_collide = mesh.can_collide;
     build_broad_phase(vertices, mesh.edges(), mesh.faces(), box_thickness);

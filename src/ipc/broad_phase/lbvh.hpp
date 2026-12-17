@@ -148,7 +148,7 @@ public:
 
     /// @brief Find the candidate vertex-vertex collisions.
     /// @param[out] candidates The candidate vertex-vertex collisions.
-    /// @param distance_filter Keep only the pairs closer than its threshold (see BroadPhase::DistanceFilter). Throws unless the last build was static.
+    /// @param distance_filter Keep only the pairs closer than its threshold (see BroadPhase::DistanceFilter). Culls nothing unless the last build was static.
     void detect_vertex_vertex_candidates(
         CandidateVector<VertexVertexCandidate>& candidates,
         const std::optional<DistanceFilter>& distance_filter =
@@ -156,7 +156,7 @@ public:
 
     /// @brief Find the candidate edge-vertex collisions.
     /// @param[out] candidates The candidate edge-vertex collisions.
-    /// @param distance_filter Keep only the pairs closer than its threshold (see BroadPhase::DistanceFilter). Throws unless the last build was static.
+    /// @param distance_filter Keep only the pairs closer than its threshold (see BroadPhase::DistanceFilter). Culls nothing unless the last build was static.
     void detect_edge_vertex_candidates(
         CandidateVector<EdgeVertexCandidate>& candidates,
         const std::optional<DistanceFilter>& distance_filter =
@@ -164,7 +164,7 @@ public:
 
     /// @brief Find the candidate edge-edge collisions.
     /// @param[out] candidates The candidate edge-edge collisions.
-    /// @param distance_filter Keep only the pairs closer than its threshold (see BroadPhase::DistanceFilter). Throws unless the last build was static.
+    /// @param distance_filter Keep only the pairs closer than its threshold (see BroadPhase::DistanceFilter). Culls nothing unless the last build was static.
     void detect_edge_edge_candidates(
         CandidateVector<EdgeEdgeCandidate>& candidates,
         const std::optional<DistanceFilter>& distance_filter =
@@ -172,7 +172,7 @@ public:
 
     /// @brief Find the candidate face-vertex collisions.
     /// @param[out] candidates The candidate face-vertex collisions.
-    /// @param distance_filter Keep only the pairs closer than its threshold (see BroadPhase::DistanceFilter). Throws unless the last build was static.
+    /// @param distance_filter Keep only the pairs closer than its threshold (see BroadPhase::DistanceFilter). Culls nothing unless the last build was static.
     void detect_face_vertex_candidates(
         CandidateVector<FaceVertexCandidate>& candidates,
         const std::optional<DistanceFilter>& distance_filter =
@@ -441,13 +441,11 @@ private:
     /// @brief Face vertices in the original mesh order.
     FaceIndices face_vertex_ids;
 
-    /// @brief Vertex positions of the last static build (z = 0 in 2D), for the distance-filtered detects.
+    /// @brief Vertex positions of the last static build (z = 0 in 2D), for the distance-filtered detects. Empty after any other build.
     StaticPositions static_positions;
 
-    /// @brief Whether the last build was static, so static_positions are the
-    ///        positions the boxes were built from. A dynamic or prebuilt-AABBs
-    ///        build has no such positions and rejects a distance filter.
-    bool is_static_build = false;
+    /// @brief Whether the last build left positions to measure the distance filter from. A dynamic or prebuilt-AABBs build has none, so a filter culls nothing.
+    bool has_static_positions() const { return static_positions.rows() > 0; }
 
     /// @brief The axis-aligned bounding box of the entire mesh.
     struct {

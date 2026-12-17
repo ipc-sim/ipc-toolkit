@@ -36,8 +36,9 @@ public:
     /// (1 + margin) * dhat + dmin. A broad phase that supports it
     /// (ipc::LBVH and ipc::cuda::LBVH) tests the positions its last static
     /// build was given. Every other broad phase throws if it is given a
-    /// filter, and so do the LBVH backends after a dynamic or prebuilt-AABBs
-    /// build, which leaves no single position per vertex to measure from.
+    /// filter. After a dynamic or prebuilt-AABBs build there is no single
+    /// position per vertex to measure from, so both LBVH backends cull
+    /// nothing and return the unfiltered candidates.
     /// Edge-face and face-face candidates have no cheap exact distance, so
     /// they take no filter.
     ///
@@ -48,7 +49,7 @@ public:
     /// Don't filter a mesh with per-primitive thicknesses
     /// (CollisionMesh::set_thickness()): a pair stays active up to the sum of
     /// its thicknesses plus dhat, which is past the threshold.
-    /// Candidates::build() skips the filter for such meshes.
+    /// Candidates::build() skips the filter for such meshes and logs a warning.
     struct DistanceFilter {
         /// @brief The barrier activation distance (unsquared).
         double dhat;

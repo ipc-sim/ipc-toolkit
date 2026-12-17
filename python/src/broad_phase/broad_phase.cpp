@@ -162,7 +162,7 @@ void define_broad_phase(py::module_& m)
         Pass one to a detect method to keep only the vertex-vertex,
         edge-vertex, edge-edge, and face-vertex pairs within the threshold.
         LBVH tests the positions of its last static build. Other broad phases
-        raise if given a filter, and so does LBVH after a dynamic build. The
+        raise if given a filter; LBVH after a dynamic build culls nothing. The
         build's inflation_radius must be at least half the threshold.
         )ipc_Qu8mg5v7")
         .def(

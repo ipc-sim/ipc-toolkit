@@ -136,6 +136,27 @@ namespace {
         }
     }
 
+    /// @brief Repack column-major (dim * n) positions into row-major, 3-wide positions (z = 0 when dim == 2).
+    /// @param vertices The positions, column-major (dim * n).
+    /// @param n The number of vertices.
+    /// @param dim The simulation dimension (2 or 3).
+    /// @param[out] positions The positions (3 * n, row-major).
+    __global__ void pack_positions_kernel(
+        const double* __restrict__ vertices,
+        const int n,
+        const int dim,
+        double* __restrict__ positions)
+    {
+        const int i = blockIdx.x * blockDim.x + threadIdx.x;
+        if (i >= n) {
+            return;
+        }
+#pragma unroll
+        for (int k = 0; k < 3; ++k) {
+            positions[3 * i + k] = k < dim ? vertices[k * n + i] : 0.0;
+        }
+    }
+
     /// @brief One edge box as the union of its two vertex boxes, i.e. the
     /// AABB(aabb1, aabb2) constructor ipc::build_edge_boxes uses.
     __global__ void build_edge_boxes_kernel(
@@ -490,7 +511,7 @@ namespace {
 
     /// @brief Flatten an integer connectivity matrix (rowwise) to row-major
     /// 32-bit ids on the host, and upload the same array to the device.
-    template <int Cols>
+    template <int COLS>
     void upload_connectivity(
         Eigen::ConstRef<Eigen::MatrixXi> M,
         std::vector<int32_t>& h,
@@ -499,10 +520,10 @@ namespace {
         IPC_TOOLKIT_PROFILE_BLOCK("upload_connectivity");
 
         const size_t n = M.rows();
-        h.resize(Cols * n);
+        h.resize(COLS * n);
         for (size_t i = 0; i < n; ++i) {
-            for (int k = 0; k < Cols; ++k) {
-                h[Cols * i + k] = static_cast<int32_t>(M(i, k));
+            for (int k = 0; k < COLS; ++k) {
+                h[COLS * i + k] = static_cast<int32_t>(M(i, k));
             }
         }
         d.upload(h.data(), h.size());
@@ -639,7 +660,7 @@ namespace {
     /// atomic counter. Writes only if the slot is within capacity; the counter
     /// still advances on overflow so the caller learns the required size. The
     /// counter and capacity are 64-bit so neither can wrap or truncate.
-    template <bool swap_order>
+    template <bool SWAP_ORDER>
     __device__ inline void emit_pair(
         const int32_t query_prim,
         const int32_t node_prim,
@@ -648,7 +669,7 @@ namespace {
         const unsigned long long capacity)
     {
         int32_t a = query_prim, b = node_prim;
-        if constexpr (swap_order) {
+        if constexpr (SWAP_ORDER) {
             const int32_t t = a;
             a = b;
             b = t;
@@ -665,10 +686,10 @@ namespace {
     /// and the shared-vertex exclusion ipc::details::share_vertex(), both
     /// shared with the CPU ipc::LBVH. The remaining user vertex filter (if
     /// any) is applied on the host, so the final set matches the CPU.
-    /// @tparam triangular Self-collision: skip subtrees left of the query.
-    /// @tparam swap_order Emit (target_prim, source_prim) instead.
-    /// @tparam SourceCount The vertex ids per source primitive (1, 2, or 3).
-    /// @tparam TargetCount The vertex ids per target primitive (1, 2, or 3).
+    /// @tparam TRIANGULAR Self-collision: skip subtrees left of the query.
+    /// @tparam SWAP_ORDER Emit (target_prim, source_prim) instead.
+    /// @tparam SOURCE_COUNT The vertex ids per source primitive (1, 2, or 3).
+    /// @tparam TARGET_COUNT The vertex ids per target primitive (1, 2, or 3).
     /// @param source The BVH whose leaves are the queries.
     /// @param n_source_leaves The number of source leaves.
     /// @param source_leaf_offset The index of the source BVH's first leaf.
@@ -677,14 +698,17 @@ namespace {
     /// @param target_rightmost The target's per-node rightmost-leaf indices.
     /// @param source_conn The source connectivity (null for vertices).
     /// @param target_conn The target connectivity (null for vertices).
+    /// @param positions The vertex positions for the distance cull (row-major,
+    /// 3 per vertex); never read when cull_sq < 0, so it may be null then.
+    /// @param cull_sq The squared distance-filter threshold, or < 0 for none.
     /// @param[out] out_pairs The emitted pairs.
     /// @param[in,out] counter The emitted-pair counter.
     /// @param capacity The output arrays' capacity.
     template <
-        bool triangular,
-        bool swap_order,
-        int SourceCount,
-        int TargetCount>
+        bool TRIANGULAR,
+        bool SWAP_ORDER,
+        int SOURCE_COUNT,
+        int TARGET_COUNT>
     __global__ void traverse_kernel(
         const ipc::LBVH::Node* __restrict__ source,
         const int n_source_leaves,
@@ -695,8 +719,6 @@ namespace {
         const int32_t* __restrict__ source_conn,
         const int32_t* __restrict__ target_conn,
         const double* __restrict__ positions,
-        const int n_positions,
-        const int positions_dim,
         const double cull_sq,
         LBVH::CandidatePair* __restrict__ out_pairs,
         unsigned long long* __restrict__ counter,
@@ -708,17 +730,17 @@ namespace {
         }
         const ipc::LBVH::Node query = source[source_leaf_offset + s];
 
-        int32_t query_ids[SourceCount];
-        load_vertex_ids<SourceCount>(
+        int32_t query_ids[SOURCE_COUNT];
+        load_vertex_ids<SOURCE_COUNT>(
             query.primitive_id, source_conn, query_ids);
 
-        ipc::details::traverse_lbvh<triangular>(
+        ipc::details::traverse_lbvh<TRIANGULAR>(
             s, target, target_size, target_rightmost,
             [&](const ipc::LBVH::Node& node) { return node.intersects(query); },
             [&](const ipc::LBVH::Node& leaf, const int /*leaf_idx*/,
                 const bool /*intersects*/) {
-                int32_t leaf_ids[TargetCount];
-                load_vertex_ids<TargetCount>(
+                int32_t leaf_ids[TARGET_COUNT];
+                load_vertex_ids<TARGET_COUNT>(
                     leaf.primitive_id, target_conn, leaf_ids);
                 if (ipc::details::share_vertex(query_ids, leaf_ids)) {
                     return;
@@ -729,21 +751,19 @@ namespace {
                 // floating-point contraction; see culled_by_distance).
                 if constexpr (
                     ipc::details::has_primitive_distance_v<
-                        SourceCount, TargetCount>) {
+                        SOURCE_COUNT, TARGET_COUNT>) {
                     const auto point_d = [&](const int32_t v) {
                         return Eigen::Vector3d(
-                            positions[v], positions[n_positions + v],
-                            positions_dim == 3 ? positions[2 * n_positions + v]
-                                               : 0.0);
+                            positions[3 * v], positions[3 * v + 1],
+                            positions[3 * v + 2]);
                     };
-                    if (cull_sq >= 0
-                        && ipc::details::culled_by_distance<
-                            SourceCount, TargetCount>(
+                    if (ipc::details::culled_by_distance<
+                            SOURCE_COUNT, TARGET_COUNT>(
                             query_ids, leaf_ids, point_d, cull_sq)) {
                         return;
                     }
                 }
-                emit_pair<swap_order>(
+                emit_pair<SWAP_ORDER>(
                     query.primitive_id, leaf.primitive_id, out_pairs, counter,
                     capacity);
             });
@@ -968,8 +988,7 @@ namespace {
                     source.nodes.data(), n_source_leaves, source_leaf_offset,
                     target.nodes.data(), target_size,
                     target.rightmost_leaves.data(), T::source_conn(impl),
-                    T::target_conn(impl), impl.vertices_t0.data(),
-                    impl.static_n_vertices, impl.static_dim, cull_sq,
+                    T::target_conn(impl), impl.static_positions.data(), cull_sq,
                     buf.pairs.data(), impl.counter.data(),
                     static_cast<unsigned long long>(capacity));
             IPC_TOOLKIT_CUDA_CHECK(cudaGetLastError());
@@ -1086,20 +1105,15 @@ namespace {
         }
     }
 
-    /// @brief The squared threshold for run_traversal(), or -1 for no filter.
-    /// Throws if a filter is given but the device holds no static build's
-    /// positions to test.
+    /// @brief The squared threshold for run_traversal(), or -1 for no culling:
+    /// when no filter is given, or when the last build was not a static one and
+    /// so left no positions to measure from.
     double cull_threshold_sq(
         const LBVH::Impl& impl,
         const std::optional<BroadPhase::DistanceFilter>& distance_filter)
     {
-        if (!distance_filter.has_value()) {
+        if (!distance_filter.has_value() || impl.static_positions.empty()) {
             return -1;
-        }
-        if (!impl.is_static_build) {
-            log_and_throw_error(
-                "cuda::LBVH: a DistanceFilter needs a static build, but the "
-                "last build was dynamic or from prebuilt AABBs");
         }
         return distance_filter->threshold_sq();
     }
@@ -1199,12 +1213,20 @@ void LBVH::build(
     // build notices the two refs alias and uploads the vertices only once.
     build(vertices, vertices, edges, faces, inflation_radius);
 
-    // The dynamic build's clear() forgot any earlier static positions; these
-    // are the ones now resident in vertices_t0.
+    // The dynamic build's clear() forgot any earlier positions. The ones now
+    // resident in vertices_t0 are column-major and dim-wide; the filtered
+    // detects want them row-major and 3-wide.
+    const int n_vertices = static_cast<int>(vertices.rows());
+    if (n_vertices == 0) {
+        return;
+    }
+    IPC_TOOLKIT_PROFILE_BLOCK("pack_positions");
     Impl& device = impl();
-    device.is_static_build = true;
-    device.static_n_vertices = static_cast<int>(vertices.rows());
-    device.static_dim = dim;
+    device.static_positions.resize(3 * size_t(n_vertices));
+    pack_positions_kernel<<<kernel_grid_size(n_vertices), KERNEL_BLOCK_SIZE>>>(
+        device.vertices_t0.data(), n_vertices, dim,
+        device.static_positions.data());
+    IPC_TOOLKIT_CUDA_CHECK(cudaGetLastError());
 }
 
 void LBVH::build(
