@@ -123,7 +123,7 @@ void SweepAndTiniestQueue::detect_vertex_vertex_candidates(
     CandidateVector<VertexVertexCandidate>& candidates,
     const std::optional<DistanceFilter>& distance_filter) const
 {
-    reject_distance_filter(distance_filter);
+    reject_distance_filter(distance_filter, name());
     candidates.clear();
     scalable_ccd::cuda::BroadPhase broad_phase;
     // TODO: Precompute d_vertex_boxes
@@ -141,7 +141,7 @@ void SweepAndTiniestQueue::detect_edge_vertex_candidates(
     CandidateVector<EdgeVertexCandidate>& candidates,
     const std::optional<DistanceFilter>& distance_filter) const
 {
-    reject_distance_filter(distance_filter);
+    reject_distance_filter(distance_filter, name());
     candidates.clear();
     scalable_ccd::cuda::BroadPhase broad_phase;
     // TODO: Precompute d_vertex_boxes and d_edge_boxes
@@ -160,7 +160,7 @@ void SweepAndTiniestQueue::detect_edge_edge_candidates(
     CandidateVector<EdgeEdgeCandidate>& candidates,
     const std::optional<DistanceFilter>& distance_filter) const
 {
-    reject_distance_filter(distance_filter);
+    reject_distance_filter(distance_filter, name());
     candidates.clear();
     scalable_ccd::cuda::BroadPhase broad_phase;
     // TODO: Precompute d_edge_boxes
@@ -178,7 +178,7 @@ void SweepAndTiniestQueue::detect_face_vertex_candidates(
     CandidateVector<FaceVertexCandidate>& candidates,
     const std::optional<DistanceFilter>& distance_filter) const
 {
-    reject_distance_filter(distance_filter);
+    reject_distance_filter(distance_filter, name());
     candidates.clear();
     scalable_ccd::cuda::BroadPhase broad_phase;
     // TODO: Precompute d_vertex_boxes and d_face_boxes

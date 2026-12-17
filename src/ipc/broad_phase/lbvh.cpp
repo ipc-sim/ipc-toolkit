@@ -48,12 +48,10 @@ void LBVH::build(
     BroadPhase::build(vertices, edges, faces, inflation_radius);
     is_static_build = true;
 
-    // BroadPhase::build() cleared the previous build's positions.
-    const bool is_3d = vertices.cols() == 3;
-    static_positions.resize(vertices.rows());
-    for (Eigen::Index i = 0; i < vertices.rows(); i++) {
-        static_positions[i] = Eigen::Vector3d(
-            vertices(i, 0), vertices(i, 1), is_3d ? vertices(i, 2) : 0.0);
+    static_positions.resize(vertices.rows(), 3);
+    static_positions.leftCols(vertices.cols()) = vertices;
+    if (vertices.cols() == 2) {
+        static_positions.col(2).setZero();
     }
 }
 
@@ -216,7 +214,7 @@ void LBVH::clear()
     edge_vertex_ids.clear();
     face_vertex_ids.clear();
 
-    static_positions.clear();
+    static_positions.resize(0, 3);
     is_static_build = false;
 }
 
@@ -444,7 +442,7 @@ namespace {
     std::function<bool(size_t, size_t)> with_distance_cull(
         const std::function<bool(size_t, size_t)>& base,
         const double threshold_sq,
-        const std::vector<Eigen::Vector3d>& positions,
+        const LBVH::StaticPositions& positions,
         const GetA get_a,
         const GetB get_b)
     {
@@ -458,8 +456,9 @@ namespace {
             get_b(j, b);
             return details::primitive_distance_sq<NA, NB>(
                        a, b,
-                       [&](const index_t v) -> const Eigen::Vector3d& {
-                           return positions[v];
+                       [&](const index_t v) {
+                           return Eigen::Map<const Eigen::Vector3d>(
+                               positions.row(v).data());
                        })
                 < threshold_sq;
         };

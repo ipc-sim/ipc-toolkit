@@ -800,7 +800,7 @@ TEST_CASE(
 // A dynamic build's boxes span two positions per vertex, so there is no one
 // position to measure from and a filter must be rejected.
 TEST_CASE(
-    "LBVH rejects a distance filter after a dynamic build",
+    "LBVH forgets its static positions on any other build",
     "[broad_phase][lbvh][distance_filter]")
 {
     Eigen::MatrixXd vertices;
@@ -810,24 +810,34 @@ TEST_CASE(
     const double dhat = 1e-3
         * (vertices.colwise().maxCoeff() - vertices.colwise().minCoeff())
               .norm();
-    Eigen::MatrixXd vertices_t1 = vertices;
-    vertices_t1.col(1).array() += dhat;
+    const BroadPhase::DistanceFilter filter { dhat };
 
     LBVH bvh;
-    bvh.build(vertices, vertices_t1, edges, faces, dhat / 2);
+    bvh.build(vertices, edges, faces, dhat / 2);
 
     CandidateVector<EdgeEdgeCandidate> candidates;
-    bvh.detect_edge_edge_candidates(candidates);
-    REQUIRE(!candidates.empty());
+    REQUIRE_NOTHROW(bvh.detect_edge_edge_candidates(candidates, filter));
+
+    SECTION("dynamic build")
+    {
+        Eigen::MatrixXd vertices_t1 = vertices;
+        vertices_t1.col(1).array() += dhat;
+        bvh.build(vertices, vertices_t1, edges, faces, dhat / 2);
+    }
+    SECTION("prebuilt AABBs")
+    {
+        AABBs vertex_boxes;
+        build_vertex_boxes(vertices, vertex_boxes, dhat / 2);
+        bvh.build(vertex_boxes, edges, faces, 3);
+    }
+    SECTION("clear") { bvh.clear(); }
+
     CHECK_THROWS_AS(
-        bvh.detect_edge_edge_candidates(
-            candidates, BroadPhase::DistanceFilter { dhat }),
+        bvh.detect_edge_edge_candidates(candidates, filter),
         std::runtime_error);
 
-    // A static build on the same object accepts the filter again.
     bvh.build(vertices, edges, faces, dhat / 2);
-    CHECK_NOTHROW(bvh.detect_edge_edge_candidates(
-        candidates, BroadPhase::DistanceFilter { dhat }));
+    CHECK_NOTHROW(bvh.detect_edge_edge_candidates(candidates, filter));
 }
 
 // set for the 2D candidate types (VV, EV, EE).

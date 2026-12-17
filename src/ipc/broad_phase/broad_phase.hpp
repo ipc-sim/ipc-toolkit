@@ -13,6 +13,7 @@
 #include <Eigen/Core>
 
 #include <optional>
+#include <string_view>
 
 namespace ipc {
 
@@ -171,8 +172,10 @@ public:
 protected:
     /// @brief Throw if a detect method that cannot apply a distance filter was given one (see DistanceFilter).
     /// @param distance_filter The filter passed to the detect method.
-    void reject_distance_filter(
-        const std::optional<DistanceFilter>& distance_filter) const;
+    /// @param broad_phase_name Name of the broad phase, for the error message.
+    static void reject_distance_filter(
+        const std::optional<DistanceFilter>& distance_filter,
+        std::string_view broad_phase_name);
 
     /// @brief Build the broad phase for collision detection.
     /// @note Assumes the vertex_boxes have been built.

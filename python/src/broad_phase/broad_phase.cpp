@@ -40,12 +40,15 @@ public:
     void clear() override { PYBIND11_OVERRIDE(void, BroadPhase, clear); }
 
     // A Python broad phase has no exact-distance culling (see
-    // DistanceFilter), so it rejects a filter.
+    // DistanceFilter), so it rejects a filter. We check has_value() first so
+    // the no-filter path doesn't call name() back into Python.
     void detect_vertex_vertex_candidates(
         ipc::CandidateVector<VertexVertexCandidate>& candidates,
         const std::optional<DistanceFilter>& distance_filter) const override
     {
-        reject_distance_filter(distance_filter);
+        if (distance_filter.has_value()) {
+            reject_distance_filter(distance_filter, name());
+        }
         py::gil_scoped_acquire gil; // Acquire GIL before calling Python code
         py::function override =
             py::get_override(this, "detect_vertex_vertex_candidates");
@@ -62,7 +65,9 @@ public:
         ipc::CandidateVector<EdgeVertexCandidate>& candidates,
         const std::optional<DistanceFilter>& distance_filter) const override
     {
-        reject_distance_filter(distance_filter);
+        if (distance_filter.has_value()) {
+            reject_distance_filter(distance_filter, name());
+        }
         py::gil_scoped_acquire gil; // Acquire GIL before calling Python code
         py::function override =
             py::get_override(this, "detect_edge_vertex_candidates");
@@ -79,7 +84,9 @@ public:
         ipc::CandidateVector<EdgeEdgeCandidate>& candidates,
         const std::optional<DistanceFilter>& distance_filter) const override
     {
-        reject_distance_filter(distance_filter);
+        if (distance_filter.has_value()) {
+            reject_distance_filter(distance_filter, name());
+        }
         py::gil_scoped_acquire gil; // Acquire GIL before calling Python code
         py::function override =
             py::get_override(this, "detect_edge_edge_candidates");
@@ -96,7 +103,9 @@ public:
         ipc::CandidateVector<FaceVertexCandidate>& candidates,
         const std::optional<DistanceFilter>& distance_filter) const override
     {
-        reject_distance_filter(distance_filter);
+        if (distance_filter.has_value()) {
+            reject_distance_filter(distance_filter, name());
+        }
         py::gil_scoped_acquire gil; // Acquire GIL before calling Python code
         py::function override =
             py::get_override(this, "detect_face_vertex_candidates");

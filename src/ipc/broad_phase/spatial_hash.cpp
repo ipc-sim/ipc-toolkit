@@ -238,7 +238,7 @@ void SpatialHash::detect_vertex_vertex_candidates(
     CandidateVector<VertexVertexCandidate>& candidates,
     const std::optional<DistanceFilter>& distance_filter) const
 {
-    reject_distance_filter(distance_filter);
+    reject_distance_filter(distance_filter, name());
     candidates.clear();
     if (vertex_boxes.empty()) {
         return;
@@ -256,7 +256,7 @@ void SpatialHash::detect_edge_vertex_candidates(
     CandidateVector<EdgeVertexCandidate>& candidates,
     const std::optional<DistanceFilter>& distance_filter) const
 {
-    reject_distance_filter(distance_filter);
+    reject_distance_filter(distance_filter, name());
     candidates.clear();
     if (edge_boxes.empty() || vertex_boxes.empty()) {
         return;
@@ -275,7 +275,7 @@ void SpatialHash::detect_edge_edge_candidates(
     CandidateVector<EdgeEdgeCandidate>& candidates,
     const std::optional<DistanceFilter>& distance_filter) const
 {
-    reject_distance_filter(distance_filter);
+    reject_distance_filter(distance_filter, name());
     candidates.clear();
     if (edge_boxes.empty()) {
         return;
@@ -293,7 +293,7 @@ void SpatialHash::detect_face_vertex_candidates(
     CandidateVector<FaceVertexCandidate>& candidates,
     const std::optional<DistanceFilter>& distance_filter) const
 {
-    reject_distance_filter(distance_filter);
+    reject_distance_filter(distance_filter, name());
     candidates.clear();
     if (face_boxes.empty() || vertex_boxes.empty()) {
         return;

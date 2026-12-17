@@ -108,12 +108,13 @@ void BroadPhase::detect_collision_candidates(
 }
 
 void BroadPhase::reject_distance_filter(
-    const std::optional<DistanceFilter>& distance_filter) const
+    const std::optional<DistanceFilter>& distance_filter,
+    std::string_view broad_phase_name)
 {
     if (distance_filter.has_value()) {
         log_and_throw_error(
             "{} cannot apply a BroadPhase::DistanceFilter; use LBVH or pass no filter",
-            name());
+            broad_phase_name);
     }
 }
 
