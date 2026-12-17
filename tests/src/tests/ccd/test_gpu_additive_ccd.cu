@@ -103,7 +103,7 @@ std::vector<Query> make_queries()
     std::mt19937 gen(321);
     std::uniform_real_distribution<double> u(-1, 1);
     const auto random_point = [&]() { return V(u(gen), u(gen), u(gen)); };
-    for (int i = 0; i < 100; ++i) {
+    for (int i = 0; i < 400; ++i) {
         std::array<V, 4> t0, t1;
         for (int k = 0; k < 4; ++k) {
             t0[k] = random_point();
