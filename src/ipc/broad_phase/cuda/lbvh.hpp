@@ -12,6 +12,19 @@
 
 namespace ipc::cuda {
 
+/// @brief Where two LBVHs' vertices sit in the vertex ids
+/// can_vertices_collide sees in a two-tree query: vertex v of this LBVH is
+/// self + v, and vertex v of the other is other + v.
+///
+/// We define this outside LBVH because its members have default values, and
+/// a nested struct's default values cannot be used in LBVH's own default
+/// arguments (`offsets = {}`) before LBVH is complete. Use it as
+/// LBVH::VertexOffsets.
+struct LBVHVertexOffsets {
+    index_t self = 0;  ///< The offset of this LBVH's vertex ids.
+    index_t other = 0; ///< The offset of the other LBVH's vertex ids.
+};
+
 /// @brief GPU Linear Bounding Volume Hierarchy (LBVH) broad phase.
 ///
 /// A first-class GPU counterpart to ipc::LBVH: it builds the vertex/edge/face
@@ -77,13 +90,7 @@ public:
         size_t size = 0;                      ///< Number of candidate pairs.
     };
 
-    /// @brief Where two LBVHs' vertices sit in the vertex ids
-    /// can_vertices_collide sees in a two-tree query: vertex v of this LBVH
-    /// is self + v, and vertex v of the other is other + v.
-    struct VertexOffsets {
-        index_t self = 0;  ///< The offset of this LBVH's vertex ids.
-        index_t other = 0; ///< The offset of the other LBVH's vertex ids.
-    };
+    using VertexOffsets = LBVHVertexOffsets;
 
     /// @brief Get the name of the broad phase method.
     std::string name() const override { return "LBVH (CUDA)"; }
