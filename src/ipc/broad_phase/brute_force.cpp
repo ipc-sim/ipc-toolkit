@@ -13,7 +13,7 @@ using namespace std::placeholders;
 
 namespace ipc {
 
-template <typename Candidate, bool triangular>
+template <typename Candidate, bool TRIANGULAR>
 void BruteForce::detect_candidates(
     const AABBs& boxes0,
     const AABBs& boxes1,
@@ -28,7 +28,7 @@ void BruteForce::detect_candidates(
             auto& local_candidates = storage.local();
 
             size_t i_end;
-            if constexpr (triangular) {
+            if constexpr (TRIANGULAR) {
                 i_end = std::min(r.rows().end(), r.cols().end()); // i < j
             } else {
                 i_end = r.rows().end();
@@ -38,7 +38,7 @@ void BruteForce::detect_candidates(
                 const AABB& box0 = boxes0[i];
 
                 size_t j_begin;
-                if constexpr (triangular) {
+                if constexpr (TRIANGULAR) {
                     // i < r.cols().end() → i + 1 <= r.cols().end()
                     j_begin = std::max(i + 1, r.cols().begin());
                 } else {

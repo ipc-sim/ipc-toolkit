@@ -15,7 +15,7 @@
 
 namespace ipc {
 
-template <int dim> class GCPCollisionsBuilder;
+template <int DIM> class GCPCollisionsBuilder;
 
 template <> class GCPCollisionsBuilder<2> {
 public:
@@ -103,9 +103,9 @@ public:
         edge_vert_3_to_id;
 };
 
-template <int dim>
+template <int DIM>
 using SmoothCollisionsBuilder [[deprecated(
     "SmoothCollisionsBuilder is deprecated. Use GCPCollisionsBuilder instead.")]] =
-    GCPCollisionsBuilder<dim>;
+    GCPCollisionsBuilder<DIM>;
 
 } // namespace ipc

@@ -296,6 +296,30 @@ TEST_CASE("CCD stops at the thickness", "[ccd][thickness]")
 }
 
 TEST_CASE(
+    "CCD stops a vertex at its thickness from a plane",
+    "[ccd][thickness][plane]")
+{
+    Eigen::MatrixXd V0(1, 3), V1(1, 3);
+    V0 << 0, 1, 0;
+    V1 << 0, -1, 0; // falls through the plane
+    CollisionMesh mesh(V0);
+    mesh.planes.emplace_back(Eigen::Vector3d::UnitY(), 0);
+
+    // The default narrow phase stops 20% of the gap short of the minimum
+    // distance: at y = 0.2 without a thickness, and at y = 0.36 with 0.2.
+    CHECK(compute_collision_free_stepsize(mesh, V0, V1) == Catch::Approx(0.4));
+    mesh.set_vertex_thickness(Eigen::VectorXd::Constant(1, 0.2));
+    CHECK(compute_collision_free_stepsize(mesh, V0, V1) == Catch::Approx(0.32));
+
+    // A step ending inside the thickness is not collision free.
+    Eigen::MatrixXd V_close = V0;
+    V_close(0, 1) = 0.15;
+    CHECK(!is_step_collision_free(mesh, V0, V_close));
+    mesh.clear_thickness();
+    CHECK(is_step_collision_free(mesh, V0, V_close));
+}
+
+TEST_CASE(
     "Per-vertex safe distances with a thickness", "[candidates][thickness]")
 {
     Eigen::MatrixXd V;

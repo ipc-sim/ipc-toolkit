@@ -119,21 +119,21 @@ namespace detail {
     /// @brief Determine the closest pair between a point and edge.
     /// @note Prefer the ipc::point_edge_distance_type front end below, which deduces both the scalar type and the dimension.
     /// @tparam T The scalar type.
-    /// @tparam dim The dimension (2 or 3).
+    /// @tparam DIM The dimension (2 or 3).
     /// @param p The point.
     /// @param e0 The first vertex of the edge.
     /// @param e1 The second vertex of the edge.
     /// @return The distance type of the point-edge pair.
-    template <typename T, int dim>
+    template <typename T, int DIM>
     IPC_TOOLKIT_HOST_DEVICE inline PointEdgeDistanceType
     point_edge_distance_type(
-        const Eigen::Vector<T, dim>& p,
-        const Eigen::Vector<T, dim>& e0,
-        const Eigen::Vector<T, dim>& e1)
+        const Eigen::Vector<T, DIM>& p,
+        const Eigen::Vector<T, DIM>& e0,
+        const Eigen::Vector<T, DIM>& e1)
     {
-        static_assert(dim == 2 || dim == 3, "point-edge is only 2D or 3D");
+        static_assert(DIM == 2 || DIM == 3, "point-edge is only 2D or 3D");
 
-        const Eigen::Vector<T, dim> e = e1 - e0;
+        const Eigen::Vector<T, DIM> e = e1 - e0;
         const T e_length_sqr = e.squaredNorm();
         if (e_length_sqr == 0) {
             warn_degenerate_point_edge();

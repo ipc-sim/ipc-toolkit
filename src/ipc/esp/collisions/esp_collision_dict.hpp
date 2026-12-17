@@ -27,7 +27,7 @@ enum class PointType : std::uint8_t { VERTEX, EDGE, FACE };
 /// real vertices in the CollisionMesh, i.e. immediately after all real
 /// vertices.
 /// @tparam DIM Spatial dimension (2 or 3). Default is 3.
-template <PointType pType, int DIM = 3> class ESPCollisionDict {
+template <PointType P_TYPE, int DIM = 3> class ESPCollisionDict {
 public:
     static constexpr int DIMENSION = DIM;
 
@@ -76,7 +76,7 @@ public:
     const ESPCollision& operator[](int i) const;
 
     template <
-        PointType T = pType,
+        PointType T = P_TYPE,
         typename = std::enable_if_t<T != PointType::EDGE>>
     int primitive_id() const
     {
@@ -84,7 +84,7 @@ public:
     }
 
     template <
-        PointType T = pType,
+        PointType T = P_TYPE,
         typename = std::enable_if_t<T == PointType::EDGE>>
     std::array<index_t, 2> primitive_ids() const
     {
@@ -92,7 +92,7 @@ public:
     }
 
     template <
-        PointType T = pType,
+        PointType T = P_TYPE,
         typename = std::enable_if_t<T == PointType::EDGE>>
     EdgeEdgeDistanceType ee_dtype() const
     {
@@ -100,7 +100,7 @@ public:
     }
 
     template <
-        PointType T = pType,
+        PointType T = P_TYPE,
         typename = std::enable_if_t<T == PointType::EDGE>>
     void set_ee_dtype(EdgeEdgeDistanceType dtype)
     {

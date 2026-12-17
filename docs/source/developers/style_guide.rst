@@ -26,6 +26,7 @@ In general, we stick to the following naming conventions:
 * ``snake_case`` for variables, functions, and filenames
 * ``PascalCase`` for classes and structs
 * ``ALL_CAPS`` for constants and enum members
+* ``PascalCase`` for template type parameters (e.g., ``typename Scalar``) and ``ALL_CAPS`` for template value parameters (e.g., ``int DIM``), which are compile-time constants; ``.clang-tidy`` enforces both
 * ``m_`` prefix for class member variables (if the member is not public)
 * ``member()`` to get a class member variable (if the member is not public)
 * ``set_member()`` to set a class member variable (if the member is not public)

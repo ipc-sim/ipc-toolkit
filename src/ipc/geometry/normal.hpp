@@ -12,30 +12,30 @@ namespace ipc {
 
 /// @brief A normalized vector paired with the Jacobian of the normalization.
 /// @tparam T The scalar type.
-/// @tparam dim The dimension (2 or 3).
-/// @tparam max_dim The maximum dimension (2 or 3).
-template <typename T, int dim, int max_dim = dim>
+/// @tparam DIM The dimension (2 or 3).
+/// @tparam MAX_DIM The maximum dimension (2 or 3).
+template <typename T, int DIM, int MAX_DIM = DIM>
 struct NormalizationAndJacobian {
     /// @brief The normalized vector x/‖x‖.
-    Eigen::Matrix<T, dim, 1, Eigen::ColMajor, max_dim, 1> normalized;
+    Eigen::Matrix<T, DIM, 1, Eigen::ColMajor, MAX_DIM, 1> normalized;
     /// @brief The Jacobian of the normalization evaluated at x.
-    Eigen::Matrix<T, dim, dim, Eigen::ColMajor, max_dim, max_dim> jacobian;
+    Eigen::Matrix<T, DIM, DIM, Eigen::ColMajor, MAX_DIM, MAX_DIM> jacobian;
 };
 
 /// @brief A normalized vector paired with the first two derivatives of the normalization.
 /// @tparam T The scalar type.
-/// @tparam dim The dimension (2 or 3).
-/// @tparam max_dim The maximum dimension (2 or 3).
-template <typename T, int dim, int max_dim = dim>
+/// @tparam DIM The dimension (2 or 3).
+/// @tparam MAX_DIM The maximum dimension (2 or 3).
+template <typename T, int DIM, int MAX_DIM = DIM>
 struct NormalizationAndJacobianAndHessian {
     /// @brief The normalized vector x/‖x‖.
-    Eigen::Matrix<T, dim, 1, Eigen::ColMajor, max_dim, 1> normalized;
+    Eigen::Matrix<T, DIM, 1, Eigen::ColMajor, MAX_DIM, 1> normalized;
     /// @brief The Jacobian of the normalization evaluated at x.
-    Eigen::Matrix<T, dim, dim, Eigen::ColMajor, max_dim, max_dim> jacobian;
+    Eigen::Matrix<T, DIM, DIM, Eigen::ColMajor, MAX_DIM, MAX_DIM> jacobian;
     /// @brief The Hessian of the normalization, one matrix per component.
     std::array<
-        Eigen::Matrix<T, dim, dim, Eigen::ColMajor, max_dim, max_dim>,
-        max_dim>
+        Eigen::Matrix<T, DIM, DIM, Eigen::ColMajor, MAX_DIM, MAX_DIM>,
+        MAX_DIM>
         hessian;
 };
 
@@ -45,40 +45,40 @@ namespace detail {
     /// @note Prefer the ipc::normalization_and_jacobian front end below, which
     ///     deduces both the scalar type and the dimension.
     /// @tparam T The scalar type.
-    /// @tparam dim The dimension (2 or 3).
+    /// @tparam DIM The dimension (2 or 3).
     /// @param x The input vector.
     /// @return The normalized vector and its Jacobian.
-    template <typename T, int dim>
-    IPC_TOOLKIT_HOST_DEVICE inline NormalizationAndJacobian<T, dim>
-    normalization_and_jacobian(const Eigen::Vector<T, dim>& x)
+    template <typename T, int DIM>
+    IPC_TOOLKIT_HOST_DEVICE inline NormalizationAndJacobian<T, DIM>
+    normalization_and_jacobian(const Eigen::Vector<T, DIM>& x)
     {
-        static_assert(dim == 2 || dim == 3, "normalization is only 2D or 3D");
+        static_assert(DIM == 2 || DIM == 3, "normalization is only 2D or 3D");
         const T norm = x.norm();
-        const Eigen::Vector<T, dim> xhat = x / norm;
+        const Eigen::Vector<T, DIM> xhat = x / norm;
         return { xhat,
-                 (Eigen::Matrix<T, dim, dim>::Identity()
+                 (Eigen::Matrix<T, DIM, DIM>::Identity()
                   - (xhat * xhat.transpose()))
                      / norm };
     }
 
     /// @brief Computes the normalization, Jacobian, and Hessian of a vector.
     /// @tparam T The scalar type.
-    /// @tparam dim The dimension (2 or 3).
+    /// @tparam DIM The dimension (2 or 3).
     /// @param x The input vector.
     /// @return The normalized vector, its Jacobian, and its Hessian.
-    template <typename T, int dim>
-    IPC_TOOLKIT_HOST_DEVICE inline NormalizationAndJacobianAndHessian<T, dim>
-    normalization_and_jacobian_and_hessian(const Eigen::Vector<T, dim>& x)
+    template <typename T, int DIM>
+    IPC_TOOLKIT_HOST_DEVICE inline NormalizationAndJacobianAndHessian<T, DIM>
+    normalization_and_jacobian_and_hessian(const Eigen::Vector<T, DIM>& x)
     {
-        static_assert(dim == 2 || dim == 3, "normalization is only 2D or 3D");
+        static_assert(DIM == 2 || DIM == 3, "normalization is only 2D or 3D");
         const T norm = x.norm();
-        const Eigen::Vector<T, dim> xhat = x / norm;
-        const Eigen::Matrix<T, dim, dim> J =
-            (Eigen::Matrix<T, dim, dim>::Identity() - (xhat * xhat.transpose()))
+        const Eigen::Vector<T, DIM> xhat = x / norm;
+        const Eigen::Matrix<T, DIM, DIM> J =
+            (Eigen::Matrix<T, DIM, DIM>::Identity() - (xhat * xhat.transpose()))
             / norm;
 
-        std::array<Eigen::Matrix<T, dim, dim>, dim> H;
-        for (int i = 0; i < dim; i++) {
+        std::array<Eigen::Matrix<T, DIM, DIM>, DIM> H;
+        for (int i = 0; i < DIM; i++) {
             H[i] = (xhat(i) * J + xhat * J.row(i) + J.col(i) * xhat.transpose())
                 / (-norm);
         }

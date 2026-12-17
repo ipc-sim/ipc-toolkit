@@ -30,17 +30,17 @@ using MatrixXb = Eigen::Matrix<bool, Eigen::Dynamic, Eigen::Dynamic>;
 
 /// @brief A dynamic size vector with a fixed maximum size.
 /// @tparam T The type of the vector elements.
-/// @tparam max_dim The maximum size of the vector.
-template <typename T, int max_dim>
+/// @tparam MAX_DIM The maximum size of the vector.
+template <typename T, int MAX_DIM>
 using VectorMax =
-    Eigen::Matrix<T, Eigen::Dynamic, 1, Eigen::ColMajor, max_dim, 1>;
+    Eigen::Matrix<T, Eigen::Dynamic, 1, Eigen::ColMajor, MAX_DIM, 1>;
 
 /// @brief A dynamic size row vector with a fixed maximum size.
 /// @tparam T The type of the vector elements.
-/// @tparam max_dim The maximum size of the vector.
-template <typename T, int max_dim>
+/// @tparam MAX_DIM The maximum size of the vector.
+template <typename T, int MAX_DIM>
 using RowVectorMax =
-    Eigen::Matrix<T, 1, Eigen::Dynamic, Eigen::RowMajor, 1, max_dim>;
+    Eigen::Matrix<T, 1, Eigen::Dynamic, Eigen::RowMajor, 1, MAX_DIM>;
 
 /// @brief A static size matrix of size of 1×1
 using Vector1f = Eigen::Vector<float, 1>;
@@ -140,14 +140,14 @@ using RowVectorMax9d = RowVectorMax<double, 9>;
 /// @brief A dynamic size matrix with a fixed maximum size of 12×1
 using RowVectorMax12d = RowVectorMax<double, 12>;
 
-template <typename T, int max_rows, int max_cols>
+template <typename T, int MAX_ROWS, int MAX_COLS>
 using MatrixMax = Eigen::Matrix<
     T,
     Eigen::Dynamic,
     Eigen::Dynamic,
     Eigen::ColMajor,
-    max_rows,
-    max_cols>;
+    MAX_ROWS,
+    MAX_COLS>;
 
 /// @brief A dynamic size matrix with a fixed maximum size of 3×3
 template <typename T> using MatrixMax2 = MatrixMax<T, 2, 2>;
@@ -207,11 +207,11 @@ using ArrayMax4d = ArrayMax4<double>;
 /// @brief A dynamic size array with a fixed maximum size of 4×1
 using ArrayMax4i = ArrayMax4<int>;
 
-template <int dim>
-using GradientType = std::tuple<double, Eigen::Vector<double, dim>>;
-template <int dim>
+template <int DIM>
+using GradientType = std::tuple<double, Eigen::Vector<double, DIM>>;
+template <int DIM>
 using HessianType = std::
-    tuple<double, Eigen::Vector<double, dim>, Eigen::Matrix<double, dim, dim>>;
+    tuple<double, Eigen::Vector<double, DIM>, Eigen::Matrix<double, DIM, DIM>>;
 
 /**@}*/
 
@@ -229,15 +229,14 @@ inline constexpr int dim_v =
 /// @param eps Minimum eigenvalue threshold
 /// @return Projected matrix
 template <
-    typename _Scalar,
-    int _Rows,
-    int _Cols,
-    int _Options,
-    int _MaxRows,
-    int _MaxCols>
-Eigen::Matrix<_Scalar, _Rows, _Cols, _Options, _MaxRows, _MaxCols>
-project_to_pd(
-    const Eigen::Matrix<_Scalar, _Rows, _Cols, _Options, _MaxRows, _MaxCols>& A,
+    typename Scalar,
+    int ROWS,
+    int COLS,
+    int OPTIONS,
+    int MAX_ROWS,
+    int MAX_COLS>
+Eigen::Matrix<Scalar, ROWS, COLS, OPTIONS, MAX_ROWS, MAX_COLS> project_to_pd(
+    const Eigen::Matrix<Scalar, ROWS, COLS, OPTIONS, MAX_ROWS, MAX_COLS>& A,
     double eps = 1e-8);
 
 /// @brief Enumeration of implemented PSD projection methods
@@ -252,15 +251,14 @@ enum class PSDProjectionMethod : uint8_t {
 /// @param method PSD projection method
 /// @return Projected matrix
 template <
-    typename _Scalar,
-    int _Rows,
-    int _Cols,
-    int _Options,
-    int _MaxRows,
-    int _MaxCols>
-Eigen::Matrix<_Scalar, _Rows, _Cols, _Options, _MaxRows, _MaxCols>
-project_to_psd(
-    const Eigen::Matrix<_Scalar, _Rows, _Cols, _Options, _MaxRows, _MaxCols>& A,
+    typename Scalar,
+    int ROWS,
+    int COLS,
+    int OPTIONS,
+    int MAX_ROWS,
+    int MAX_COLS>
+Eigen::Matrix<Scalar, ROWS, COLS, OPTIONS, MAX_ROWS, MAX_COLS> project_to_psd(
+    const Eigen::Matrix<Scalar, ROWS, COLS, OPTIONS, MAX_ROWS, MAX_COLS>& A,
     const PSDProjectionMethod method = PSDProjectionMethod::CLAMP);
 
 /// @brief Convert a 2D or 3D vector to a 3D vector.

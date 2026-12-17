@@ -221,7 +221,7 @@ void LBVH::clear()
 }
 
 namespace {
-    template <typename Candidate, bool swap_order>
+    template <typename Candidate, bool SWAP_ORDER>
     inline void attempt_add_candidate(
         const LBVH::Node& query,
         const LBVH::Node& node,
@@ -229,7 +229,7 @@ namespace {
         CandidateVector<Candidate>& candidates)
     {
         int i = query.primitive_id, j = node.primitive_id;
-        if constexpr (swap_order) {
+        if constexpr (SWAP_ORDER) {
             std::swap(i, j);
         }
 
@@ -244,7 +244,7 @@ namespace {
     /// every overlapping, filter-passing pair. The descent itself is
     /// ipc::details::traverse_lbvh(), shared with the SIMD traversal below and
     /// with ipc::cuda::LBVH; only the overlap test and the emission are ours.
-    template <typename Candidate, bool swap_order, bool triangular>
+    template <typename Candidate, bool SWAP_ORDER, bool TRIANGULAR>
     void traverse_lbvh(
         const LBVH::Node& query,
         const size_t query_leaf_idx,
@@ -253,13 +253,13 @@ namespace {
         const std::function<bool(size_t, size_t)>& can_collide,
         CandidateVector<Candidate>& candidates)
     {
-        details::traverse_lbvh<triangular>(
+        details::traverse_lbvh<TRIANGULAR>(
             int(query_leaf_idx), lbvh.data(), int(lbvh.size()),
             rightmost_leaves.data(),
             [&](const LBVH::Node& node) { return node.intersects(query); },
             [&](const LBVH::Node& leaf, const int /*leaf_idx*/,
                 const bool /*intersects*/) {
-                attempt_add_candidate<Candidate, swap_order>(
+                attempt_add_candidate<Candidate, SWAP_ORDER>(
                     query, leaf, can_collide, candidates);
             });
     }
@@ -270,7 +270,7 @@ namespace {
     /// them at once. The descent is the same ipc::details::traverse_lbvh() as
     /// the scalar path; the overlap test returns a lane mask instead of a bool,
     /// and the emission fans a leaf out to the lanes that overlap it.
-    template <typename Candidate, bool swap_order, bool triangular>
+    template <typename Candidate, bool SWAP_ORDER, bool TRIANGULAR>
     void traverse_lbvh_simd(
         const LBVH::Node* queries,
         const size_t first_query_leaf_idx,
@@ -318,7 +318,7 @@ namespace {
         const auto q_max_z =
             make_simd([&](int k) { return queries[k].aabb_max.z(); });
 
-        details::traverse_lbvh<triangular>(
+        details::traverse_lbvh<TRIANGULAR>(
             int(first_query_leaf_idx), lbvh.data(), int(lbvh.size()),
             rightmost_leaves.data(),
             // Intersect all queries at once:
@@ -334,7 +334,7 @@ namespace {
             [&](const LBVH::Node& leaf, const int leaf_idx,
                 const mask_t& intersects) {
                 for (size_t k = 0; k < n_queries; ++k) {
-                    if constexpr (triangular) {
+                    if constexpr (TRIANGULAR) {
                         // The shared descent skipped subtrees left of the
                         // batch's FIRST query; finish the check per lane.
                         if (rightmost_leaves[leaf_idx]
@@ -343,7 +343,7 @@ namespace {
                         }
                     }
                     if (intersects.get(k)) {
-                        attempt_add_candidate<Candidate, swap_order>(
+                        attempt_add_candidate<Candidate, SWAP_ORDER>(
                             queries[k], leaf, can_collide, candidates);
                     }
                 }
@@ -353,9 +353,9 @@ namespace {
 
     template <
         typename Candidate,
-        bool swap_order,
-        bool triangular,
-        bool use_simd = true>
+        bool SWAP_ORDER,
+        bool TRIANGULAR,
+        bool USE_SIMD = true>
     void independent_traversal(
         const LBVH::Node* source_leaves,
         const size_t n_source_leaves,
@@ -365,11 +365,11 @@ namespace {
         tbb::enumerable_thread_specific<CandidateVector<Candidate>>& storage)
     {
 #ifdef IPC_TOOLKIT_WITH_SIMD // Enable SIMD acceleration when available
-        constexpr size_t SIMD_SIZE = use_simd ? xs::batch<float>::size : 1;
+        constexpr size_t SIMD_SIZE = USE_SIMD ? xs::batch<float>::size : 1;
         static_assert(
             64 % xs::batch<float>::size == 0, "GRAIN_SIZE must be an integer");
         constexpr size_t GRAIN_SIZE =
-            use_simd ? (64 / xs::batch<float>::size) : 1;
+            USE_SIMD ? (64 / xs::batch<float>::size) : 1;
 #else
         constexpr size_t SIMD_SIZE = 1;
         constexpr size_t GRAIN_SIZE = 1;
@@ -389,15 +389,15 @@ namespace {
                 for (size_t i = r.begin(); i < r.end(); ++i) {
                     const size_t idx = SIMD_SIZE * i;
 #ifdef IPC_TOOLKIT_WITH_SIMD
-                    if constexpr (use_simd) {
+                    if constexpr (USE_SIMD) {
                         assert(actual_end - idx >= 1);
-                        traverse_lbvh_simd<Candidate, swap_order, triangular>(
+                        traverse_lbvh_simd<Candidate, SWAP_ORDER, TRIANGULAR>(
                             source_leaves + idx, idx,
                             std::min(SIMD_SIZE, actual_end - idx), target,
                             rightmost_leaves, can_collide, local_candidates);
                     } else {
 #endif
-                        traverse_lbvh<Candidate, swap_order, triangular>(
+                        traverse_lbvh<Candidate, SWAP_ORDER, TRIANGULAR>(
                             source_leaves[idx], idx, target, rightmost_leaves,
                             can_collide, local_candidates);
 #ifdef IPC_TOOLKIT_WITH_SIMD
@@ -408,7 +408,7 @@ namespace {
     }
 } // namespace
 
-template <typename Candidate, bool swap_order, bool triangular>
+template <typename Candidate, bool SWAP_ORDER, bool TRIANGULAR>
 void LBVH::detect_candidates(
     const Node* source_leaves,
     const size_t n_source_leaves,
@@ -425,7 +425,7 @@ void LBVH::detect_candidates(
 
     {
         IPC_TOOLKIT_PROFILE_BLOCK("traverse");
-        independent_traversal<Candidate, swap_order, triangular>(
+        independent_traversal<Candidate, SWAP_ORDER, TRIANGULAR>(
             source_leaves, n_source_leaves, target, rightmost_leaves,
             can_collide, storage);
     }
@@ -588,7 +588,7 @@ void LBVH::detect_face_vertex_candidates(
             },
             [](size_t j, index_t(&b)[1]) { b[0] = index_t(j); });
     }
-    detect_candidates<FaceVertexCandidate, /*swap_order=*/true>(
+    detect_candidates<FaceVertexCandidate, /*SWAP_ORDER=*/true>(
         vertex_bvh, face_bvh, face_rightmost_leaves, filter, candidates);
 }
 
@@ -603,7 +603,7 @@ void LBVH::detect_edge_face_candidates(
     IPC_TOOLKIT_PROFILE_BLOCK("LBVH::detect_edge_face_candidates");
 
     // The ratio edges:faces is 3:2, so we want to iterate over the faces.
-    detect_candidates<EdgeFaceCandidate, /*swap_order=*/true>(
+    detect_candidates<EdgeFaceCandidate, /*SWAP_ORDER=*/true>(
         face_bvh, edge_bvh, edge_rightmost_leaves,
         std::bind(&LBVH::can_edge_face_collide, this, _1, _2), candidates);
 }
@@ -684,7 +684,7 @@ void LBVH::detect_vertex_vertex_candidates(
 
     IPC_TOOLKIT_PROFILE_BLOCK("LBVH::detect_vertex_vertex_candidates(leaves)");
 
-    detect_candidates<VertexVertexCandidate, /*swap_order=*/true>(
+    detect_candidates<VertexVertexCandidate, /*SWAP_ORDER=*/true>(
         other.vertices.data(), other.vertices.size(), vertex_bvh,
         /*rightmost_leaves=*/ {}, can_collide, candidates);
 }
@@ -701,7 +701,7 @@ void LBVH::detect_edge_vertex_candidates(
 
     IPC_TOOLKIT_PROFILE_BLOCK("LBVH::detect_edge_vertex_candidates(leaves)");
 
-    detect_candidates<EdgeVertexCandidate, /*swap_order=*/true>(
+    detect_candidates<EdgeVertexCandidate, /*SWAP_ORDER=*/true>(
         other.vertices.data(), other.vertices.size(), edge_bvh,
         /*rightmost_leaves=*/ {}, can_collide, candidates);
 }
@@ -718,7 +718,7 @@ void LBVH::detect_vertex_edge_candidates(
 
     IPC_TOOLKIT_PROFILE_BLOCK("LBVH::detect_vertex_edge_candidates(leaves)");
 
-    detect_candidates<EdgeVertexCandidate, /*swap_order=*/false>(
+    detect_candidates<EdgeVertexCandidate, /*SWAP_ORDER=*/false>(
         other.edges.data(), other.edges.size(), vertex_bvh,
         /*rightmost_leaves=*/ {}, can_collide, candidates);
 }
@@ -735,7 +735,7 @@ void LBVH::detect_edge_edge_candidates(
 
     IPC_TOOLKIT_PROFILE_BLOCK("LBVH::detect_edge_edge_candidates(leaves)");
 
-    detect_candidates<EdgeEdgeCandidate, /*swap_order=*/true>(
+    detect_candidates<EdgeEdgeCandidate, /*SWAP_ORDER=*/true>(
         other.edges.data(), other.edges.size(), edge_bvh,
         /*rightmost_leaves=*/ {}, can_collide, candidates);
 }
@@ -752,7 +752,7 @@ void LBVH::detect_face_vertex_candidates(
 
     IPC_TOOLKIT_PROFILE_BLOCK("LBVH::detect_face_vertex_candidates(leaves)");
 
-    detect_candidates<FaceVertexCandidate, /*swap_order=*/true>(
+    detect_candidates<FaceVertexCandidate, /*SWAP_ORDER=*/true>(
         other.vertices.data(), other.vertices.size(), face_bvh,
         /*rightmost_leaves=*/ {}, can_collide, candidates);
 }
@@ -769,7 +769,7 @@ void LBVH::detect_vertex_face_candidates(
 
     IPC_TOOLKIT_PROFILE_BLOCK("LBVH::detect_vertex_face_candidates(leaves)");
 
-    detect_candidates<FaceVertexCandidate, /*swap_order=*/false>(
+    detect_candidates<FaceVertexCandidate, /*SWAP_ORDER=*/false>(
         other.faces.data(), other.faces.size(), vertex_bvh,
         /*rightmost_leaves=*/ {}, can_collide, candidates);
 }
@@ -862,7 +862,7 @@ namespace {
             return;
         }
 
-        details::traverse_lbvh</*triangular=*/false>(
+        details::traverse_lbvh</*TRIANGULAR=*/false>(
             /*query_leaf_idx=*/-1, bvh.data(), static_cast<int>(bvh.size()),
             /*target_rightmost=*/nullptr,
             [&](const LBVH::Node& node) { return node.intersects(query); },

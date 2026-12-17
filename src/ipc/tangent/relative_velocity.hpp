@@ -13,49 +13,49 @@ namespace detail {
 
     /// @brief Compute the relative velocity of two points
     /// @tparam T The scalar type.
-    /// @tparam dim The dimension (2 or 3).
+    /// @tparam DIM The dimension (2 or 3).
     /// @param dp0 Velocity of the first point
     /// @param dp1 Velocity of the second point
     /// @return The relative velocity of the two points
-    template <typename T, int dim>
-    IPC_TOOLKIT_HOST_DEVICE inline Eigen::Vector<T, dim>
+    template <typename T, int DIM>
+    IPC_TOOLKIT_HOST_DEVICE inline Eigen::Vector<T, DIM>
     point_point_relative_velocity(
-        Eigen::ConstRef<Eigen::Vector<T, dim>> dp0,
-        Eigen::ConstRef<Eigen::Vector<T, dim>> dp1)
+        Eigen::ConstRef<Eigen::Vector<T, DIM>> dp0,
+        Eigen::ConstRef<Eigen::Vector<T, DIM>> dp1)
     {
         static_assert(
-            dim == 2 || dim == 3, "point-point velocity is only 2D or 3D");
+            DIM == 2 || DIM == 3, "point-point velocity is only 2D or 3D");
         return dp0 - dp1;
     }
 
     /// @brief Compute du/dx where u is the relative velocity of two points
     /// @tparam T The scalar type.
-    /// @tparam dim The dimension (2 or 3).
+    /// @tparam DIM The dimension (2 or 3).
     /// @return The relative velocity Jacobian du/dx
-    template <typename T, int dim>
-    IPC_TOOLKIT_HOST_DEVICE inline Eigen::Matrix<T, dim, 2 * dim>
+    template <typename T, int DIM>
+    IPC_TOOLKIT_HOST_DEVICE inline Eigen::Matrix<T, DIM, 2 * DIM>
     point_point_relative_velocity_jacobian()
     {
         static_assert(
-            dim == 2 || dim == 3, "point-point velocity is only 2D or 3D");
-        Eigen::Matrix<T, dim, 2 * dim> J;
-        J.template leftCols<dim>() = Eigen::Matrix<T, dim, dim>::Identity();
-        J.template rightCols<dim>() = -Eigen::Matrix<T, dim, dim>::Identity();
+            DIM == 2 || DIM == 3, "point-point velocity is only 2D or 3D");
+        Eigen::Matrix<T, DIM, 2 * DIM> J;
+        J.template leftCols<DIM>() = Eigen::Matrix<T, DIM, DIM>::Identity();
+        J.template rightCols<DIM>() = -Eigen::Matrix<T, DIM, DIM>::Identity();
         return J;
     }
 
     /// @brief Compute d²u/dxdβ where u is the relative velocity of two points
     /// @tparam T The scalar type.
-    /// @tparam dim The dimension (2 or 3).
+    /// @tparam DIM The dimension (2 or 3).
     /// @return The vectorized tensor of d²u/dxdβ
-    template <typename T, int dim>
-    IPC_TOOLKIT_HOST_DEVICE inline Eigen::Vector<T, 2 * dim * dim>
+    template <typename T, int DIM>
+    IPC_TOOLKIT_HOST_DEVICE inline Eigen::Vector<T, 2 * DIM * DIM>
     point_point_relative_velocity_dx_dbeta()
     {
         static_assert(
-            dim == 2 || dim == 3, "point-point velocity is only 2D or 3D");
+            DIM == 2 || DIM == 3, "point-point velocity is only 2D or 3D");
         // Γ is constant (does not depend on β), so the derivative is zero.
-        return Eigen::Vector<T, 2 * dim * dim>::Zero();
+        return Eigen::Vector<T, 2 * DIM * DIM>::Zero();
     }
 
     // ========================================================================
@@ -63,64 +63,64 @@ namespace detail {
 
     /// @brief Compute the relative velocity of a point and an edge
     /// @tparam T The scalar type.
-    /// @tparam dim The dimension (2 or 3).
+    /// @tparam DIM The dimension (2 or 3).
     /// @param dp Velocity of the point
     /// @param de0 Velocity of the first endpoint of the edge
     /// @param de1 Velocity of the second endpoint of the edge
     /// @param alpha Parametric coordinate of the closest point on the edge
     /// @return The relative velocity of the point and the edge
-    template <typename T, int dim>
-    IPC_TOOLKIT_HOST_DEVICE inline Eigen::Vector<T, dim>
+    template <typename T, int DIM>
+    IPC_TOOLKIT_HOST_DEVICE inline Eigen::Vector<T, DIM>
     point_edge_relative_velocity(
-        Eigen::ConstRef<Eigen::Vector<T, dim>> dp,
-        Eigen::ConstRef<Eigen::Vector<T, dim>> de0,
-        Eigen::ConstRef<Eigen::Vector<T, dim>> de1,
+        Eigen::ConstRef<Eigen::Vector<T, DIM>> dp,
+        Eigen::ConstRef<Eigen::Vector<T, DIM>> de0,
+        Eigen::ConstRef<Eigen::Vector<T, DIM>> de1,
         const T alpha)
     {
         static_assert(
-            dim == 2 || dim == 3, "point-edge velocity is only 2D or 3D");
+            DIM == 2 || DIM == 3, "point-edge velocity is only 2D or 3D");
         return dp - ((de1 - de0) * alpha + de0);
     }
 
     /// @brief Compute du/dx where u is the relative velocity of a point and an
     /// edge
     /// @tparam T The scalar type.
-    /// @tparam dim The dimension (2 or 3).
+    /// @tparam DIM The dimension (2 or 3).
     /// @param alpha Parametric coordinate of the closest point on the edge
     /// @return The relative velocity Jacobian du/dx
-    template <typename T, int dim>
-    IPC_TOOLKIT_HOST_DEVICE inline Eigen::Matrix<T, dim, 3 * dim>
+    template <typename T, int DIM>
+    IPC_TOOLKIT_HOST_DEVICE inline Eigen::Matrix<T, DIM, 3 * DIM>
     point_edge_relative_velocity_jacobian(const T alpha)
     {
         static_assert(
-            dim == 2 || dim == 3, "point-edge velocity is only 2D or 3D");
-        Eigen::Matrix<T, dim, 3 * dim> J =
-            Eigen::Matrix<T, dim, 3 * dim>::Zero();
-        J.template leftCols<dim>().diagonal().setOnes();
-        J.template middleCols<dim>(dim).diagonal().setConstant(alpha - T(1));
-        J.template rightCols<dim>().diagonal().setConstant(-alpha);
+            DIM == 2 || DIM == 3, "point-edge velocity is only 2D or 3D");
+        Eigen::Matrix<T, DIM, 3 * DIM> J =
+            Eigen::Matrix<T, DIM, 3 * DIM>::Zero();
+        J.template leftCols<DIM>().diagonal().setOnes();
+        J.template middleCols<DIM>(DIM).diagonal().setConstant(alpha - T(1));
+        J.template rightCols<DIM>().diagonal().setConstant(-alpha);
         return J;
     }
 
     /// @brief Compute d²u/dxdα where u is the relative velocity of a point and
     /// an edge
     /// @tparam T The scalar type.
-    /// @tparam dim The dimension (2 or 3).
+    /// @tparam DIM The dimension (2 or 3).
     /// @param alpha Parametric coordinate of the closest point on the edge
     /// @return The vectorized tensor of d²u/dxdα
-    template <typename T, int dim>
-    IPC_TOOLKIT_HOST_DEVICE inline Eigen::Vector<T, 3 * dim * dim>
+    template <typename T, int DIM>
+    IPC_TOOLKIT_HOST_DEVICE inline Eigen::Vector<T, 3 * DIM * DIM>
     point_edge_relative_velocity_dx_dbeta(const T alpha)
     {
         static_assert(
-            dim == 2 || dim == 3, "point-edge velocity is only 2D or 3D");
-        Eigen::Vector<T, 3 * dim * dim> J =
-            Eigen::Vector<T, 3 * dim * dim>::Zero();
-        for (int i = 0; i < dim; ++i) {
+            DIM == 2 || DIM == 3, "point-edge velocity is only 2D or 3D");
+        Eigen::Vector<T, 3 * DIM * DIM> J =
+            Eigen::Vector<T, 3 * DIM * DIM>::Zero();
+        for (int i = 0; i < DIM; ++i) {
             // I block at cols [dim, 2·dim)
-            J[(dim + i) * dim + i] = T(1);
+            J[(DIM + i) * DIM + i] = T(1);
             // -I block at cols [2·dim, 3·dim)
-            J[(2 * dim + i) * dim + i] = T(-1);
+            J[(2 * DIM + i) * DIM + i] = T(-1);
         }
         return J;
     }

@@ -58,26 +58,26 @@ template <typename T> struct Math {
     }
 };
 
-template <class T, int rows, int cols, int max_rows = rows>
+template <class T, int ROWS, int COLS, int MAX_ROWS = ROWS>
 inline Eigen::Matrix<
     T,
-    rows,
-    cols,
-    (max_rows > 1 ? Eigen::ColMajor : Eigen::RowMajor),
-    max_rows,
-    cols>
+    ROWS,
+    COLS,
+    (MAX_ROWS > 1 ? Eigen::ColMajor : Eigen::RowMajor),
+    MAX_ROWS,
+    COLS>
 slice_positions(const Eigen::VectorXd& positions, const int offset = 0)
 {
-    static_assert(cols > 0);
-    const int nrows = rows > 0 ? rows : positions.size() / cols;
+    static_assert(COLS > 0);
+    const int nrows = ROWS > 0 ? ROWS : positions.size() / COLS;
     Eigen::Matrix<
-        T, rows, cols, (max_rows > 1 ? Eigen::ColMajor : Eigen::RowMajor),
-        max_rows, cols>
+        T, ROWS, COLS, (MAX_ROWS > 1 ? Eigen::ColMajor : Eigen::RowMajor),
+        MAX_ROWS, COLS>
         points;
-    points.setZero(nrows, cols);
+    points.setZero(nrows, COLS);
 
     for (int i = 0, id = 0; i < nrows; i++) {
-        for (int d = 0; d < cols; d++, id++) {
+        for (int d = 0; d < COLS; d++, id++) {
             if constexpr (std::is_same<T, double>::value) {
                 points(i, d) = positions(id);
             } else {

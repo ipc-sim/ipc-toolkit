@@ -59,12 +59,12 @@ public:
 private:
     /// @brief Detect candidates for collisions between two sets of boxes.
     /// @tparam Candidate Type of the candidate.
-    /// @tparam triangular Whether to consider (i, j) and (j, i) as the same.
+    /// @tparam TRIANGULAR Whether to consider (i, j) and (j, i) as the same.
     /// @param[in] boxes0 First set of boxes.
     /// @param[in] boxes1 Second set of boxes.
     /// @param[in] can_collide Function to determine if two primitives can collide given their ids.
     /// @param[out] candidates The candidate collisions.
-    template <typename Candidate, bool triangular = false>
+    template <typename Candidate, bool TRIANGULAR = false>
     void detect_candidates(
         const AABBs& boxes0,
         const AABBs& boxes1,

@@ -11,60 +11,60 @@ namespace detail {
     /// @brief Compute the distance between two points.
     /// @note The distance is actually squared distance.
     /// @tparam T The scalar type.
-    /// @tparam dim The dimension (2 or 3).
+    /// @tparam DIM The dimension (2 or 3).
     /// @param p0 The first point.
     /// @param p1 The second point.
     /// @return The distance between p0 and p1.
-    template <typename T, int dim>
+    template <typename T, int DIM>
     IPC_TOOLKIT_HOST_DEVICE inline T point_point_distance(
-        Eigen::ConstRef<Eigen::Vector<T, dim>> p0,
-        Eigen::ConstRef<Eigen::Vector<T, dim>> p1)
+        Eigen::ConstRef<Eigen::Vector<T, DIM>> p0,
+        Eigen::ConstRef<Eigen::Vector<T, DIM>> p1)
     {
-        static_assert(dim == 2 || dim == 3, "point-point is only 2D or 3D");
+        static_assert(DIM == 2 || DIM == 3, "point-point is only 2D or 3D");
         return (p1 - p0).squaredNorm();
     }
 
     /// @brief Compute the gradient of the distance between two points.
     /// @note The distance is actually squared distance.
     /// @tparam T The scalar type.
-    /// @tparam dim The dimension (2 or 3).
+    /// @tparam DIM The dimension (2 or 3).
     /// @param p0 The first point.
     /// @param p1 The second point.
     /// @return The computed gradient.
-    template <typename T, int dim>
-    IPC_TOOLKIT_HOST_DEVICE inline Eigen::Vector<T, 2 * dim>
+    template <typename T, int DIM>
+    IPC_TOOLKIT_HOST_DEVICE inline Eigen::Vector<T, 2 * DIM>
     point_point_distance_gradient(
-        Eigen::ConstRef<Eigen::Vector<T, dim>> p0,
-        Eigen::ConstRef<Eigen::Vector<T, dim>> p1)
+        Eigen::ConstRef<Eigen::Vector<T, DIM>> p0,
+        Eigen::ConstRef<Eigen::Vector<T, DIM>> p1)
     {
-        static_assert(dim == 2 || dim == 3, "point-point is only 2D or 3D");
-        Eigen::Vector<T, 2 * dim> grad;
-        grad.template head<dim>() = T(2) * (p0 - p1);
-        grad.template tail<dim>() = -grad.template head<dim>();
+        static_assert(DIM == 2 || DIM == 3, "point-point is only 2D or 3D");
+        Eigen::Vector<T, 2 * DIM> grad;
+        grad.template head<DIM>() = T(2) * (p0 - p1);
+        grad.template tail<DIM>() = -grad.template head<DIM>();
         return grad;
     }
 
     /// @brief Compute the hessian of the distance between two points.
     /// @note The distance is actually squared distance.
     /// @tparam T The scalar type.
-    /// @tparam dim The dimension (2 or 3).
+    /// @tparam DIM The dimension (2 or 3).
     /// @param p0 The first point.
     /// @param p1 The second point.
     /// @return The computed hessian.
-    template <typename T, int dim>
-    IPC_TOOLKIT_HOST_DEVICE inline Eigen::Matrix<T, 2 * dim, 2 * dim>
+    template <typename T, int DIM>
+    IPC_TOOLKIT_HOST_DEVICE inline Eigen::Matrix<T, 2 * DIM, 2 * DIM>
     point_point_distance_hessian(
-        [[maybe_unused]] Eigen::ConstRef<Eigen::Vector<T, dim>> p0,
-        [[maybe_unused]] Eigen::ConstRef<Eigen::Vector<T, dim>> p1)
+        [[maybe_unused]] Eigen::ConstRef<Eigen::Vector<T, DIM>> p0,
+        [[maybe_unused]] Eigen::ConstRef<Eigen::Vector<T, DIM>> p1)
     {
-        static_assert(dim == 2 || dim == 3, "point-point is only 2D or 3D");
-        const Eigen::Matrix<T, dim, dim> I2 =
-            T(2) * Eigen::Matrix<T, dim, dim>::Identity();
-        Eigen::Matrix<T, 2 * dim, 2 * dim> hess;
-        hess.template topLeftCorner<dim, dim>() = I2;
-        hess.template bottomRightCorner<dim, dim>() = I2;
-        hess.template topRightCorner<dim, dim>() = -I2;
-        hess.template bottomLeftCorner<dim, dim>() = -I2;
+        static_assert(DIM == 2 || DIM == 3, "point-point is only 2D or 3D");
+        const Eigen::Matrix<T, DIM, DIM> I2 =
+            T(2) * Eigen::Matrix<T, DIM, DIM>::Identity();
+        Eigen::Matrix<T, 2 * DIM, 2 * DIM> hess;
+        hess.template topLeftCorner<DIM, DIM>() = I2;
+        hess.template bottomRightCorner<DIM, DIM>() = I2;
+        hess.template topRightCorner<DIM, DIM>() = -I2;
+        hess.template bottomLeftCorner<DIM, DIM>() = -I2;
         return hess;
     }
 } // namespace detail

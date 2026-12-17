@@ -39,6 +39,8 @@ build-dir = "build/{wheel_tag}"
 # We build only the extension. Building ALL would also build extras like
 # oneTBB's tbbmalloc that the module never links.
 build.targets = ["ipctk"]
+# The pure-Python ipctk package, which wraps the compiled ipctk._ipctk
+wheel.packages = ["python/ipctk"]
 # Third-party dependencies (oneTBB, spdlog, ...) register their own install
 # rules. We install only our "python" component, so their headers and static
 # libraries stay out of the wheel.

@@ -56,51 +56,51 @@ namespace {
         return true;
     }
 
-    template <class scalar>
-    scalar smooth_point2_term(
-        Eigen::ConstRef<Eigen::Vector2<scalar>> v,
-        Eigen::ConstRef<Eigen::Vector2<scalar>> direc,
-        Eigen::ConstRef<Eigen::Vector2<scalar>> e0,
-        Eigen::ConstRef<Eigen::Vector2<scalar>> e1,
+    template <class Scalar>
+    Scalar smooth_point2_term(
+        Eigen::ConstRef<Eigen::Vector2<Scalar>> v,
+        Eigen::ConstRef<Eigen::Vector2<Scalar>> direc,
+        Eigen::ConstRef<Eigen::Vector2<Scalar>> e0,
+        Eigen::ConstRef<Eigen::Vector2<Scalar>> e1,
         const GCPParameters& params,
         const bool orientable,
-        const scalar measure)
+        const Scalar measure)
     {
-        const Eigen::Vector2<scalar> dn = -direc.normalized();
-        const Eigen::Vector2<scalar> t0 = (e0 - v).normalized(),
+        const Eigen::Vector2<Scalar> dn = -direc.normalized();
+        const Eigen::Vector2<Scalar> t0 = (e0 - v).normalized(),
                                      t1 = (v - e1).normalized();
 
-        scalar val = Math<scalar>::smooth_heaviside(
+        Scalar val = Math<Scalar>::smooth_heaviside(
                          dn.dot(t0), params.alpha_t, params.beta_t)
-            * Math<scalar>::smooth_heaviside(
+            * Math<Scalar>::smooth_heaviside(
                          -dn.dot(t1), params.alpha_t, params.beta_t);
 
         if (orientable) {
-            const scalar tmp = Math<scalar>::smooth_heaviside(
-                                   -Math<scalar>::cross2(dn, t0),
+            const Scalar tmp = Math<Scalar>::smooth_heaviside(
+                                   -Math<Scalar>::cross2(dn, t0),
                                    params.alpha_n, params.beta_n)
-                + Math<scalar>::smooth_heaviside(
-                                   -Math<scalar>::cross2(dn, t1),
+                + Math<Scalar>::smooth_heaviside(
+                                   -Math<Scalar>::cross2(dn, t1),
                                    params.alpha_n, params.beta_n);
             val = val
-                * Math<scalar>::smooth_heaviside(tmp - 1., params.alpha_n, 0);
+                * Math<Scalar>::smooth_heaviside(tmp - 1., params.alpha_n, 0);
         }
 
         return val * measure;
     }
 
-    template <class scalar>
-    scalar smooth_point2_term_one_side(
-        Eigen::ConstRef<Eigen::Vector2<scalar>> v,
-        Eigen::ConstRef<Eigen::Vector2<scalar>> direc,
-        Eigen::ConstRef<Eigen::Vector2<scalar>> e0,
+    template <class Scalar>
+    Scalar smooth_point2_term_one_side(
+        Eigen::ConstRef<Eigen::Vector2<Scalar>> v,
+        Eigen::ConstRef<Eigen::Vector2<Scalar>> direc,
+        Eigen::ConstRef<Eigen::Vector2<Scalar>> e0,
         const GCPParameters& params,
-        const scalar measure)
+        const Scalar measure)
     {
-        const Eigen::Vector2<scalar> dn = -direc.normalized();
-        const Eigen::Vector2<scalar> t0 = e0 - v;
+        const Eigen::Vector2<Scalar> dn = -direc.normalized();
+        const Eigen::Vector2<Scalar> t0 = e0 - v;
 
-        const scalar tangent_term = Math<scalar>::smooth_heaviside(
+        const Scalar tangent_term = Math<Scalar>::smooth_heaviside(
             dn.dot(t0) / t0.norm(), params.alpha_t, params.beta_t);
 
         return tangent_term * measure;
@@ -110,31 +110,31 @@ namespace {
     // With the rest-shape measure the weight is a constant, so no derivative
     // flows through it. Otherwise it is the (deformed) average half-edge
     // length, which does depend on the vertex positions.
-    template <class scalar>
-    scalar point2_two_sided_measure(
+    template <class Scalar>
+    Scalar point2_two_sided_measure(
         const bool use_rest_shape_measure,
         const double rest_measure,
-        Eigen::ConstRef<Eigen::Vector2<scalar>> v,
-        Eigen::ConstRef<Eigen::Vector2<scalar>> e0,
-        Eigen::ConstRef<Eigen::Vector2<scalar>> e1)
+        Eigen::ConstRef<Eigen::Vector2<Scalar>> v,
+        Eigen::ConstRef<Eigen::Vector2<Scalar>> e0,
+        Eigen::ConstRef<Eigen::Vector2<Scalar>> e1)
     {
         if (use_rest_shape_measure) {
-            return scalar(rest_measure);
+            return Scalar(rest_measure);
         }
         return ((e0 - v).norm() + (e1 - v).norm()) / 2.0;
     }
 
     // Same as above for a vertex with a single neighboring edge, where the
     // weight is the length of that edge.
-    template <class scalar>
-    scalar point2_one_sided_measure(
+    template <class Scalar>
+    Scalar point2_one_sided_measure(
         const bool use_rest_shape_measure,
         const double rest_measure,
-        Eigen::ConstRef<Eigen::Vector2<scalar>> v,
-        Eigen::ConstRef<Eigen::Vector2<scalar>> e0)
+        Eigen::ConstRef<Eigen::Vector2<Scalar>> v,
+        Eigen::ConstRef<Eigen::Vector2<Scalar>> e0)
     {
         if (use_rest_shape_measure) {
-            return scalar(rest_measure);
+            return Scalar(rest_measure);
         }
         return (e0 - v).norm();
     }

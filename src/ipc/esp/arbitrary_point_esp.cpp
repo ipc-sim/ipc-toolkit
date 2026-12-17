@@ -22,9 +22,9 @@ namespace {
     // One list per collision type, in the order ESPCollisionDict
     // evaluates them (vertex-vertex, edge-vertex, face-vertex), each holding
     // the collisions by value -- they carry only fixed-size arrays of ids.
-    template <int dim> struct PointCollisions {
-        using VV = typename ESPCollisionDict<PointType::VERTEX, dim>::VVType;
-        using EV = typename ESPCollisionDict<PointType::VERTEX, dim>::EVType;
+    template <int DIM> struct PointCollisions {
+        using VV = typename ESPCollisionDict<PointType::VERTEX, DIM>::VVType;
+        using EV = typename ESPCollisionDict<PointType::VERTEX, DIM>::EVType;
         using FV = ESPCollisionTemplate<Face3P1, Vertex3>;
 
         std::vector<index_t> vertex_ids, edge_ids, face_ids; // broad phase
@@ -46,9 +46,9 @@ namespace {
         }
     };
 
-    template <int dim> PointCollisions<dim>& point_collisions_scratch()
+    template <int DIM> PointCollisions<DIM>& point_collisions_scratch()
     {
-        thread_local PointCollisions<dim> scratch;
+        thread_local PointCollisions<DIM> scratch;
         return scratch;
     }
 
@@ -241,23 +241,23 @@ namespace {
     }
 
     // The collisions at query point q, in the calling thread's scratch.
-    template <int dim>
-    const PointCollisions<dim>& build_point_collisions(
+    template <int DIM>
+    const PointCollisions<DIM>& build_point_collisions(
         const LBVH& point_bvh,
         const CollisionMesh& mesh,
         const ESPParameters& params,
         const std::vector<int>& edge_weights,
         const std::vector<int>& vertex_weights,
         Eigen::ConstRef<Eigen::MatrixXd> V,
-        Eigen::ConstRef<Eigen::RowVector<double, dim>> q)
+        Eigen::ConstRef<Eigen::RowVector<double, DIM>> q)
     {
-        PointCollisions<dim>& s = point_collisions_scratch<dim>();
+        PointCollisions<DIM>& s = point_collisions_scratch<DIM>();
         s.vv.clear();
         s.ev.clear();
         s.fv.clear();
 
         const index_t vid = static_cast<index_t>(V.rows()); // virtual vertex id
-        const VertexMatrixView<dim> V_view(V, q);
+        const VertexMatrixView<DIM> V_view(V, q);
 
         point_bvh.query_point(
             q, params.dhat, s.vertex_ids, s.edge_ids, s.face_ids);
@@ -271,7 +271,7 @@ namespace {
         // so redundant terms converging on the same feature share a typed hash
         // and cancel as integers in insert_by_value() above. An element of
         // weight zero (a boundary edge or vertex) contributes nothing.
-        if constexpr (dim == 3) {
+        if constexpr (DIM == 3) {
             for (const index_t fi : s.face_ids) {
                 reduce_point_triangle(s, fi, vid, +1, params, mesh, V_view);
             }
@@ -302,7 +302,7 @@ namespace {
         // what reduce_point_edge_2d emits or the two never merge.
         // Vertex3-Vertex3 has a specialized constructor that sorts its two ids
         // (esp_collision_template.cpp), so 3D merges either way.
-        using VV = typename PointCollisions<dim>::VV;
+        using VV = typename PointCollisions<DIM>::VV;
         for (const index_t vi : s.vertex_ids) {
             if (vertex_weights[vi] == 0
                 || (V.row(vi) - q).squaredNorm() >= params.dhat * params.dhat) {
@@ -315,14 +315,14 @@ namespace {
 
     // The collision's stencil positions, as ESPCollision::dof() gives
     // them, on the stack rather than in a new Eigen::VectorXd.
-    template <int dim, typename Collision>
+    template <int DIM, typename Collision>
     VectorMax<double, ESPCollision::ELEMENT_SIZE>
-    stencil_positions(const Collision& cc, const VertexMatrixView<dim>& V_view)
+    stencil_positions(const Collision& cc, const VertexMatrixView<DIM>& V_view)
     {
         VectorMax<double, ESPCollision::ELEMENT_SIZE> x(
-            cc.num_vertices() * dim);
+            cc.num_vertices() * DIM);
         for (int i = 0; i < cc.num_vertices(); i++) {
-            x.template segment<dim>(i * dim) = V_view(cc.vertex_id(i));
+            x.template segment<DIM>(i * DIM) = V_view(cc.vertex_id(i));
         }
         return x;
     }
@@ -347,15 +347,15 @@ namespace {
 
 } // namespace
 
-template <int dim>
-ArbitraryPointESP<dim>::ArbitraryPointESP(
+template <int DIM>
+ArbitraryPointESP<DIM>::ArbitraryPointESP(
     const CollisionMesh& _mesh, ESPParameters _params)
     : m_mesh(_mesh)
     , m_params(std::move(_params))
 {
-    if (m_mesh.dim() != dim) {
+    if (m_mesh.dim() != DIM) {
         log_and_throw_error(
-            "ArbitraryPointESP<{}> requires a {}D mesh (got {}D)!", dim, dim,
+            "ArbitraryPointESP<{}> requires a {}D mesh (got {}D)!", DIM, DIM,
             m_mesh.dim());
     }
 
@@ -366,8 +366,8 @@ ArbitraryPointESP<dim>::ArbitraryPointESP(
         m_mesh, m_edge_weights, m_vertex_weights);
 }
 
-template <int dim>
-void ArbitraryPointESP<dim>::update(Eigen::ConstRef<Eigen::MatrixXd> V)
+template <int DIM>
+void ArbitraryPointESP<DIM>::update(Eigen::ConstRef<Eigen::MatrixXd> V)
 {
     // Zero inflation: LBVH::query_point applies the radius to the query box, so
     // one build serves queries at any radius.
@@ -375,70 +375,70 @@ void ArbitraryPointESP<dim>::update(Eigen::ConstRef<Eigen::MatrixXd> V)
         V, m_mesh.edges(), m_mesh.faces(), /*inflation_radius=*/0.0);
 }
 
-template <int dim>
-double ArbitraryPointESP<dim>::operator()(
+template <int DIM>
+double ArbitraryPointESP<DIM>::operator()(
     Eigen::ConstRef<Eigen::MatrixXd> V, Eigen::ConstRef<Point> q) const
 {
-    const PointCollisions<dim>& collisions = build_point_collisions<dim>(
+    const PointCollisions<DIM>& collisions = build_point_collisions<DIM>(
         m_point_bvh, m_mesh, m_params, m_edge_weights, m_vertex_weights, V, q);
-    const VertexMatrixView<dim> V_view(V, q);
+    const VertexMatrixView<DIM> V_view(V, q);
 
     double value = 0.0;
     collisions.for_each([&](const auto& cc) {
-        value += cc.weight * cc(stencil_positions<dim>(cc, V_view), m_params);
+        value += cc.weight * cc(stencil_positions<DIM>(cc, V_view), m_params);
     });
     return value;
 }
 
-template <int dim>
-auto ArbitraryPointESP<dim>::gradient(
+template <int DIM>
+auto ArbitraryPointESP<DIM>::gradient(
     Eigen::ConstRef<Eigen::MatrixXd> V, Eigen::ConstRef<Point> q) const
     -> Gradient
 {
-    const PointCollisions<dim>& collisions = build_point_collisions<dim>(
+    const PointCollisions<DIM>& collisions = build_point_collisions<DIM>(
         m_point_bvh, m_mesh, m_params, m_edge_weights, m_vertex_weights, V, q);
-    const VertexMatrixView<dim> V_view(V, q);
+    const VertexMatrixView<DIM> V_view(V, q);
     const index_t vid = static_cast<index_t>(V.rows());
 
     Gradient grad = Gradient::Zero();
     collisions.for_each([&](const auto& cc) {
         const VectorMax<double, ESPCollision::ELEMENT_SIZE> g = cc.weight
-            * cc.gradient(stencil_positions<dim>(cc, V_view), m_params);
-        grad += g.template segment<dim>(dim * query_slot(cc, vid));
+            * cc.gradient(stencil_positions<DIM>(cc, V_view), m_params);
+        grad += g.template segment<DIM>(DIM * query_slot(cc, vid));
     });
     return grad;
 }
 
-template <int dim>
-auto ArbitraryPointESP<dim>::hessian(
+template <int DIM>
+auto ArbitraryPointESP<DIM>::hessian(
     Eigen::ConstRef<Eigen::MatrixXd> V, Eigen::ConstRef<Point> q) const
     -> Hessian
 {
-    const PointCollisions<dim>& collisions = build_point_collisions<dim>(
+    const PointCollisions<DIM>& collisions = build_point_collisions<DIM>(
         m_point_bvh, m_mesh, m_params, m_edge_weights, m_vertex_weights, V, q);
-    const VertexMatrixView<dim> V_view(V, q);
+    const VertexMatrixView<DIM> V_view(V, q);
     const index_t vid = static_cast<index_t>(V.rows());
 
     Hessian H = Hessian::Zero();
     collisions.for_each([&](const auto& cc) {
-        const int j = dim * query_slot(cc, vid);
+        const int j = DIM * query_slot(cc, vid);
         // One Hessian temporary (ELEMENT_SIZE^2 doubles on the stack), read
         // through a block of the scaled expression rather than copied.
-        H += (cc.hessian(stencil_positions<dim>(cc, V_view), m_params)
+        H += (cc.hessian(stencil_positions<DIM>(cc, V_view), m_params)
               * cc.weight)
-                 .template block<dim, dim>(j, j);
+                 .template block<DIM, DIM>(j, j);
     });
     return H;
 }
 
-template <int dim>
-auto ArbitraryPointESP<dim>::evaluate(
+template <int DIM>
+auto ArbitraryPointESP<DIM>::evaluate(
     Eigen::ConstRef<Eigen::MatrixXd> V, Eigen::ConstRef<Point> q) const
     -> std::tuple<double, Gradient, Hessian>
 {
-    const PointCollisions<dim>& collisions = build_point_collisions<dim>(
+    const PointCollisions<DIM>& collisions = build_point_collisions<DIM>(
         m_point_bvh, m_mesh, m_params, m_edge_weights, m_vertex_weights, V, q);
-    const VertexMatrixView<dim> V_view(V, q);
+    const VertexMatrixView<DIM> V_view(V, q);
     const index_t vid = static_cast<index_t>(V.rows());
 
     double value = 0.0;
@@ -447,17 +447,17 @@ auto ArbitraryPointESP<dim>::evaluate(
 
     collisions.for_each([&](const auto& cc) {
         const VectorMax<double, ESPCollision::ELEMENT_SIZE> dof =
-            stencil_positions<dim>(cc, V_view);
-        const int j = dim * query_slot(cc, vid);
+            stencil_positions<DIM>(cc, V_view);
+        const int j = DIM * query_slot(cc, vid);
 
         value += cc.weight * cc(dof, m_params);
 
         const VectorMax<double, ESPCollision::ELEMENT_SIZE> g =
             cc.weight * cc.gradient(dof, m_params);
-        grad += g.template segment<dim>(j);
+        grad += g.template segment<DIM>(j);
 
         H += (cc.weight * cc.hessian(dof, m_params))
-                 .template block<dim, dim>(j, j);
+                 .template block<DIM, DIM>(j, j);
     });
 
     return { value, grad, H };
