@@ -50,6 +50,23 @@ namespace {
         }
     }
 
+    /// @brief Log what an additive CCD query recorded.
+    void log_warnings(const detail::AdditiveCCDWarnings& warnings)
+    {
+        if (warnings.small_gap) {
+            logger().warn(
+                "Small gap {:g} ≤ ε in Additive CCD can lead to missed "
+                "collisions",
+                warnings.gap);
+        }
+        if (warnings.slow_convergence) {
+            logger().warn(
+                "Slow convergence in Additive CCD. Perhaps the gap is too "
+                "small (gap={:g})?",
+                warnings.gap);
+        }
+    }
+
     VectorMax12d stack(Eigen::ConstRef<VectorMax3d> x) { return x; }
 
     template <typename... Args>
@@ -104,73 +121,6 @@ bool AdditiveCCD::handle_initial_proximity(
     return true;
 }
 
-template <typename DistanceSqrFunc>
-bool AdditiveCCD::additive_ccd(
-    VectorMax12d x, // mutable copy
-    Eigen::ConstRef<VectorMax12d> dx,
-    const DistanceSqrFunc& distance_squared,
-    const double max_disp_mag,
-    double& toi,
-    const double min_distance,
-    const double tmax,
-    const NarrowPhaseCCD::Mode mode) const
-{
-    // As the per-piece linear CCD inside a piecewise driver, which supplies
-    // its own conservative margins, we use the least conservative rescaling
-    // that still terminates (see COMPONENT_CONSERVATIVE_RESCALING).
-    const double conservative_rescaling =
-        mode == NarrowPhaseCCD::Mode::STANDALONE
-        ? this->conservative_rescaling
-        : COMPONENT_CONSERVATIVE_RESCALING;
-    assert(conservative_rescaling > 0 && conservative_rescaling <= 1);
-
-    const double min_distance_sq = min_distance * min_distance;
-
-    double d, d_sq;
-    d = std::sqrt(d_sq = distance_squared(x));
-    assert(d > min_distance);
-
-    double d_func = d_sq - min_distance_sq;
-    assert(d_func > 0);
-    const double gap = // (d - ξ) = (d² - ξ²) / (d + ξ)
-        (1 - conservative_rescaling) * d_func / (d + min_distance);
-    if (gap < std::numeric_limits<double>::epsilon()) {
-        logger().warn(
-            "Small gap {:g} ≤ ε in Additive CCD can lead to missed collisions",
-            gap);
-    }
-
-    toi = 0;
-    for (long i = 0; max_iterations < 0 || i < max_iterations; ++i) {
-        // tₗ = η ⋅ (d - ξ) / lₚ = η ⋅ (d² - ξ²) / (lₚ ⋅ (d + ξ))
-        const double toi_lower_bound = conservative_rescaling * d_func
-            / ((d + min_distance) * max_disp_mag);
-
-        x += toi_lower_bound * dx;
-
-        d = std::sqrt(d_sq = distance_squared(x));
-
-        d_func = d_sq - min_distance_sq;
-        assert(d_func > 0);
-        if (toi > 0 && d_func / (d + min_distance) < gap) {
-            break; // distance (including thickness) is less than gap
-        }
-
-        toi += toi_lower_bound;
-        if (toi > tmax) {
-            return false; // collision occurs after tmax
-        }
-
-        if (max_iterations < 0 && i == DEFAULT_MAX_ITERATIONS) {
-            logger().warn(
-                "Slow convergence in Additive CCD. Perhaps the gap is too small (gap={:g})?",
-                gap);
-        }
-    }
-
-    return true;
-}
-
 bool AdditiveCCD::point_point_ccd(
     Eigen::ConstRef<VectorMax3d> p0_t0,
     Eigen::ConstRef<VectorMax3d> p1_t0,
@@ -207,9 +157,12 @@ bool AdditiveCCD::point_point_ccd(
     const VectorMax12d x = stack(p0_t0, p1_t0);
     const VectorMax12d dx = stack(dp0, dp1);
 
-    return additive_ccd(
+    detail::AdditiveCCDWarnings warnings;
+    const bool hit = detail::additive_ccd(
         x, dx, distance_squared, max_disp_mag, toi, adj_min_distance, tmax,
-        mode);
+        rescaling_for(mode), max_iterations, &warnings);
+    log_warnings(warnings);
+    return hit;
 }
 
 bool AdditiveCCD::point_edge_ccd(
@@ -254,9 +207,12 @@ bool AdditiveCCD::point_edge_ccd(
     const VectorMax12d x = stack(p_t0, e0_t0, e1_t0);
     const VectorMax12d dx = stack(dp, de0, de1);
 
-    return additive_ccd(
+    detail::AdditiveCCDWarnings warnings;
+    const bool hit = detail::additive_ccd(
         x, dx, distance_squared, max_disp_mag, toi, adj_min_distance, tmax,
-        mode);
+        rescaling_for(mode), max_iterations, &warnings);
+    log_warnings(warnings);
+    return hit;
 }
 
 bool AdditiveCCD::point_triangle_ccd(
@@ -281,30 +237,12 @@ bool AdditiveCCD::point_triangle_ccd(
         return true;
     }
 
-    Eigen::Vector3d dp = p_t1 - p_t0;
-    Eigen::Vector3d dt0 = t0_t1 - t0_t0;
-    Eigen::Vector3d dt1 = t1_t1 - t1_t0;
-    Eigen::Vector3d dt2 = t2_t1 - t2_t0;
-    subtract_mean(dp, dt0, dt1, dt2);
-
-    const double max_disp_mag = dp.norm()
-        + std::sqrt(std::max(
-            { dt0.squaredNorm(), dt1.squaredNorm(), dt2.squaredNorm() }));
-    if (max_disp_mag == 0) {
-        return false;
-    }
-
-    auto distance_squared = [](Eigen::ConstRef<VectorMax12d> x) {
-        return point_triangle_distance(
-            x.head<3>(), x.segment<3>(3), x.segment<3>(6), x.tail<3>());
-    };
-
-    const VectorMax12d x = stack(p_t0, t0_t0, t1_t0, t2_t0);
-    const VectorMax12d dx = stack(dp, dt0, dt1, dt2);
-
-    return additive_ccd(
-        x, dx, distance_squared, max_disp_mag, toi, adj_min_distance, tmax,
-        mode);
+    detail::AdditiveCCDWarnings warnings;
+    const bool hit = detail::additive_point_triangle_ccd<double>(
+        p_t0, t0_t0, t1_t0, t2_t0, p_t1, t0_t1, t1_t1, t2_t1, toi,
+        adj_min_distance, tmax, rescaling_for(mode), max_iterations, &warnings);
+    log_warnings(warnings);
+    return hit;
 }
 
 bool AdditiveCCD::edge_edge_ccd(
@@ -329,43 +267,12 @@ bool AdditiveCCD::edge_edge_ccd(
         return true;
     }
 
-    Eigen::Vector3d dea0 = ea0_t1 - ea0_t0;
-    Eigen::Vector3d dea1 = ea1_t1 - ea1_t0;
-    Eigen::Vector3d deb0 = eb0_t1 - eb0_t0;
-    Eigen::Vector3d deb1 = eb1_t1 - eb1_t0;
-    subtract_mean(dea0, dea1, deb0, deb1);
-
-    const double max_disp_mag =
-        std::sqrt(std::max(dea0.squaredNorm(), dea1.squaredNorm()))
-        + std::sqrt(std::max(deb0.squaredNorm(), deb1.squaredNorm()));
-    if (max_disp_mag == 0) {
-        return false;
-    }
-
-    const double min_distance_sq = adj_min_distance * adj_min_distance;
-    auto distance_squared = [min_distance_sq](Eigen::ConstRef<VectorMax12d> x) {
-        const auto& ea0 = x.head<3>();
-        const auto& ea1 = x.segment<3>(3);
-        const auto& eb0 = x.segment<3>(6);
-        const auto& eb1 = x.tail<3>();
-
-        double d_sq = edge_edge_distance(ea0, ea1, eb0, eb1);
-        if (d_sq - min_distance_sq <= 0) {
-            // since we ensured other place that all dist smaller than d̂ are
-            // positive, this must be some far away nearly parallel edges
-            d_sq = std::min(
-                { (ea0 - eb0).squaredNorm(), (ea0 - eb1).squaredNorm(),
-                  (ea1 - eb0).squaredNorm(), (ea1 - eb1).squaredNorm() });
-        }
-        return d_sq;
-    };
-
-    const VectorMax12d x = stack(ea0_t0, ea1_t0, eb0_t0, eb1_t0);
-    const VectorMax12d dx = stack(dea0, dea1, deb0, deb1);
-
-    return additive_ccd(
-        x, dx, distance_squared, max_disp_mag, toi, adj_min_distance, tmax,
-        mode);
+    detail::AdditiveCCDWarnings warnings;
+    const bool hit = detail::additive_edge_edge_ccd<double>(
+        ea0_t0, ea1_t0, eb0_t0, eb1_t0, ea0_t1, ea1_t1, eb0_t1, eb1_t1, toi,
+        adj_min_distance, tmax, rescaling_for(mode), max_iterations, &warnings);
+    log_warnings(warnings);
+    return hit;
 }
 
 } // namespace ipc

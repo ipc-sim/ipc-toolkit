@@ -17,6 +17,12 @@ set(SOURCES
   collision_generator.hpp
 )
 
+if(IPC_TOOLKIT_WITH_CUDA)
+  list(APPEND SOURCES
+    test_gpu_additive_ccd.cu
+  )
+endif()
+
 target_sources(ipc_toolkit_tests PRIVATE ${SOURCES})
 
 ################################################################################
