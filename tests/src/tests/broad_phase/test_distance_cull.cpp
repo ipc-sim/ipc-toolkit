@@ -38,9 +38,15 @@ void check_matches_double(const MakePair& make_pair, const double threshold)
     }
 
     // Both sides of the threshold, from within rounding noise to far away.
-    constexpr std::array<double, 7> SEPARATIONS = {
-        0.5, 1 - 1e-4, 1 - 1e-6, 1 + 1e-6, 1 + 1e-4, 2, 10,
-    };
+    constexpr std::array<double, 7> SEPARATIONS = { {
+        0.5,
+        1 - 1e-4,
+        1 - 1e-6,
+        1 + 1e-6,
+        1 + 1e-4,
+        2,
+        10,
+    } };
 
     int mismatches = 0;
     double first_mismatch_d = -1;
@@ -86,10 +92,10 @@ TEST_CASE(
     const double threshold = GENERATE(1e-2, 1e-4, 1e-6);
     check_matches_double<1, 1>(
         [](const double d, auto&) {
-            return std::array<Eigen::Vector3d, 2> {
+            return std::array<Eigen::Vector3d, 2> { {
                 Eigen::Vector3d::Zero(),
                 Eigen::Vector3d(d, 0, 0),
-            };
+            } };
         },
         threshold);
 }
@@ -106,11 +112,11 @@ TEST_CASE(
         [edge_length](const double d, std::mt19937_64& rng) {
             std::uniform_real_distribution<double> x(
                 0.2 * edge_length, 0.8 * edge_length);
-            return std::array<Eigen::Vector3d, 3> {
+            return std::array<Eigen::Vector3d, 3> { {
                 Eigen::Vector3d::Zero(),
                 Eigen::Vector3d(edge_length, 0, 0),
                 Eigen::Vector3d(x(rng), d, 0),
-            };
+            } };
         },
         /*threshold=*/1.0);
 }
@@ -129,12 +135,12 @@ TEST_CASE(
     const double cos_theta = std::sqrt(1 - sin_theta * sin_theta);
     check_matches_double<2, 2>(
         [&](const double d, auto&) {
-            return std::array<Eigen::Vector3d, 4> {
+            return std::array<Eigen::Vector3d, 4> { {
                 Eigen::Vector3d(-0.5, 0, 0),
                 Eigen::Vector3d(0.5, 0, 0),
                 Eigen::Vector3d(-0.5 * cos_theta, -0.5 * sin_theta, d),
                 Eigen::Vector3d(0.5 * cos_theta, 0.5 * sin_theta, d),
-            };
+            } };
         },
         threshold);
 }
@@ -148,12 +154,12 @@ TEST_CASE(
     CAPTURE(edge_length);
     check_matches_double<2, 2>(
         [edge_length](const double d, auto&) {
-            return std::array<Eigen::Vector3d, 4> {
+            return std::array<Eigen::Vector3d, 4> { {
                 Eigen::Vector3d(-0.5 * edge_length, 0, 0),
                 Eigen::Vector3d(0.5 * edge_length, 0, 0),
                 Eigen::Vector3d(0, -0.5, d),
                 Eigen::Vector3d(0, 0.5, d),
-            };
+            } };
         },
         /*threshold=*/1.0);
 }
@@ -175,12 +181,12 @@ TEST_CASE(
             const Eigen::Vector3d p = above
                 ? Eigen::Vector3d(x(rng), aspect / 3, d)
                 : Eigen::Vector3d(x(rng), -d, 0);
-            return std::array<Eigen::Vector3d, 4> {
+            return std::array<Eigen::Vector3d, 4> { {
                 p,
                 Eigen::Vector3d(0, 0, 0),
                 Eigen::Vector3d(1, 0, 0),
                 Eigen::Vector3d(0.5, aspect, 0),
-            };
+            } };
         },
         threshold);
 }

@@ -42,9 +42,10 @@ constexpr bool has_primitive_distance_v =
 /// @param a The first primitive's vertex ids.
 /// @param b The second primitive's vertex ids.
 /// @param point The vertex position accessor.
-/// @return The exact squared distance between the primitives.
+/// @return The exact squared distance between the primitives, in the scalar
+///         type of the points.
 template <int NA, int NB, typename Id, typename GetPoint>
-IPC_TOOLKIT_HOST_DEVICE inline double
+IPC_TOOLKIT_HOST_DEVICE inline auto
 primitive_distance_sq(const Id (&a)[NA], const Id (&b)[NB], GetPoint&& point)
 {
     static_assert(has_primitive_distance_v<NA, NB>);
