@@ -20,6 +20,17 @@
 
 namespace ipc::cuda {
 
+// ipc::LBVH::Node is shared through device memory and copied back to the host
+// bytewise, so both sides must agree on its layout. ipc::LBVH checks this only
+// in host code, so we check it again here, where nvcc lays the type out for
+// the device.
+static_assert(
+    sizeof(ipc::LBVH::Node) == 32,
+    "ipc::LBVH::Node must be 32 bytes to share it with the host");
+static_assert(
+    alignof(ipc::LBVH::Node) == 32,
+    "ipc::LBVH::Node must be 32-byte aligned to share it with the host");
+
 struct LBVH::Impl {
     /// @brief A single BVH: the node array (root at index 0, same 32-byte
     /// ipc::LBVH::Node layout as the CPU path) plus the per-node Morton-sorted

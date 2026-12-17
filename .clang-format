@@ -25,7 +25,7 @@ IncludeCategories:
     Priority:        2    # internal library group
     SortPriority:    3
     CaseSensitive:   true
-  - Regex:           "^<(.*\\.h[px]*)|(Eigen\/.*)>"
+  - Regex:           "^<(.*\\.(cu)?h[px]*)|(Eigen\/.*)>"
     Priority:        4    # libraries (because they end in .h)
     SortPriority:    4
     CaseSensitive:   false
