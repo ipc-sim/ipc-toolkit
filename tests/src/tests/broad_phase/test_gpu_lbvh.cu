@@ -36,10 +36,12 @@
 #include <chrono>
 #include <cstdio>
 #include <array>
+#include <functional>
 #include <iterator>
 #include <limits>
 #include <optional>
 #include <string>
+#include <utility>
 #include <vector>
 
 using namespace ipc;
@@ -247,8 +249,8 @@ TEST_CASE("GPU LBVH detect candidates", "[broad_phase][lbvh][cuda][gpu]")
     }
 }
 
-// Exercises the host-fallback path: a non-trivial user vertex filter is not
-// device-representable yet, so the device emits the connectivity-filtered
+// Exercises the host-fallback path: a lambda vertex filter is not
+// device-representable, so the device emits the connectivity-filtered
 // superset and the host trims it. The result must still match the CPU exactly.
 TEST_CASE(
     "GPU LBVH detect candidates (custom filter)",
@@ -495,6 +497,377 @@ TEST_CASE("GPU LBVH move", "[broad_phase][lbvh][cuda][gpu]")
 // ---------------------------------------------------------------------------
 // Benchmarks. Hidden ([!benchmark]) and GPU-gated like every other case here,
 // so a CUDA build without a device skips rather than fails them.
+
+TEST_CASE(
+    "GPU LBVH two-tree queries match the CPU queries against leaves",
+    "[broad_phase][lbvh][cuda][gpu]")
+{
+    tests::skip_if_no_cuda_device();
+
+    Eigen::MatrixXd vertices;
+    Eigen::MatrixXi edges, faces;
+    REQUIRE(tests::load_mesh("cloth_ball92.ply", vertices, edges, faces));
+    const index_t n = static_cast<index_t>(vertices.rows());
+
+    // The other mesh is a shifted copy, so the two overlap throughout.
+    const double diagonal =
+        (vertices.colwise().maxCoeff() - vertices.colwise().minCoeff()).norm();
+    const Eigen::RowVector3d offset =
+        0.01 * diagonal * Eigen::RowVector3d(1, -1, 0.5).normalized();
+    const Eigen::MatrixXd other_vertices = vertices.rowwise() + offset;
+    const double inflation_radius = 1e-3 * diagonal;
+
+    // The filter sees one numbering: this mesh's vertices, then the other's.
+    const cuda::LBVH::VertexOffsets offsets { 0, n };
+
+    cuda::LBVH gpu_this, gpu_other;
+    SECTION("No filter") { CHECK(gpu_this.filters_on_device()); }
+    SECTION("Built-in filters, applied on the device")
+    {
+        Eigen::VectorXi labels(2 * n);
+        for (index_t i = 0; i < 2 * n; ++i) {
+            labels[i] = i % 7;
+        }
+        // Only this mesh's first half crosses the codimensional threshold.
+        gpu_this.can_vertices_collide =
+            make_vertex_patches_filter(labels) & make_codim_cross_filter(n / 2);
+        CHECK(gpu_this.filters_on_device());
+    }
+    SECTION("A lambda filter, applied on the host")
+    {
+        gpu_this.can_vertices_collide = [](size_t vi, size_t vj) {
+            return (vi + vj) % 2 == 1;
+        };
+        CHECK_FALSE(gpu_this.filters_on_device());
+    }
+    const CollisionFilter& filter = gpu_this.can_vertices_collide;
+
+    gpu_this.build(vertices, edges, faces, inflation_radius);
+    gpu_other.build(other_vertices, edges, faces, inflation_radius);
+
+    // The CPU descends the same tree with leaves built from bit-identical
+    // boxes, so both must find exactly the same pairs.
+    LBVH cpu_this;
+    cpu_this.build(vertices, edges, faces, inflation_radius);
+    AABBs other_boxes;
+    build_vertex_boxes(other_vertices, other_boxes, inflation_radius);
+    LBVH::Leaves cpu_other;
+    cpu_other.build(other_boxes, edges, faces);
+
+    // A primitive's vertex ids in the filter's numbering.
+    const auto ids_of = [&](int count, size_t prim, index_t id_offset) {
+        std::vector<index_t> ids;
+        for (int k = 0; k < count; ++k) {
+            const index_t local = count == 1 ? index_t(prim)
+                : count == 2                 ? edges(prim, k)
+                                             : faces(prim, k);
+            ids.push_back(local + id_offset);
+        }
+        return ids;
+    };
+
+    // We compare ordered (first id, second id) pairs, because vertex-vertex,
+    // edge-edge, and face-face candidates compare as unordered pairs, and
+    // here the two ids index different meshes.
+    using Pairs = std::vector<std::pair<long, long>>;
+
+    const auto check = [&](auto empty, int this_count, int other_count,
+                           bool this_first, const auto& detect,
+                           const auto& detect_device, const auto& detect_cpu,
+                           const auto& to_pair) {
+        using Candidates = decltype(empty);
+        const auto pairs = [&](const Candidates& candidates) {
+            Pairs out;
+            for (const auto& c : candidates) {
+                out.push_back(to_pair(c));
+            }
+            std::sort(out.begin(), out.end());
+            return out;
+        };
+        // The CPU's filter is on primitive ids: keep a pair when any of its
+        // vertex pairs passes the vertex filter.
+        const std::function<bool(size_t, size_t)> cpu_filter = [&](size_t a,
+                                                                   size_t b) {
+            for (index_t vi : ids_of(this_count, this_first ? a : b, 0)) {
+                for (index_t vj : ids_of(other_count, this_first ? b : a, n)) {
+                    if (filter(vi, vj)) {
+                        return true;
+                    }
+                }
+            }
+            return false;
+        };
+
+        Candidates gpu, cpu;
+        detect(gpu);
+        detect_cpu(cpu_filter, cpu);
+        REQUIRE(!cpu.empty());
+        CHECK(pairs(gpu) == pairs(cpu));
+
+        // The device view is exact when the filter ran on the device, and
+        // otherwise the unfiltered superset.
+        const cuda::LBVH::DeviceCandidateView view = detect_device();
+        std::vector<cuda::LBVH::CandidatePair> device_pairs(view.size);
+        if (view.size > 0) {
+            REQUIRE_CUDA(cudaMemcpy(
+                device_pairs.data(), view.pairs,
+                view.size * sizeof(cuda::LBVH::CandidatePair),
+                cudaMemcpyDeviceToHost));
+        }
+        Candidates from_view;
+        for (const cuda::LBVH::CandidatePair& p : device_pairs) {
+            from_view.emplace_back(p.a, p.b);
+        }
+        if (gpu_this.filters_on_device()) {
+            CHECK(pairs(from_view) == pairs(cpu));
+        } else {
+            const Pairs all = pairs(from_view), kept = pairs(cpu);
+            CHECK(
+                std::includes(
+                    all.begin(), all.end(), kept.begin(), kept.end()));
+        }
+    };
+
+    check(
+        CandidateVector<VertexVertexCandidate>(), 1, 1, true,
+        [&](auto& out) {
+            gpu_this.detect_vertex_vertex_candidates(gpu_other, out, offsets);
+        },
+        [&] {
+            return gpu_this.detect_vertex_vertex_candidates_device(
+                gpu_other, offsets);
+        },
+        [&](const auto& f, auto& out) {
+            cpu_this.detect_vertex_vertex_candidates(cpu_other, f, out);
+        },
+        [](const auto& c) {
+            return std::make_pair(long(c.vertex0_id), long(c.vertex1_id));
+        });
+    check(
+        CandidateVector<EdgeVertexCandidate>(), 2, 1, true,
+        [&](auto& out) {
+            gpu_this.detect_edge_vertex_candidates(gpu_other, out, offsets);
+        },
+        [&] {
+            return gpu_this.detect_edge_vertex_candidates_device(
+                gpu_other, offsets);
+        },
+        [&](const auto& f, auto& out) {
+            cpu_this.detect_edge_vertex_candidates(cpu_other, f, out);
+        },
+        [](const auto& c) {
+            return std::make_pair(long(c.edge_id), long(c.vertex_id));
+        });
+    check(
+        CandidateVector<EdgeVertexCandidate>(), 1, 2, false,
+        [&](auto& out) {
+            gpu_this.detect_vertex_edge_candidates(gpu_other, out, offsets);
+        },
+        [&] {
+            return gpu_this.detect_vertex_edge_candidates_device(
+                gpu_other, offsets);
+        },
+        [&](const auto& f, auto& out) {
+            cpu_this.detect_vertex_edge_candidates(cpu_other, f, out);
+        },
+        [](const auto& c) {
+            return std::make_pair(long(c.edge_id), long(c.vertex_id));
+        });
+    check(
+        CandidateVector<EdgeEdgeCandidate>(), 2, 2, true,
+        [&](auto& out) {
+            gpu_this.detect_edge_edge_candidates(gpu_other, out, offsets);
+        },
+        [&] {
+            return gpu_this.detect_edge_edge_candidates_device(
+                gpu_other, offsets);
+        },
+        [&](const auto& f, auto& out) {
+            cpu_this.detect_edge_edge_candidates(cpu_other, f, out);
+        },
+        [](const auto& c) {
+            return std::make_pair(long(c.edge0_id), long(c.edge1_id));
+        });
+    check(
+        CandidateVector<FaceVertexCandidate>(), 3, 1, true,
+        [&](auto& out) {
+            gpu_this.detect_face_vertex_candidates(gpu_other, out, offsets);
+        },
+        [&] {
+            return gpu_this.detect_face_vertex_candidates_device(
+                gpu_other, offsets);
+        },
+        [&](const auto& f, auto& out) {
+            cpu_this.detect_face_vertex_candidates(cpu_other, f, out);
+        },
+        [](const auto& c) {
+            return std::make_pair(long(c.face_id), long(c.vertex_id));
+        });
+    check(
+        CandidateVector<FaceVertexCandidate>(), 1, 3, false,
+        [&](auto& out) {
+            gpu_this.detect_vertex_face_candidates(gpu_other, out, offsets);
+        },
+        [&] {
+            return gpu_this.detect_vertex_face_candidates_device(
+                gpu_other, offsets);
+        },
+        [&](const auto& f, auto& out) {
+            cpu_this.detect_vertex_face_candidates(cpu_other, f, out);
+        },
+        [](const auto& c) {
+            return std::make_pair(long(c.face_id), long(c.vertex_id));
+        });
+    check(
+        CandidateVector<EdgeFaceCandidate>(), 2, 3, true,
+        [&](auto& out) {
+            gpu_this.detect_edge_face_candidates(gpu_other, out, offsets);
+        },
+        [&] {
+            return gpu_this.detect_edge_face_candidates_device(
+                gpu_other, offsets);
+        },
+        [&](const auto& f, auto& out) {
+            cpu_this.detect_edge_face_candidates(cpu_other, f, out);
+        },
+        [](const auto& c) {
+            return std::make_pair(long(c.edge_id), long(c.face_id));
+        });
+    check(
+        CandidateVector<EdgeFaceCandidate>(), 3, 2, false,
+        [&](auto& out) {
+            gpu_this.detect_face_edge_candidates(gpu_other, out, offsets);
+        },
+        [&] {
+            return gpu_this.detect_face_edge_candidates_device(
+                gpu_other, offsets);
+        },
+        [&](const auto& f, auto& out) {
+            cpu_this.detect_face_edge_candidates(cpu_other, f, out);
+        },
+        [](const auto& c) {
+            return std::make_pair(long(c.edge_id), long(c.face_id));
+        });
+    check(
+        CandidateVector<FaceFaceCandidate>(), 3, 3, true,
+        [&](auto& out) {
+            gpu_this.detect_face_face_candidates(gpu_other, out, offsets);
+        },
+        [&] {
+            return gpu_this.detect_face_face_candidates_device(
+                gpu_other, offsets);
+        },
+        [&](const auto& f, auto& out) {
+            cpu_this.detect_face_face_candidates(cpu_other, f, out);
+        },
+        [](const auto& c) {
+            return std::make_pair(long(c.face0_id), long(c.face1_id));
+        });
+}
+
+TEST_CASE(
+    "GPU LBVH applies built-in collision filters on the device",
+    "[broad_phase][lbvh][cuda][gpu]")
+{
+    tests::skip_if_no_cuda_device();
+
+    Eigen::MatrixXd vertices_t0, vertices_t1;
+    Eigen::MatrixXi edges, faces;
+    REQUIRE(tests::load_mesh("cloth_ball92.ply", vertices_t0, edges, faces));
+    REQUIRE(tests::load_mesh("cloth_ball93.ply", vertices_t1, edges, faces));
+    const index_t n = static_cast<index_t>(vertices_t0.rows());
+
+    const auto labels = [&](int modulus) {
+        Eigen::VectorXi out(n);
+        for (index_t i = 0; i < n; ++i) {
+            out[i] = i % modulus;
+        }
+        return out;
+    };
+
+    cuda::LBVH gpu_lbvh;
+    LBVH cpu_lbvh;
+    const auto set_filter = [&](const CollisionFilter& filter) {
+        gpu_lbvh.can_vertices_collide = filter;
+        cpu_lbvh.can_vertices_collide = filter;
+    };
+    gpu_lbvh.build(vertices_t0, vertices_t1, edges, faces, 0);
+    cpu_lbvh.build(vertices_t0, vertices_t1, edges, faces, 0);
+
+    set_filter(
+        make_vertex_patches_filter(labels(5))
+        & make_static_obstacle_filter(n / 2));
+    REQUIRE(gpu_lbvh.filters_on_device());
+
+    {
+        ipc::CandidateVector<VertexVertexCandidate> gpu_c, cpu_c;
+        gpu_lbvh.detect_vertex_vertex_candidates(gpu_c);
+        cpu_lbvh.detect_vertex_vertex_candidates(cpu_c);
+        compare_candidates_exact(gpu_c, cpu_c);
+    }
+    {
+        ipc::CandidateVector<EdgeVertexCandidate> gpu_c, cpu_c;
+        gpu_lbvh.detect_edge_vertex_candidates(gpu_c);
+        cpu_lbvh.detect_edge_vertex_candidates(cpu_c);
+        compare_candidates_exact(gpu_c, cpu_c);
+    }
+    {
+        ipc::CandidateVector<EdgeEdgeCandidate> gpu_c, cpu_c;
+        gpu_lbvh.detect_edge_edge_candidates(gpu_c);
+        cpu_lbvh.detect_edge_edge_candidates(cpu_c);
+        REQUIRE(!cpu_c.empty());
+        compare_candidates_exact(gpu_c, cpu_c);
+
+        // The device view is already the exact, filtered set.
+        CHECK(
+            gpu_lbvh.detect_edge_edge_candidates_device().size == cpu_c.size());
+    }
+    {
+        ipc::CandidateVector<FaceVertexCandidate> gpu_c, cpu_c;
+        gpu_lbvh.detect_face_vertex_candidates(gpu_c);
+        cpu_lbvh.detect_face_vertex_candidates(cpu_c);
+        REQUIRE(!cpu_c.empty());
+        compare_candidates_exact(gpu_c, cpu_c);
+        CHECK(
+            gpu_lbvh.detect_face_vertex_candidates_device().size
+            == cpu_c.size());
+    }
+    {
+        ipc::CandidateVector<EdgeFaceCandidate> gpu_c, cpu_c;
+        gpu_lbvh.detect_edge_face_candidates(gpu_c);
+        cpu_lbvh.detect_edge_face_candidates(cpu_c);
+        compare_candidates_exact(gpu_c, cpu_c);
+    }
+    {
+        ipc::CandidateVector<FaceFaceCandidate> gpu_c, cpu_c;
+        gpu_lbvh.detect_face_face_candidates(gpu_c);
+        cpu_lbvh.detect_face_face_candidates(cpu_c);
+        compare_candidates_exact(gpu_c, cpu_c);
+    }
+
+    // A new filter with new labels replaces the uploaded one.
+    set_filter(make_vertex_patches_filter(labels(3)));
+    {
+        ipc::CandidateVector<EdgeEdgeCandidate> gpu_c, cpu_c;
+        gpu_lbvh.detect_edge_edge_candidates(gpu_c);
+        cpu_lbvh.detect_edge_edge_candidates(cpu_c);
+        compare_candidates_exact(gpu_c, cpu_c);
+    }
+
+    // More terms than the device holds fall back to the host, exactly.
+    CollisionFilter many_terms;
+    for (int k = 0; k < 5; ++k) {
+        many_terms &= make_static_obstacle_filter(n / 2 + k);
+    }
+    set_filter(many_terms);
+    CHECK_FALSE(gpu_lbvh.filters_on_device());
+    {
+        ipc::CandidateVector<FaceVertexCandidate> gpu_c, cpu_c;
+        gpu_lbvh.detect_face_vertex_candidates(gpu_c);
+        cpu_lbvh.detect_face_vertex_candidates(cpu_c);
+        compare_candidates_exact(gpu_c, cpu_c);
+    }
+}
 
 TEST_CASE(
     "Benchmark cuda::LBVH::detect_edge_edge_candidates",

@@ -304,6 +304,33 @@ public:
         const Leaves& other,
         const std::function<bool(size_t, size_t)>& can_collide,
         CandidateVector<FaceVertexCandidate>& candidates) const;
+
+    /// @brief Find candidate intersections between this BVH's edges and another set's faces.
+    /// @param[in] other The other set's leaves, containing the faces.
+    /// @param[in] can_collide Filter callback receiving (this_edge_id, other_face_id).
+    /// @param[out] candidates The candidates (edge_id ∈ this, face_id ∈ other).
+    void detect_edge_face_candidates(
+        const Leaves& other,
+        const std::function<bool(size_t, size_t)>& can_collide,
+        CandidateVector<EdgeFaceCandidate>& candidates) const;
+
+    /// @brief Find candidate intersections between this BVH's faces and another set's edges.
+    /// @param[in] other The other set's leaves, containing the edges.
+    /// @param[in] can_collide Filter callback receiving (other_edge_id, this_face_id).
+    /// @param[out] candidates The candidates (edge_id ∈ other, face_id ∈ this).
+    void detect_face_edge_candidates(
+        const Leaves& other,
+        const std::function<bool(size_t, size_t)>& can_collide,
+        CandidateVector<EdgeFaceCandidate>& candidates) const;
+
+    /// @brief Find candidate collisions between this BVH's faces and another set's faces.
+    /// @param[in] other The other set's leaves, containing the second set of faces.
+    /// @param[in] can_collide Filter callback receiving (this_face_id, other_face_id).
+    /// @param[out] candidates The candidates (face0_id ∈ this, face1_id ∈ other).
+    void detect_face_face_candidates(
+        const Leaves& other,
+        const std::function<bool(size_t, size_t)>& can_collide,
+        CandidateVector<FaceFaceCandidate>& candidates) const;
     // -------------------------------------------------------------------------
 
 protected:

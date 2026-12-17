@@ -11,7 +11,10 @@
 #include <ipc/broad_phase/cuda/lbvh.hpp>
 #include <ipc/utils/cuda/device_buffer.cuh>
 
+#include <Eigen/Core>
+
 #include <cstdint>
+#include <memory>
 #include <mutex>
 #include <vector>
 
@@ -44,9 +47,9 @@ struct LBVH::Impl {
     DeviceBVH face_bvh;
 
     /// @brief Device-resident candidate pairs (SoA) for one collision type,
-    /// connectivity-filtered on the device. For the default (accept-all) vertex
-    /// filter this is already the exact candidate set; otherwise it is a
-    /// superset the host trims with the user filter.
+    /// filtered on the device. When the user vertex filter ran there too, this
+    /// is already the exact candidate set; otherwise it is a superset the host
+    /// trims with the user filter.
     ///
     /// The buffers are grow-only pools. Their capacity is the largest count any
     /// traversal of this type on this object has needed, and it survives
@@ -73,10 +76,25 @@ struct LBVH::Impl {
     DeviceCandidates ef_candidates;
     DeviceCandidates ff_candidates;
 
+    /// @brief The pairs of the latest two-tree query against another LBVH,
+    /// whatever its type. Separate from the self-query buffers so neither
+    /// invalidates the other's views.
+    DeviceCandidates two_tree_candidates;
+
+    /// @brief The most CollisionFilter terms the device evaluates; a filter
+    /// with more is applied on the host.
+    static constexpr int MAX_FILTER_TERMS = 4;
+
+    /// @brief Device copies of the vertex filter's label arrays, one slot per
+    /// term, and the host arrays they were copied from.
+    DeviceBuffer<int> filter_labels[MAX_FILTER_TERMS];
+    std::shared_ptr<const Eigen::VectorXi>
+        filter_label_sources[MAX_FILTER_TERMS];
+
     /// @brief Mesh connectivity, flat row-major (2 ids per edge, 3 per face).
     /// On the device for the traversal's shared-vertex filter; mirrored on the
     /// host for the can_*_collide filters, which run only when the user vertex
-    /// filter is not accept-all.
+    /// filter cannot run on the device.
     DeviceBuffer<int32_t> edges;
     DeviceBuffer<int32_t> faces;
     std::vector<int32_t> h_edges;
@@ -149,6 +167,7 @@ struct LBVH::Impl {
         fv_candidates.clear();
         ef_candidates.clear();
         ff_candidates.clear();
+        two_tree_candidates.clear();
         static_positions.clear();
     }
 };

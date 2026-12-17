@@ -313,3 +313,54 @@ TEST_CASE("CollisionFilter accepts_all", "[collision_filter]")
         CHECK_FALSE(make_codim_cross_filter(1).accepts_all());
     }
 }
+
+// ─────────────────────────────────────────────────────────────────────────────
+
+TEST_CASE(
+    "Built-in filters and their intersections can be evaluated from their terms",
+    "[collision_filter]")
+{
+    // Two triangles, {0,1,2} and {3,4,5}; vertices 4 and 5 are static, and
+    // vertices 0 and 1 are codimensional.
+    Eigen::MatrixXi faces(2, 3);
+    faces << 0, 1, 2, 3, 4, 5;
+    const CollisionFilter components = make_connected_components_filter(faces);
+    const CollisionFilter obstacle = make_static_obstacle_filter(4);
+    const CollisionFilter codim = make_codim_cross_filter(2);
+
+    // Evaluating the terms alone must reproduce the filter on every pair.
+    const auto check_terms = [](const CollisionFilter& f, size_t n_terms) {
+        const std::vector<CollisionFilter::Term>* terms = f.terms();
+        REQUIRE(terms != nullptr);
+        CHECK(terms->size() == n_terms);
+        for (size_t vi = 0; vi < 6; ++vi) {
+            for (size_t vj = 0; vj < 6; ++vj) {
+                bool expected = true;
+                for (const CollisionFilter::Term& term : *terms) {
+                    expected = expected && term.accepts(vi, vj);
+                }
+                CHECK(f(vi, vj) == expected);
+            }
+        }
+    };
+
+    check_terms(CollisionFilter(), 0);
+    check_terms(components, 1);
+    check_terms(obstacle, 1);
+    check_terms(codim, 1);
+    check_terms(components & obstacle, 2);
+    check_terms(components & obstacle & codim, 3);
+    check_terms(obstacle & CollisionFilter(), 1);
+
+    // Anything else is a callable whose conditions are not known.
+    CHECK(
+        CollisionFilter([](size_t vi, size_t vj) { return vi != vj; }).terms()
+        == nullptr);
+    CHECK((components | obstacle).terms() == nullptr);
+    CHECK((!obstacle).terms() == nullptr);
+    CHECK(
+        (obstacle & CollisionFilter([](size_t, size_t) {
+             return true;
+         })).terms()
+        == nullptr);
+}

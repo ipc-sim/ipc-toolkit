@@ -747,6 +747,57 @@ void LBVH::detect_vertex_face_candidates(
         /*rightmost_leaves=*/ {}, can_collide, candidates);
 }
 
+void LBVH::detect_edge_face_candidates(
+    const Leaves& other,
+    const std::function<bool(size_t, size_t)>& can_collide,
+    CandidateVector<EdgeFaceCandidate>& candidates) const
+{
+    candidates.clear();
+    if (!has_edges()) {
+        return;
+    }
+
+    IPC_TOOLKIT_PROFILE_BLOCK("LBVH::detect_edge_face_candidates(leaves)");
+
+    detect_candidates<EdgeFaceCandidate, /*swap_order=*/true>(
+        other.faces.data(), other.faces.size(), edge_bvh,
+        /*rightmost_leaves=*/ {}, can_collide, candidates);
+}
+
+void LBVH::detect_face_edge_candidates(
+    const Leaves& other,
+    const std::function<bool(size_t, size_t)>& can_collide,
+    CandidateVector<EdgeFaceCandidate>& candidates) const
+{
+    candidates.clear();
+    if (!has_faces()) {
+        return;
+    }
+
+    IPC_TOOLKIT_PROFILE_BLOCK("LBVH::detect_face_edge_candidates(leaves)");
+
+    detect_candidates<EdgeFaceCandidate, /*swap_order=*/false>(
+        other.edges.data(), other.edges.size(), face_bvh,
+        /*rightmost_leaves=*/ {}, can_collide, candidates);
+}
+
+void LBVH::detect_face_face_candidates(
+    const Leaves& other,
+    const std::function<bool(size_t, size_t)>& can_collide,
+    CandidateVector<FaceFaceCandidate>& candidates) const
+{
+    candidates.clear();
+    if (!has_faces()) {
+        return;
+    }
+
+    IPC_TOOLKIT_PROFILE_BLOCK("LBVH::detect_face_face_candidates(leaves)");
+
+    detect_candidates<FaceFaceCandidate, /*swap_order=*/true>(
+        other.faces.data(), other.faces.size(), face_bvh,
+        /*rightmost_leaves=*/ {}, can_collide, candidates);
+}
+
 // ============================================================================
 
 bool LBVH::can_edge_vertex_collide(size_t ei, size_t vi) const

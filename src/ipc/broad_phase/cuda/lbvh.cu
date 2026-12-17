@@ -689,24 +689,97 @@ namespace {
         }
     }
 
+    /// @brief The vertex filter in a form the traversal evaluates on the
+    /// device: the intersection of a CollisionFilter's terms (none for the
+    /// accept-all filter). Passed to the kernel by value.
+    struct DeviceVertexFilter {
+        struct Term {
+            CollisionFilter::Term::Kind kind;
+            size_t n;          ///< The *_BELOW threshold.
+            const int* labels; ///< Device labels of DIFFERENT_LABELS.
+        };
+
+        Term terms[LBVH::Impl::MAX_FILTER_TERMS];
+        int n_terms = 0;
+
+        /// @brief Mirrors CollisionFilter::Term::accepts(), for every term.
+        __device__ bool accepts(const int32_t vi, const int32_t vj) const
+        {
+            for (int k = 0; k < n_terms; ++k) {
+                const Term& t = terms[k];
+
+                bool pass;
+                switch (terms[k].kind) {
+                case CollisionFilter::Term::Kind::DIFFERENT_LABELS:
+                    pass = t.labels[vi] != t.labels[vj];
+                case CollisionFilter::Term::Kind::EITHER_BELOW:
+                    pass = vi < t.n || vj < t.n;
+                case CollisionFilter::Term::Kind::EXACTLY_ONE_BELOW:
+                    pass = (vi < t.n) != (vj < t.n);
+                default:
+                    pass = true;
+                }
+
+                if (!pass) {
+                    return false;
+                }
+            }
+            return true;
+        }
+    };
+
+    /// @brief Whether the filter passes for at least one pair of vertices
+    /// drawn from two primitives, as ipc::details::any_vertex_pair_can_collide
+    /// does on the host. Every term is symmetric, so the order of the two
+    /// primitives does not matter.
+    /// @param a The first primitive's vertex ids.
+    /// @param a_offset Added to @p a's ids before filtering.
+    /// @param b The second primitive's vertex ids.
+    /// @param b_offset Added to @p b's ids before filtering.
+    template <int NA, int NB>
+    __device__ inline bool any_vertex_pair_accepted(
+        const DeviceVertexFilter& filter,
+        const int32_t (&a)[NA],
+        const int32_t a_offset,
+        const int32_t (&b)[NB],
+        const int32_t b_offset)
+    {
+#pragma unroll
+        for (int i = 0; i < NA; ++i) {
+#pragma unroll
+            for (int j = 0; j < NB; ++j) {
+                if (filter.accepts(a[i] + a_offset, b[j] + b_offset)) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
     /// @brief One thread per source leaf: descend the target BVH and append
-    /// every AABB-overlapping, connectivity-passing (source_prim, target_prim)
-    /// pair to the output arrays. The descent is ipc::details::traverse_lbvh()
-    /// and the shared-vertex exclusion ipc::details::share_vertex(), both
-    /// shared with the CPU ipc::LBVH. The remaining user vertex filter (if
-    /// any) is applied on the host, so the final set matches the CPU.
+    /// every AABB-overlapping (source_prim, target_prim) pair that passes the
+    /// filters to the output arrays. The descent is
+    /// ipc::details::traverse_lbvh() and the shared-vertex exclusion
+    /// ipc::details::share_vertex(), both shared with the CPU ipc::LBVH.
     /// @tparam TRIANGULAR Self-collision: skip subtrees left of the query.
     /// @tparam SWAP_ORDER Emit (target_prim, source_prim) instead.
     /// @tparam SOURCE_COUNT The vertex ids per source primitive (1, 2, or 3).
     /// @tparam TARGET_COUNT The vertex ids per target primitive (1, 2, or 3).
-    /// @param source The BVH whose leaves are the queries.
+    /// @tparam EXCLUDE_SHARED_VERTICES Drop pairs that share a vertex. A
+    /// two-tree query turns this off, because its two trees number their
+    /// vertices independently, so equal ids there are not the same vertex.
+    /// @tparam FILTER_VERTICES Apply @p filter; off when it accepts all, so
+    /// the vertex ids are loaded only when something needs them.
+    /// @param source_leaves The source BVH's leaves, which are the queries.
     /// @param n_source_leaves The number of source leaves.
-    /// @param source_leaf_offset The index of the source BVH's first leaf.
     /// @param target The BVH to descend.
     /// @param target_size The number of nodes in the target BVH.
     /// @param target_rightmost The target's per-node rightmost-leaf indices.
     /// @param source_conn The source connectivity (null for vertices).
     /// @param target_conn The target connectivity (null for vertices).
+    /// @param filter The vertex filter.
+    /// @param source_offset Added to the source's vertex ids for @p filter.
+    /// @param target_offset Added to the target's vertex ids for @p filter.
     /// @param positions The vertex positions for the distance cull (row-major,
     /// 3 per vertex); never read when cull_sq < 0, so it may be null then.
     /// @param cull_sq The squared distance-filter threshold, or < 0 for none.
@@ -717,59 +790,83 @@ namespace {
         bool TRIANGULAR,
         bool SWAP_ORDER,
         int SOURCE_COUNT,
-        int TARGET_COUNT>
+        int TARGET_COUNT,
+        bool EXCLUDE_SHARED_VERTICES,
+        bool FILTER_VERTICES>
     __global__ void traverse_kernel(
-        const ipc::LBVH::Node* __restrict__ source,
+        const ipc::LBVH::Node* __restrict__ source_leaves,
         const int n_source_leaves,
-        const int source_leaf_offset,
         const ipc::LBVH::Node* __restrict__ target,
         const int target_size,
         const int32_t* __restrict__ target_rightmost,
         const int32_t* __restrict__ source_conn,
         const int32_t* __restrict__ target_conn,
+        const DeviceVertexFilter filter,
+        const int32_t source_offset,
+        const int32_t target_offset,
         const double* __restrict__ positions,
         const double cull_sq,
         LBVH::CandidatePair* __restrict__ out_pairs,
         unsigned long long* __restrict__ counter,
         const unsigned long long capacity)
     {
+        constexpr bool LOAD_IDS = EXCLUDE_SHARED_VERTICES || FILTER_VERTICES;
+        // Only a self traversal culls by distance: the two trees of a
+        // two-tree query keep separate positions, so one array cannot serve
+        // both trees' vertex ids.
+        constexpr bool CULL_BY_DISTANCE = EXCLUDE_SHARED_VERTICES
+            && ipc::details::has_primitive_distance_v<
+                                              SOURCE_COUNT, TARGET_COUNT>;
+
         const int s = blockIdx.x * blockDim.x + threadIdx.x;
         if (s >= n_source_leaves) {
             return;
         }
-        const ipc::LBVH::Node query = source[source_leaf_offset + s];
+        const ipc::LBVH::Node query = source_leaves[s];
 
-        int32_t query_ids[SOURCE_COUNT];
-        load_vertex_ids<SOURCE_COUNT>(
-            query.primitive_id, source_conn, query_ids);
+        [[maybe_unused]] int32_t query_ids[SOURCE_COUNT];
+        if constexpr (LOAD_IDS) {
+            load_vertex_ids<SOURCE_COUNT>(
+                query.primitive_id, source_conn, query_ids);
+        }
 
         ipc::details::traverse_lbvh<TRIANGULAR>(
             s, target, target_size, target_rightmost,
             [&](const ipc::LBVH::Node& node) { return node.intersects(query); },
             [&](const ipc::LBVH::Node& leaf, const int /*leaf_idx*/,
                 const bool /*intersects*/) {
-                int32_t leaf_ids[TARGET_COUNT];
-                load_vertex_ids<TARGET_COUNT>(
-                    leaf.primitive_id, target_conn, leaf_ids);
-                if (ipc::details::share_vertex(query_ids, leaf_ids)) {
-                    return;
-                }
-                // Exact-distance culling (see BroadPhase::DistanceFilter):
-                // the same ipc:: distance functions the CPU path calls, in
-                // double, so the two backends cull identically (up to
-                // floating-point contraction; see culled_by_distance).
-                if constexpr (
-                    ipc::details::has_primitive_distance_v<
-                        SOURCE_COUNT, TARGET_COUNT>) {
-                    const auto point_d = [&](const int32_t v) {
-                        return Eigen::Vector3d(
-                            positions[3 * v], positions[3 * v + 1],
-                            positions[3 * v + 2]);
-                    };
-                    if (ipc::details::culled_by_distance<
-                            SOURCE_COUNT, TARGET_COUNT>(
-                            query_ids, leaf_ids, point_d, cull_sq)) {
-                        return;
+                if constexpr (LOAD_IDS) {
+                    int32_t leaf_ids[TARGET_COUNT];
+                    load_vertex_ids<TARGET_COUNT>(
+                        leaf.primitive_id, target_conn, leaf_ids);
+                    if constexpr (EXCLUDE_SHARED_VERTICES) {
+                        if (ipc::details::share_vertex(query_ids, leaf_ids)) {
+                            return;
+                        }
+                    }
+                    if constexpr (FILTER_VERTICES) {
+                        if (!any_vertex_pair_accepted(
+                                filter, query_ids, source_offset, leaf_ids,
+                                target_offset)) {
+                            return;
+                        }
+                    }
+                    if constexpr (CULL_BY_DISTANCE) {
+                        // Exact-distance culling (see
+                        // BroadPhase::DistanceFilter): the same ipc:: distance
+                        // functions the CPU path calls, in double, so the two
+                        // backends cull identically (up to floating-point
+                        // contraction; see culled_by_distance).
+                        const auto point_d = [&](const int32_t v) {
+                            return Eigen::Vector3d(
+                                positions[3 * v], positions[3 * v + 1],
+                                positions[3 * v + 2]);
+                        };
+                        if (ipc::details::culled_by_distance<
+                                SOURCE_COUNT, TARGET_COUNT>(
+                                query_ids, leaf_ids, point_d, cull_sq)) {
+                            return;
+                        }
                     }
                 }
                 emit_pair<SWAP_ORDER>(
@@ -787,10 +884,10 @@ namespace {
     template <typename Candidate> struct Traversal;
 
     template <> struct Traversal<VertexVertexCandidate> {
-        static constexpr bool triangular = true;
-        static constexpr bool swap_order = false;
-        static constexpr int source_count = 1;
-        static constexpr int target_count = 1;
+        static constexpr bool TRIANGULAR = true;
+        static constexpr bool SWAP_ORDER = false;
+        static constexpr int SOURCE_COUNT = 1;
+        static constexpr int TARGET_COUNT = 1;
         static const LBVH::Impl::DeviceBVH& source(const LBVH::Impl& impl)
         {
             return impl.vertex_bvh;
@@ -810,10 +907,10 @@ namespace {
     // In 2D and for codimensional edge-vertex collisions there are more
     // vertices than edges, so iterate over the edges. Mirrors ipc::LBVH.
     template <> struct Traversal<EdgeVertexCandidate> {
-        static constexpr bool triangular = false;
-        static constexpr bool swap_order = false;
-        static constexpr int source_count = 2;
-        static constexpr int target_count = 1;
+        static constexpr bool TRIANGULAR = false;
+        static constexpr bool SWAP_ORDER = false;
+        static constexpr int SOURCE_COUNT = 2;
+        static constexpr int TARGET_COUNT = 1;
         static const LBVH::Impl::DeviceBVH& source(const LBVH::Impl& impl)
         {
             return impl.edge_bvh;
@@ -834,10 +931,10 @@ namespace {
     };
 
     template <> struct Traversal<EdgeEdgeCandidate> {
-        static constexpr bool triangular = true;
-        static constexpr bool swap_order = false;
-        static constexpr int source_count = 2;
-        static constexpr int target_count = 2;
+        static constexpr bool TRIANGULAR = true;
+        static constexpr bool SWAP_ORDER = false;
+        static constexpr int SOURCE_COUNT = 2;
+        static constexpr int TARGET_COUNT = 2;
         static const LBVH::Impl::DeviceBVH& source(const LBVH::Impl& impl)
         {
             return impl.edge_bvh;
@@ -864,10 +961,10 @@ namespace {
     // the face BVH, swapping so the emitted pair is (face, vertex). Mirrors
     // ipc::LBVH.
     template <> struct Traversal<FaceVertexCandidate> {
-        static constexpr bool triangular = false;
-        static constexpr bool swap_order = true;
-        static constexpr int source_count = 1;
-        static constexpr int target_count = 3;
+        static constexpr bool TRIANGULAR = false;
+        static constexpr bool SWAP_ORDER = true;
+        static constexpr int SOURCE_COUNT = 1;
+        static constexpr int TARGET_COUNT = 3;
         static const LBVH::Impl::DeviceBVH& source(const LBVH::Impl& impl)
         {
             return impl.vertex_bvh;
@@ -891,10 +988,10 @@ namespace {
     // edge BVH, swapping so the emitted pair is (edge, face). Mirrors
     // ipc::LBVH.
     template <> struct Traversal<EdgeFaceCandidate> {
-        static constexpr bool triangular = false;
-        static constexpr bool swap_order = true;
-        static constexpr int source_count = 3;
-        static constexpr int target_count = 2;
+        static constexpr bool TRIANGULAR = false;
+        static constexpr bool SWAP_ORDER = true;
+        static constexpr int SOURCE_COUNT = 3;
+        static constexpr int TARGET_COUNT = 2;
         static const LBVH::Impl::DeviceBVH& source(const LBVH::Impl& impl)
         {
             return impl.face_bvh;
@@ -918,10 +1015,10 @@ namespace {
     };
 
     template <> struct Traversal<FaceFaceCandidate> {
-        static constexpr bool triangular = true;
-        static constexpr bool swap_order = false;
-        static constexpr int source_count = 3;
-        static constexpr int target_count = 3;
+        static constexpr bool TRIANGULAR = true;
+        static constexpr bool SWAP_ORDER = false;
+        static constexpr int SOURCE_COUNT = 3;
+        static constexpr int TARGET_COUNT = 3;
         static const LBVH::Impl::DeviceBVH& source(const LBVH::Impl& impl)
         {
             return impl.face_bvh;
@@ -944,8 +1041,8 @@ namespace {
         }
     };
 
-    /// @brief Run the device traversal for one candidate type, leaving the
-    /// connectivity-filtered pairs device-resident in its buffer.
+    /// @brief Run the device traversal of one source BVH's leaves against a
+    /// target BVH, leaving the emitted pairs device-resident in @p buf.
     ///
     /// The first pass is sized from the buffer's high-water mark (the largest
     /// count any earlier call on this object needed), or a guess of 8 pairs
@@ -955,19 +1052,42 @@ namespace {
     /// passes, and only the first call -- or a call whose count exceeds every
     /// prior one -- pays for the second.
     ///
-    /// @tparam Candidate The candidate type; see Traversal.
-    /// @param impl The pimpl; the caller must hold impl.mutex.
+    /// @tparam TRIANGULAR, SWAP_ORDER, SOURCE_COUNT, TARGET_COUNT,
+    /// EXCLUDE_SHARED_VERTICES See traverse_kernel.
+    /// @param impl The pimpl owning @p buf and the pair counter; the caller
+    /// must hold impl.mutex.
+    /// @param[out] buf The buffer to fill.
+    /// @param source The BVH whose leaves are the queries.
+    /// @param target The BVH to descend.
+    /// @param source_conn The source connectivity (null for vertices).
+    /// @param target_conn The target connectivity (null for vertices).
+    /// @param filter The vertex filter; applied only when it has terms.
+    /// @param source_offset Added to the source's vertex ids for @p filter.
+    /// @param target_offset Added to the target's vertex ids for @p filter.
+    /// @param positions The vertex positions for the distance cull (row-major,
+    /// 3 per vertex); never read when cull_sq < 0, so it may be null then.
     /// @param cull_sq The squared distance-filter threshold, or < 0 for none.
     /// @return The number of candidate pairs emitted.
-    template <typename Candidate>
-    size_t run_traversal(LBVH::Impl& impl, const double cull_sq)
+    template <
+        bool TRIANGULAR,
+        bool SWAP_ORDER,
+        int SOURCE_COUNT,
+        int TARGET_COUNT,
+        bool EXCLUDE_SHARED_VERTICES>
+    size_t launch_traversal(
+        LBVH::Impl& impl,
+        LBVH::Impl::DeviceCandidates& buf,
+        const LBVH::Impl::DeviceBVH& source,
+        const LBVH::Impl::DeviceBVH& target,
+        const int32_t* source_conn,
+        const int32_t* target_conn,
+        const DeviceVertexFilter& filter,
+        const int32_t source_offset,
+        const int32_t target_offset,
+        const double* positions,
+        const double cull_sq)
     {
         IPC_TOOLKIT_PROFILE_BLOCK("traverse");
-
-        using T = Traversal<Candidate>;
-        const LBVH::Impl::DeviceBVH& source = T::source(impl);
-        const LBVH::Impl::DeviceBVH& target = T::target(impl);
-        LBVH::Impl::DeviceCandidates& buf = T::buffer(impl);
 
         buf.clear();
 
@@ -976,10 +1096,12 @@ namespace {
         // A triangular traversal is a BVH against itself, and a lone primitive
         // cannot collide with itself.
         if (n_source_leaves == 0 || target_size == 0
-            || (T::triangular && n_source_leaves < 2)) {
+            || (TRIANGULAR && n_source_leaves < 2)) {
             return 0;
         }
-        const int source_leaf_offset = n_source_leaves - 1;
+        // Leaves occupy the upper half of the node array.
+        const ipc::LBVH::Node* source_leaves =
+            source.nodes.data() + (n_source_leaves - 1);
 
         size_t capacity = std::max(
             { buf.pairs.capacity(), size_t(1024),
@@ -991,15 +1113,23 @@ namespace {
             buf.pairs.reserve(capacity);
             impl.counter.zero();
 
-            traverse_kernel<
-                T::triangular, T::swap_order, T::source_count, T::target_count>
-                <<<kernel_grid_size(n_source_leaves), KERNEL_BLOCK_SIZE>>>(
-                    source.nodes.data(), n_source_leaves, source_leaf_offset,
-                    target.nodes.data(), target_size,
-                    target.rightmost_leaves.data(), T::source_conn(impl),
-                    T::target_conn(impl), impl.static_positions.data(), cull_sq,
-                    buf.pairs.data(), impl.counter.data(),
-                    static_cast<unsigned long long>(capacity));
+            const auto launch = [&](auto filter_vertices) {
+                traverse_kernel<
+                    TRIANGULAR, SWAP_ORDER, SOURCE_COUNT, TARGET_COUNT,
+                    EXCLUDE_SHARED_VERTICES, decltype(filter_vertices)::value>
+                    <<<kernel_grid_size(n_source_leaves), KERNEL_BLOCK_SIZE>>>(
+                        source_leaves, n_source_leaves, target.nodes.data(),
+                        target_size, target.rightmost_leaves.data(),
+                        source_conn, target_conn, filter, source_offset,
+                        target_offset, positions, cull_sq, buf.pairs.data(),
+                        impl.counter.data(),
+                        static_cast<unsigned long long>(capacity));
+            };
+            if (filter.n_terms > 0) {
+                launch(std::true_type());
+            } else {
+                launch(std::false_type());
+            }
             IPC_TOOLKIT_CUDA_CHECK(cudaGetLastError());
 
             impl.counter.download(&count); // synchronizes
@@ -1028,14 +1158,202 @@ namespace {
         return buf.count;
     }
 
-    /// @brief Copy the device-resident candidate pairs to host Candidate
-    /// objects. For the accept-all filter every pair is kept (the device set
-    /// is already exact); otherwise the user vertex filter trims the
-    /// connectivity-filtered superset.
-    /// @param buf The device pairs.
-    /// @param filter The user vertex filter.
-    /// @param can_collide The full predicate applied when the filter is not accept-all.
-    /// @param[out] out The materialized candidates (cleared first).
+    /// @brief Put a vertex filter on the device, if it can go there.
+    ///
+    /// A label array is uploaded only when it changes. Each term slot keeps
+    /// the host array it last uploaded, which also keeps that array alive, so
+    /// its address cannot be reused by another array and the comparison below
+    /// is a sound cache key.
+    ///
+    /// @param impl The pimpl; the caller must hold impl.mutex.
+    /// @param filter The filter.
+    /// @param n_ids The vertex ids the filter will see are [0, n_ids).
+    /// @param[out] out The device form of @p filter; accept-all when it cannot
+    /// be evaluated on the device.
+    /// @return Whether @p filter can be evaluated on the device.
+    bool upload_vertex_filter(
+        LBVH::Impl& impl,
+        const CollisionFilter& filter,
+        const size_t n_ids,
+        DeviceVertexFilter& out)
+    {
+        out.n_terms = 0;
+        const std::vector<CollisionFilter::Term>* terms = filter.terms();
+        if (terms == nullptr
+            || terms->size() > size_t(LBVH::Impl::MAX_FILTER_TERMS)) {
+            return false;
+        }
+        for (size_t k = 0; k < terms->size(); ++k) {
+            const CollisionFilter::Term& term = (*terms)[k];
+            DeviceVertexFilter::Term& t = out.terms[k];
+            t.kind = term.kind;
+            t.n = static_cast<long long>(std::min<size_t>(
+                term.n, size_t(std::numeric_limits<long long>::max())));
+            t.labels = nullptr;
+            if (term.kind == CollisionFilter::Term::Kind::DIFFERENT_LABELS) {
+                if (size_t(term.labels->size()) < n_ids) {
+                    log_and_throw_error(
+                        "ipc::cuda::LBVH: the collision filter labels {} "
+                        "vertices, but the query filters vertex ids up to {}",
+                        term.labels->size(), n_ids);
+                }
+                if (impl.filter_label_sources[k] != term.labels) {
+                    impl.filter_labels[k].upload(
+                        term.labels->data(), size_t(term.labels->size()));
+                    impl.filter_label_sources[k] = term.labels;
+                }
+                t.labels = impl.filter_labels[k].data();
+            }
+        }
+        out.n_terms = static_cast<int>(terms->size());
+        return true;
+    }
+
+    /// @brief Run the self traversal for one candidate type, leaving the
+    /// filtered pairs device-resident in its buffer.
+    /// @tparam Candidate The candidate type; see Traversal.
+    /// @param impl The pimpl; the caller must hold impl.mutex.
+    /// @param filter The vertex filter, from upload_vertex_filter().
+    /// @param cull_sq The squared distance-filter threshold, or < 0 for none.
+    /// @return The number of candidate pairs emitted.
+    template <typename Candidate>
+    size_t run_traversal(
+        LBVH::Impl& impl,
+        const DeviceVertexFilter& filter,
+        const double cull_sq)
+    {
+        using T = Traversal<Candidate>;
+        return launch_traversal<
+            T::TRIANGULAR, T::SWAP_ORDER, T::SOURCE_COUNT, T::TARGET_COUNT,
+            /*EXCLUDE_SHARED_VERTICES=*/true>(
+            impl, T::buffer(impl), T::source(impl), T::target(impl),
+            T::source_conn(impl), T::target_conn(impl), filter,
+            /*source_offset=*/0, /*target_offset=*/0,
+            impl.static_positions.data(), cull_sq);
+    }
+
+    /// @brief A BVH by its primitive's vertex count (1, 2, or 3).
+    template <int N> const LBVH::Impl::DeviceBVH& bvh_of(const LBVH::Impl& impl)
+    {
+        if constexpr (N == 1) {
+            return impl.vertex_bvh;
+        } else if constexpr (N == 2) {
+            return impl.edge_bvh;
+        } else {
+            return impl.face_bvh;
+        }
+    }
+
+    /// @brief The device connectivity of a primitive type (null for vertices).
+    template <int N> const int32_t* device_conn_of(const LBVH::Impl& impl)
+    {
+        if constexpr (N == 1) {
+            return nullptr;
+        } else if constexpr (N == 2) {
+            return impl.edges.data();
+        } else {
+            return impl.faces.data();
+        }
+    }
+
+    /// @brief A primitive's vertex ids, from the host connectivity, shifted
+    /// by @p offset.
+    template <int N>
+    void host_vertex_ids(
+        const LBVH::Impl& impl,
+        const size_t prim,
+        const index_t offset,
+        index_t (&ids)[N])
+    {
+        if constexpr (N == 1) {
+            ids[0] = static_cast<index_t>(prim) + offset;
+        } else {
+            const std::vector<int32_t>& conn =
+                N == 2 ? impl.h_edges : impl.h_faces;
+            for (int k = 0; k < N; ++k) {
+                ids[k] = static_cast<index_t>(conn[N * prim + k]) + offset;
+            }
+        }
+    }
+
+    /// @brief How one two-tree query is traversed. The other LBVH's leaves of
+    /// one primitive type descend this LBVH's BVH of another, as ipc::LBVH's
+    /// queries against LBVH::Leaves do, and the pair is emitted in the
+    /// candidate type's order.
+    /// @tparam CandidateT The emitted candidate type.
+    /// @tparam N_THIS The vertex count of this LBVH's primitive.
+    /// @tparam N_OTHER The vertex count of the other LBVH's primitive.
+    /// @tparam THIS_FIRST Whether the candidate lists this LBVH's primitive
+    /// first.
+    template <typename CandidateT, int N_THIS, int N_OTHER, bool THIS_FIRST>
+    struct TwoTreeQuery {
+        using Candidate = CandidateT;
+        static constexpr int THIS_COUNT = N_THIS;
+        static constexpr int OTHER_COUNT = N_OTHER;
+        /// The other LBVH is the source, so emitting this LBVH's primitive
+        /// first is a swap.
+        static constexpr bool SWAP_ORDER = THIS_FIRST;
+    };
+
+    // Named <this primitive><other primitive>, like LBVH's detect_*(other).
+    using TwoTreeVV = TwoTreeQuery<VertexVertexCandidate, 1, 1, true>;
+    using TwoTreeEV = TwoTreeQuery<EdgeVertexCandidate, 2, 1, true>;
+    using TwoTreeVE = TwoTreeQuery<EdgeVertexCandidate, 1, 2, false>;
+    using TwoTreeEE = TwoTreeQuery<EdgeEdgeCandidate, 2, 2, true>;
+    using TwoTreeFV = TwoTreeQuery<FaceVertexCandidate, 3, 1, true>;
+    using TwoTreeVF = TwoTreeQuery<FaceVertexCandidate, 1, 3, false>;
+    using TwoTreeEF = TwoTreeQuery<EdgeFaceCandidate, 2, 3, true>;
+    using TwoTreeFE = TwoTreeQuery<EdgeFaceCandidate, 3, 2, false>;
+    using TwoTreeFF = TwoTreeQuery<FaceFaceCandidate, 3, 3, true>;
+
+    /// @brief The number of vertex ids a two-tree query's filter sees, after
+    /// checking that every offset id fits the device's 32-bit ids.
+    size_t two_tree_id_count(
+        const LBVH::Impl& self,
+        const LBVH::Impl& other,
+        const LBVH::VertexOffsets& offsets)
+    {
+        const size_t self_end =
+            size_t(offsets.self) + size_t(self.vertex_bvh.n_leaves());
+        const size_t other_end =
+            size_t(offsets.other) + size_t(other.vertex_bvh.n_leaves());
+        const size_t n_ids = std::max(self_end, other_end);
+        if (n_ids > size_t(std::numeric_limits<int32_t>::max())) {
+            log_and_throw_error(
+                "ipc::cuda::LBVH: offset vertex ids reach {}, past the "
+                "device's 32-bit ids",
+                n_ids);
+        }
+        return n_ids;
+    }
+
+    /// @brief Run a two-tree query, leaving its pairs device-resident in this
+    /// LBVH's two-tree buffer.
+    /// @tparam Query A TwoTreeQuery.
+    /// @param self This LBVH's pimpl; the caller must hold self.mutex.
+    /// @param other The other LBVH's pimpl, which is only read.
+    /// @param filter The vertex filter, from upload_vertex_filter().
+    /// @param offsets Where each LBVH's vertices sit in the filter's ids.
+    /// @return The number of candidate pairs emitted.
+    template <typename Query>
+    size_t run_two_tree_traversal(
+        LBVH::Impl& self,
+        const LBVH::Impl& other,
+        const DeviceVertexFilter& filter,
+        const LBVH::VertexOffsets& offsets)
+    {
+        return launch_traversal<
+            /*TRIANGULAR=*/false, Query::SWAP_ORDER, Query::OTHER_COUNT,
+            Query::THIS_COUNT, /*EXCLUDE_SHARED_VERTICES=*/false>(
+            self, self.two_tree_candidates, bvh_of<Query::OTHER_COUNT>(other),
+            bvh_of<Query::THIS_COUNT>(self),
+            device_conn_of<Query::OTHER_COUNT>(other),
+            device_conn_of<Query::THIS_COUNT>(self), filter,
+            static_cast<int32_t>(offsets.other),
+            static_cast<int32_t>(offsets.self), /*positions=*/nullptr,
+            /*cull_sq=*/-1);
+    }
+
     /// @brief Whether a candidate set can be copied straight from the device
     /// into the host output.
     ///
@@ -1062,10 +1380,17 @@ namespace {
         }
     }
 
+    /// @brief Copy the device-resident candidate pairs to host Candidate
+    /// objects, keeping those @p can_collide accepts.
+    /// @param buf The device pairs.
+    /// @param keep_all Keep every pair without calling @p can_collide, as
+    /// when the device set is already exact.
+    /// @param can_collide The predicate applied when @p keep_all is false.
+    /// @param[out] out The materialized candidates (cleared first).
     template <typename Candidate, typename CanCollide>
     void materialize(
         const LBVH::Impl::DeviceCandidates& buf,
-        const CollisionFilter& filter,
+        const bool keep_all,
         const CanCollide& can_collide,
         CandidateVector<Candidate>& out)
     {
@@ -1075,10 +1400,9 @@ namespace {
             return;
         }
 
-        // The device set is already exact when the filter accepts all, so
-        // with a matching layout the candidates never have to be built: size
-        // the output and copy the pairs into it.
-        if (filter.accepts_all() && can_copy_pairs_directly<Candidate>()) {
+        // With every pair kept and a matching layout, the candidates never
+        // have to be built: size the output and copy the pairs into it.
+        if (keep_all && can_copy_pairs_directly<Candidate>()) {
             IPC_TOOLKIT_PROFILE_BLOCK("copy_candidates_to_host");
             out.resize(count);
             buf.pairs.download(
@@ -1100,7 +1424,7 @@ namespace {
         {
             IPC_TOOLKIT_PROFILE_BLOCK("construct_candidates");
             out.reserve(count);
-            if (filter.accepts_all()) {
+            if (keep_all) {
                 for (size_t k = 0; k < count; ++k) {
                     out.emplace_back(h_pairs[k].a, h_pairs[k].b);
                 }
@@ -1146,24 +1470,87 @@ namespace {
         // it is being copied to the host.
         const std::lock_guard<std::mutex> lock(impl.mutex);
         IPC_TOOLKIT_PROFILE_BLOCK("cuda::LBVH::detect_candidates");
-        run_traversal<Candidate>(impl, cull_sq);
+        DeviceVertexFilter device_filter;
+        const bool on_device = upload_vertex_filter(
+            impl, filter, size_t(impl.vertex_bvh.n_leaves()), device_filter);
+        run_traversal<Candidate>(impl, device_filter, cull_sq);
+        // A filter the device ran leaves nothing for the host to trim.
         materialize(
-            Traversal<Candidate>::buffer(impl), filter, can_collide, out);
+            Traversal<Candidate>::buffer(impl), on_device, can_collide, out);
     }
 
     /// @brief Traverse on the device and return a view of the result.
     template <typename Candidate>
-    LBVH::DeviceCandidateView
-    detect_device(LBVH::Impl& impl, const double cull_sq = -1)
+    LBVH::DeviceCandidateView detect_device(
+        LBVH::Impl& impl,
+        const CollisionFilter& filter,
+        const double cull_sq = -1)
     {
         // Same reason as detect_host(): const on the interface, but writes the
         // shared counter and this type's candidate buffer. The lock ends with
         // the call, so the returned view is only as safe as the caller's own
         // ordering of later detect_*() calls (see DeviceCandidateView).
         const std::lock_guard<std::mutex> lock(impl.mutex);
-        const size_t count = run_traversal<Candidate>(impl, cull_sq);
+        DeviceVertexFilter device_filter;
+        upload_vertex_filter(
+            impl, filter, size_t(impl.vertex_bvh.n_leaves()), device_filter);
+        const size_t count =
+            run_traversal<Candidate>(impl, device_filter, cull_sq);
         const LBVH::Impl::DeviceCandidates& buf =
             Traversal<Candidate>::buffer(impl);
+        return LBVH::DeviceCandidateView { count ? buf.pairs.data() : nullptr,
+                                           count };
+    }
+
+    /// @brief Run a two-tree query on the device, then materialize it on the
+    /// host, trimming it there with @p filter if the device could not.
+    template <typename Query>
+    void detect_two_tree_host(
+        LBVH::Impl& self,
+        const LBVH::Impl& other,
+        const CollisionFilter& filter,
+        const LBVH::VertexOffsets& offsets,
+        CandidateVector<typename Query::Candidate>& out)
+    {
+        // Only this LBVH's counter and buffer are written; see detect_host().
+        const std::lock_guard<std::mutex> lock(self.mutex);
+        IPC_TOOLKIT_PROFILE_BLOCK("cuda::LBVH::detect_candidates(other)");
+        DeviceVertexFilter device_filter;
+        const bool on_device = upload_vertex_filter(
+            self, filter, two_tree_id_count(self, other, offsets),
+            device_filter);
+        run_two_tree_traversal<Query>(self, other, device_filter, offsets);
+        materialize(
+            self.two_tree_candidates, on_device,
+            [&](size_t a, size_t b) {
+                index_t this_ids[Query::THIS_COUNT];
+                index_t other_ids[Query::OTHER_COUNT];
+                host_vertex_ids(
+                    self, Query::SWAP_ORDER ? a : b, offsets.self, this_ids);
+                host_vertex_ids(
+                    other, Query::SWAP_ORDER ? b : a, offsets.other, other_ids);
+                return ipc::details::any_vertex_pair_can_collide(
+                    this_ids, other_ids, filter);
+            },
+            out);
+    }
+
+    /// @brief Run a two-tree query on the device and return a view of it.
+    template <typename Query>
+    LBVH::DeviceCandidateView detect_two_tree_device(
+        LBVH::Impl& self,
+        const LBVH::Impl& other,
+        const CollisionFilter& filter,
+        const LBVH::VertexOffsets& offsets)
+    {
+        const std::lock_guard<std::mutex> lock(self.mutex);
+        DeviceVertexFilter device_filter;
+        upload_vertex_filter(
+            self, filter, two_tree_id_count(self, other, offsets),
+            device_filter);
+        const size_t count =
+            run_two_tree_traversal<Query>(self, other, device_filter, offsets);
+        const LBVH::Impl::DeviceCandidates& buf = self.two_tree_candidates;
         return LBVH::DeviceCandidateView { count ? buf.pairs.data() : nullptr,
                                            count };
     }
@@ -1366,7 +1753,7 @@ void LBVH::clear()
 
 // ---------------------------------------------------------------------------
 // BroadPhase interface. Device BVH descent + device connectivity filter; the
-// user vertex filter is applied on the host only when it is not accept-all.
+// user vertex filter runs on the device when it can, and on the host if not.
 
 void LBVH::detect_vertex_vertex_candidates(
     CandidateVector<VertexVertexCandidate>& candidates,
@@ -1433,38 +1820,189 @@ LBVH::DeviceCandidateView LBVH::detect_vertex_vertex_candidates_device(
     const std::optional<DistanceFilter>& distance_filter) const
 {
     return detect_device<VertexVertexCandidate>(
-        impl(), cull_threshold_sq(impl(), distance_filter));
+        impl(), can_vertices_collide,
+        cull_threshold_sq(impl(), distance_filter));
 }
 
 LBVH::DeviceCandidateView LBVH::detect_edge_vertex_candidates_device(
     const std::optional<DistanceFilter>& distance_filter) const
 {
     return detect_device<EdgeVertexCandidate>(
-        impl(), cull_threshold_sq(impl(), distance_filter));
+        impl(), can_vertices_collide,
+        cull_threshold_sq(impl(), distance_filter));
 }
 
 LBVH::DeviceCandidateView LBVH::detect_edge_edge_candidates_device(
     const std::optional<DistanceFilter>& distance_filter) const
 {
     return detect_device<EdgeEdgeCandidate>(
-        impl(), cull_threshold_sq(impl(), distance_filter));
+        impl(), can_vertices_collide,
+        cull_threshold_sq(impl(), distance_filter));
 }
 
 LBVH::DeviceCandidateView LBVH::detect_face_vertex_candidates_device(
     const std::optional<DistanceFilter>& distance_filter) const
 {
     return detect_device<FaceVertexCandidate>(
-        impl(), cull_threshold_sq(impl(), distance_filter));
+        impl(), can_vertices_collide,
+        cull_threshold_sq(impl(), distance_filter));
 }
 
 LBVH::DeviceCandidateView LBVH::detect_edge_face_candidates_device() const
 {
-    return detect_device<EdgeFaceCandidate>(impl());
+    return detect_device<EdgeFaceCandidate>(impl(), can_vertices_collide);
 }
 
 LBVH::DeviceCandidateView LBVH::detect_face_face_candidates_device() const
 {
-    return detect_device<FaceFaceCandidate>(impl());
+    return detect_device<FaceFaceCandidate>(impl(), can_vertices_collide);
+}
+
+// ---------------------------------------------------------------------------
+// Two-tree queries. The other LBVH's leaves descend this LBVH's BVHs.
+
+void LBVH::detect_vertex_vertex_candidates(
+    const LBVH& other,
+    CandidateVector<VertexVertexCandidate>& candidates,
+    const VertexOffsets offsets) const
+{
+    detect_two_tree_host<TwoTreeVV>(
+        impl(), other.impl(), can_vertices_collide, offsets, candidates);
+}
+
+void LBVH::detect_edge_vertex_candidates(
+    const LBVH& other,
+    CandidateVector<EdgeVertexCandidate>& candidates,
+    const VertexOffsets offsets) const
+{
+    detect_two_tree_host<TwoTreeEV>(
+        impl(), other.impl(), can_vertices_collide, offsets, candidates);
+}
+
+void LBVH::detect_vertex_edge_candidates(
+    const LBVH& other,
+    CandidateVector<EdgeVertexCandidate>& candidates,
+    const VertexOffsets offsets) const
+{
+    detect_two_tree_host<TwoTreeVE>(
+        impl(), other.impl(), can_vertices_collide, offsets, candidates);
+}
+
+void LBVH::detect_edge_edge_candidates(
+    const LBVH& other,
+    CandidateVector<EdgeEdgeCandidate>& candidates,
+    const VertexOffsets offsets) const
+{
+    detect_two_tree_host<TwoTreeEE>(
+        impl(), other.impl(), can_vertices_collide, offsets, candidates);
+}
+
+void LBVH::detect_face_vertex_candidates(
+    const LBVH& other,
+    CandidateVector<FaceVertexCandidate>& candidates,
+    const VertexOffsets offsets) const
+{
+    detect_two_tree_host<TwoTreeFV>(
+        impl(), other.impl(), can_vertices_collide, offsets, candidates);
+}
+
+void LBVH::detect_vertex_face_candidates(
+    const LBVH& other,
+    CandidateVector<FaceVertexCandidate>& candidates,
+    const VertexOffsets offsets) const
+{
+    detect_two_tree_host<TwoTreeVF>(
+        impl(), other.impl(), can_vertices_collide, offsets, candidates);
+}
+
+void LBVH::detect_edge_face_candidates(
+    const LBVH& other,
+    CandidateVector<EdgeFaceCandidate>& candidates,
+    const VertexOffsets offsets) const
+{
+    detect_two_tree_host<TwoTreeEF>(
+        impl(), other.impl(), can_vertices_collide, offsets, candidates);
+}
+
+void LBVH::detect_face_edge_candidates(
+    const LBVH& other,
+    CandidateVector<EdgeFaceCandidate>& candidates,
+    const VertexOffsets offsets) const
+{
+    detect_two_tree_host<TwoTreeFE>(
+        impl(), other.impl(), can_vertices_collide, offsets, candidates);
+}
+
+void LBVH::detect_face_face_candidates(
+    const LBVH& other,
+    CandidateVector<FaceFaceCandidate>& candidates,
+    const VertexOffsets offsets) const
+{
+    detect_two_tree_host<TwoTreeFF>(
+        impl(), other.impl(), can_vertices_collide, offsets, candidates);
+}
+
+LBVH::DeviceCandidateView LBVH::detect_vertex_vertex_candidates_device(
+    const LBVH& other, const VertexOffsets offsets) const
+{
+    return detect_two_tree_device<TwoTreeVV>(
+        impl(), other.impl(), can_vertices_collide, offsets);
+}
+
+LBVH::DeviceCandidateView LBVH::detect_edge_vertex_candidates_device(
+    const LBVH& other, const VertexOffsets offsets) const
+{
+    return detect_two_tree_device<TwoTreeEV>(
+        impl(), other.impl(), can_vertices_collide, offsets);
+}
+
+LBVH::DeviceCandidateView LBVH::detect_vertex_edge_candidates_device(
+    const LBVH& other, const VertexOffsets offsets) const
+{
+    return detect_two_tree_device<TwoTreeVE>(
+        impl(), other.impl(), can_vertices_collide, offsets);
+}
+
+LBVH::DeviceCandidateView LBVH::detect_edge_edge_candidates_device(
+    const LBVH& other, const VertexOffsets offsets) const
+{
+    return detect_two_tree_device<TwoTreeEE>(
+        impl(), other.impl(), can_vertices_collide, offsets);
+}
+
+LBVH::DeviceCandidateView LBVH::detect_face_vertex_candidates_device(
+    const LBVH& other, const VertexOffsets offsets) const
+{
+    return detect_two_tree_device<TwoTreeFV>(
+        impl(), other.impl(), can_vertices_collide, offsets);
+}
+
+LBVH::DeviceCandidateView LBVH::detect_vertex_face_candidates_device(
+    const LBVH& other, const VertexOffsets offsets) const
+{
+    return detect_two_tree_device<TwoTreeVF>(
+        impl(), other.impl(), can_vertices_collide, offsets);
+}
+
+LBVH::DeviceCandidateView LBVH::detect_edge_face_candidates_device(
+    const LBVH& other, const VertexOffsets offsets) const
+{
+    return detect_two_tree_device<TwoTreeEF>(
+        impl(), other.impl(), can_vertices_collide, offsets);
+}
+
+LBVH::DeviceCandidateView LBVH::detect_face_edge_candidates_device(
+    const LBVH& other, const VertexOffsets offsets) const
+{
+    return detect_two_tree_device<TwoTreeFE>(
+        impl(), other.impl(), can_vertices_collide, offsets);
+}
+
+LBVH::DeviceCandidateView LBVH::detect_face_face_candidates_device(
+    const LBVH& other, const VertexOffsets offsets) const
+{
+    return detect_two_tree_device<TwoTreeFF>(
+        impl(), other.impl(), can_vertices_collide, offsets);
 }
 
 // ---------------------------------------------------------------------------
@@ -1524,6 +2062,13 @@ bool LBVH::can_faces_collide(size_t fai, size_t fbi) const
     return ipc::details::can_faces_collide(
         faces[3 * fai], faces[3 * fai + 1], faces[3 * fai + 2], faces[3 * fbi],
         faces[3 * fbi + 1], faces[3 * fbi + 2], can_vertices_collide);
+}
+
+bool LBVH::filters_on_device() const
+{
+    const std::vector<CollisionFilter::Term>* terms =
+        can_vertices_collide.terms();
+    return terms != nullptr && terms->size() <= size_t(Impl::MAX_FILTER_TERMS);
 }
 
 size_t LBVH::num_vertex_nodes() const { return impl().vertex_bvh.nodes.size(); }
