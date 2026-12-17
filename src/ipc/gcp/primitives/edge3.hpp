@@ -71,13 +71,13 @@ public:
 
     /// @brief Templated implementation for autodiff verification
     /// @tparam T Scalar type for autodiff (e.g., ADGrad or ADHessian)
-    /// @tparam n_verts Number of vertices (edge endpoints + face-opposite vertices).
+    /// @tparam N_VERTS Number of vertices (edge endpoints + face-opposite vertices).
     /// @param X The positions of the edge vertices and face-opposite vertices, in the order [e0(3), e1(3), f0(3), f1(3), ...]
     /// @param direction The closest direction from the edge to the point outside of the edge
     /// @return The potential value of the smooth edge3 term
-    template <typename T, int n_verts = Eigen::Dynamic>
+    template <typename T, int N_VERTS = Eigen::Dynamic>
     T smooth_edge3_term(
-        Eigen::ConstRef<Eigen::Matrix<T, n_verts, 3>> X,
+        Eigen::ConstRef<Eigen::Matrix<T, N_VERTS, 3>> X,
         Eigen::ConstRef<Eigen::RowVector3<T>> direction) const;
 
     /// @brief Templated gradient for autodiff verification

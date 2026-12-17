@@ -11,7 +11,7 @@
 namespace ipc {
 
 namespace {
-    template <int dim, typename TCollision>
+    template <int DIM, typename TCollision>
     void add_collision(
         const std::shared_ptr<TCollision>& pair,
         unordered_map<std::pair<index_t, index_t>, std::shared_ptr<TCollision>>&
@@ -27,7 +27,7 @@ namespace {
         }
     }
 
-    template <int dim, typename TCollision>
+    template <int DIM, typename TCollision>
     void add_collision(
         const std::shared_ptr<TCollision>& pair,
         std::vector<std::shared_ptr<GCPCollision>>& collisions)

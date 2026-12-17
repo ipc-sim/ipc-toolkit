@@ -161,9 +161,9 @@ bool Edge3::smooth_edge3_term_type(
 // Templated term (for autodiff verification)
 // ============================================================================
 
-template <typename T, int n_verts>
+template <typename T, int N_VERTS>
 T Edge3::smooth_edge3_term(
-    Eigen::ConstRef<Eigen::Matrix<T, n_verts, 3>> X,
+    Eigen::ConstRef<Eigen::Matrix<T, N_VERTS, 3>> X,
     Eigen::ConstRef<Eigen::RowVector3<T>> direction) const
 {
     const Eigen::RowVector3<T> dn = direction.normalized();

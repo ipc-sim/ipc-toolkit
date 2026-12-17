@@ -87,16 +87,16 @@ namespace {
     // -- Filtered predicates --------------------------------------------------
 
     /// @brief Sign of dot(p1-p0, p2-p0).
-    template <int dim>
+    template <int DIM>
     inline int dot3(const double* p0, const double* p1, const double* p2)
     {
         int s;
-        if constexpr (dim == 2) {
+        if constexpr (DIM == 2) {
             s = dot3_2d_filter(p0, p1, p2);
         } else {
             s = dot3_3d_filter(p0, p1, p2);
         }
-        return s != FPG_UNCERTAIN_VALUE ? s : dot3_exact(p0, p1, p2, dim);
+        return s != FPG_UNCERTAIN_VALUE ? s : dot3_exact(p0, p1, p2, DIM);
     }
 
     /// @brief Sign of dot(cross(p1-p0, p2-p0), cross(p3-p0, p1-p0))
@@ -125,13 +125,13 @@ namespace {
 
     // -- Classifiers ----------------------------------------------------------
 
-    template <int dim>
+    template <int DIM>
     inline PointEdgeDistanceType
     point_edge_type(const double* p, const double* e0, const double* e1)
     {
-        if (dot3<dim>(e0, p, e1) <= 0) {
+        if (dot3<DIM>(e0, p, e1) <= 0) {
             return PointEdgeDistanceType::P_E0;
-        } else if (dot3<dim>(e1, p, e0) <= 0) {
+        } else if (dot3<DIM>(e1, p, e0) <= 0) {
             return PointEdgeDistanceType::P_E1;
         } else {
             return PointEdgeDistanceType::P_E;

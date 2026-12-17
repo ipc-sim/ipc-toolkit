@@ -40,17 +40,17 @@ public:
         const VectorMax<double, MAX_SIZE>& x) const;
 
     /// @brief Compute the smooth point term for this vertex.
-    /// @tparam scalar The scalar type.
-    /// @tparam n_verts The compile-time row count of X, or -1 if dynamic.
+    /// @tparam Scalar The scalar type.
+    /// @tparam N_VERTS The compile-time row count of X, or -1 if dynamic.
     /// @param X Local vertex positions, one per row: this vertex first,
     ///     followed by its one-ring neighbors in counter-clockwise order.
     /// @param direc Direction pointing from this vertex to the other point.
     ///     It is normalized internally, so it need not arrive normalized.
     /// @return The product of the weight, normal, and tangent terms.
-    template <typename scalar, int n_verts = -1>
-    scalar smooth_point3_term(
-        const Eigen::Matrix<scalar, n_verts, 3>& X,
-        Eigen::ConstRef<Eigen::RowVector3<scalar>> direc) const;
+    template <typename Scalar, int N_VERTS = -1>
+    Scalar smooth_point3_term(
+        const Eigen::Matrix<Scalar, N_VERTS, 3>& X,
+        Eigen::ConstRef<Eigen::RowVector3<Scalar>> direc) const;
 
     GradientType<-1> smooth_point3_term_gradient(
         Eigen::ConstRef<Eigen::RowVector3d> direc,

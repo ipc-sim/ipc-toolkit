@@ -235,26 +235,26 @@ point_triangle_closest_point_direction_hessian(
     return { pts, grad, hess };
 }
 
-template <typename scalar>
-Eigen::Vector3<scalar> point_plane_closest_point_direction(
-    Eigen::ConstRef<Eigen::Vector3<scalar>> p,
-    Eigen::ConstRef<Eigen::Vector3<scalar>> f0,
-    Eigen::ConstRef<Eigen::Vector3<scalar>> f1,
-    Eigen::ConstRef<Eigen::Vector3<scalar>> f2)
+template <typename Scalar>
+Eigen::Vector3<Scalar> point_plane_closest_point_direction(
+    Eigen::ConstRef<Eigen::Vector3<Scalar>> p,
+    Eigen::ConstRef<Eigen::Vector3<Scalar>> f0,
+    Eigen::ConstRef<Eigen::Vector3<Scalar>> f1,
+    Eigen::ConstRef<Eigen::Vector3<Scalar>> f2)
 {
-    const Eigen::Vector3<scalar> normal = (f2 - f0).cross(f1 - f0);
+    const Eigen::Vector3<Scalar> normal = (f2 - f0).cross(f1 - f0);
     return (normal.dot(p - f0) / normal.squaredNorm()) * normal;
 }
 
-template <typename scalar>
-Eigen::Vector3<scalar> point_triangle_closest_point_direction(
-    Eigen::ConstRef<Eigen::Vector3<scalar>> p,
-    Eigen::ConstRef<Eigen::Vector3<scalar>> t0,
-    Eigen::ConstRef<Eigen::Vector3<scalar>> t1,
-    Eigen::ConstRef<Eigen::Vector3<scalar>> t2,
+template <typename Scalar>
+Eigen::Vector3<Scalar> point_triangle_closest_point_direction(
+    Eigen::ConstRef<Eigen::Vector3<Scalar>> p,
+    Eigen::ConstRef<Eigen::Vector3<Scalar>> t0,
+    Eigen::ConstRef<Eigen::Vector3<Scalar>> t1,
+    Eigen::ConstRef<Eigen::Vector3<Scalar>> t2,
     PointTriangleDistanceType dtype)
 {
-    if constexpr (std::is_same<double, scalar>::value) {
+    if constexpr (std::is_same<double, Scalar>::value) {
         if (dtype == PointTriangleDistanceType::AUTO) {
             dtype = point_triangle_distance_type(p, t0, t1, t2);
         }
@@ -273,22 +273,22 @@ Eigen::Vector3<scalar> point_triangle_closest_point_direction(
     }
 
     case PointTriangleDistanceType::P_E0: {
-        return PointEdgeDistance<scalar, 3>::point_line_closest_point_direction(
+        return PointEdgeDistance<Scalar, 3>::point_line_closest_point_direction(
             p, t0, t1);
     }
 
     case PointTriangleDistanceType::P_E1: {
-        return PointEdgeDistance<scalar, 3>::point_line_closest_point_direction(
+        return PointEdgeDistance<Scalar, 3>::point_line_closest_point_direction(
             p, t1, t2);
     }
 
     case PointTriangleDistanceType::P_E2: {
-        return PointEdgeDistance<scalar, 3>::point_line_closest_point_direction(
+        return PointEdgeDistance<Scalar, 3>::point_line_closest_point_direction(
             p, t2, t0);
     }
 
     case PointTriangleDistanceType::P_T: {
-        return point_plane_closest_point_direction<scalar>(p, t0, t1, t2);
+        return point_plane_closest_point_direction<Scalar>(p, t0, t1, t2);
     }
 
     default: {

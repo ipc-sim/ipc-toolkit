@@ -27,25 +27,25 @@ namespace {
     // U and V, which also leaves the product untouched. The tradeoff is that
     // sigma stays non-negative here, so U_thin Vᵀ (the nearest matrix with
     // orthonormal columns or rows) is exactly the polar factor.
-    template <int rows, int cols>
+    template <int ROWS, int COLS>
     void svd_rv(
-        const Eigen::Matrix<double, rows, cols>& A,
-        Eigen::Matrix<double, rows, rows>& U,
-        Eigen::Matrix<double, cols, cols>& V,
-        Eigen::Vector<double, std::min(rows, cols)>& sigma)
+        const Eigen::Matrix<double, ROWS, COLS>& A,
+        Eigen::Matrix<double, ROWS, ROWS>& U,
+        Eigen::Matrix<double, COLS, COLS>& V,
+        Eigen::Vector<double, std::min(ROWS, COLS)>& sigma)
     {
-        constexpr int k = std::min(rows, cols);
+        constexpr int k = std::min(ROWS, COLS);
         constexpr int COMPUTE_FULL_UV =
             Eigen::ComputeFullU | Eigen::ComputeFullV;
 
 #if EIGEN_VERSION_AT_LEAST(3, 4, 90)
         // Compute-time U/V options (runtime options are deprecated in Eigen).
-        Eigen::JacobiSVD<Eigen::Matrix<double, rows, cols>, COMPUTE_FULL_UV>
+        Eigen::JacobiSVD<Eigen::Matrix<double, ROWS, COLS>, COMPUTE_FULL_UV>
             svd(A);
 #else
         // Eigen 3.4 reads JacobiSVD's second template argument as the QR
         // preconditioner, so we pass the U/V options at run time instead.
-        Eigen::JacobiSVD<Eigen::Matrix<double, rows, cols>> svd(
+        Eigen::JacobiSVD<Eigen::Matrix<double, ROWS, COLS>> svd(
             A, COMPUTE_FULL_UV);
 #endif
 
@@ -53,10 +53,10 @@ namespace {
         V = svd.matrixV();
         sigma = svd.singularValues();
 
-        if constexpr (rows == cols) {
-            using MatrixType = Eigen::Matrix<double, rows, rows>;
+        if constexpr (ROWS == COLS) {
+            using MatrixType = Eigen::Matrix<double, ROWS, ROWS>;
             MatrixType L = MatrixType::Identity();
-            L(rows - 1, rows - 1) = (U * V.transpose()).determinant();
+            L(ROWS - 1, ROWS - 1) = (U * V.transpose()).determinant();
 
             const double detU = U.determinant();
             const double detV = V.determinant();
@@ -81,7 +81,7 @@ namespace {
                     big.col(big.cols() - 1) *= -1;
                 }
             };
-            if constexpr (rows > cols) {
+            if constexpr (ROWS > COLS) {
                 fix_signs(V, U);
             } else {
                 fix_signs(U, V);
@@ -90,14 +90,14 @@ namespace {
     }
 
     // The nearest rotation (rows x cols) built from the rotation-variant SVD.
-    template <int rows, int cols>
+    template <int ROWS, int COLS>
     MatrixMax3d nearest_rotation_fixed(Eigen::ConstRef<MatrixMax3d> A)
     {
-        constexpr int k = std::min(rows, cols);
-        Eigen::Matrix<double, rows, rows> U;
-        Eigen::Matrix<double, cols, cols> V;
+        constexpr int k = std::min(ROWS, COLS);
+        Eigen::Matrix<double, ROWS, ROWS> U;
+        Eigen::Matrix<double, COLS, COLS> V;
         Eigen::Vector<double, k> sigma;
-        svd_rv<rows, cols>(Eigen::Matrix<double, rows, cols>(A), U, V, sigma);
+        svd_rv<ROWS, COLS>(Eigen::Matrix<double, ROWS, COLS>(A), U, V, sigma);
         return U.template leftCols<k>() * V.template leftCols<k>().transpose();
     }
 

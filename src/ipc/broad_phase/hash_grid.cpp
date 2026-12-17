@@ -108,7 +108,7 @@ void HashGrid::insert_box(
 namespace {
     // Join sorted cell runs in bounded batches, then enumerate pairs inside
     // each common cell. Large cells retain a 2D parallel split.
-    template <typename Candidate, bool SameItems>
+    template <typename Candidate, bool SAME_ITEMS>
     void detect_cell_pairs(
         const std::vector<HashItem>& items0,
         const std::vector<HashItem>& items1,
@@ -123,12 +123,12 @@ namespace {
         struct CellPair {
             CellRange first, second;
         };
-        using Cell = std::conditional_t<SameItems, CellRange, CellPair>;
+        using Cell = std::conditional_t<SAME_ITEMS, CellRange, CellPair>;
 
         // Bound temporary storage independently of the number of occupied
         // cells. Same-type relations need only one range per cell.
         constexpr size_t max_cells_per_batch = 65536;
-        const size_t max_cells = SameItems
+        const size_t max_cells = SAME_ITEMS
             ? items0.size() / 2
             : std::min(items0.size(), items1.size());
         std::vector<Cell> cells;
@@ -150,13 +150,14 @@ namespace {
         // shares a cell. A regression test pins this order.
         const auto emit = [&](long begin0, long end0, long begin1, long end1) {
             auto& local_candidates = storage.local();
-            if constexpr (SameItems) {
+            if constexpr (SAME_ITEMS) {
                 end0 = std::min(end0, end1);
             }
             for (long a = begin0; a < end0; ++a) {
                 const auto id0 = items0[a].id;
                 const AABB& box0 = boxes0[id0];
-                const long first = SameItems ? std::max(a + 1, begin1) : begin1;
+                const long first =
+                    SAME_ITEMS ? std::max(a + 1, begin1) : begin1;
                 for (long b = first; b < end1; ++b) {
                     const auto id1 = items1[b].id;
                     if (!can_collide(id0, id1)
@@ -204,7 +205,7 @@ namespace {
                 [&](const auto& range) {
                     for (size_t k = range.begin(); k < range.end(); ++k) {
                         const auto& c = cells[k];
-                        if constexpr (SameItems) {
+                        if constexpr (SAME_ITEMS) {
                             process_cell(c.begin, c.end, c.begin, c.end);
                         } else {
                             process_cell(
@@ -231,7 +232,7 @@ namespace {
         // Walk both sorted item lists, queueing each cell the two share.
         long i = 0, j = 0;
         while (i < items0.size() && j < items1.size()) {
-            if constexpr (SameItems) {
+            if constexpr (SAME_ITEMS) {
                 // A cell needs at least two items to form a pair.
                 const long ie = run_end(items0, i);
                 if (ie - i > 1) {

@@ -210,69 +210,69 @@ namespace detail {
 
     /// @brief Compute the barycentric coordinate of the closest point on the edge.
     /// @tparam T The scalar type.
-    /// @tparam dim The dimension (2 or 3).
+    /// @tparam DIM The dimension (2 or 3).
     /// @param p Point
     /// @param e0 First edge point
     /// @param e1 Second edge point
     /// @return Barycentric coordinate of the closest point
-    template <typename T, int dim>
+    template <typename T, int DIM>
     IPC_TOOLKIT_HOST_DEVICE inline T point_edge_closest_point(
-        Eigen::ConstRef<Eigen::Vector<T, dim>> p,
-        Eigen::ConstRef<Eigen::Vector<T, dim>> e0,
-        Eigen::ConstRef<Eigen::Vector<T, dim>> e1)
+        Eigen::ConstRef<Eigen::Vector<T, DIM>> p,
+        Eigen::ConstRef<Eigen::Vector<T, DIM>> e0,
+        Eigen::ConstRef<Eigen::Vector<T, DIM>> e1)
     {
-        static_assert(dim == 2 || dim == 3, "point-edge is only 2D or 3D");
-        const Eigen::Vector<T, dim> e = e1 - e0;
+        static_assert(DIM == 2 || DIM == 3, "point-edge is only 2D or 3D");
+        const Eigen::Vector<T, DIM> e = e1 - e0;
         return (p - e0).dot(e) / e.squaredNorm();
     }
 
     /// @brief Compute the Jacobian of the closest point on the edge.
     /// @tparam T The scalar type.
-    /// @tparam dim The dimension (2 or 3).
+    /// @tparam DIM The dimension (2 or 3).
     /// @param p Point
     /// @param e0 First edge point
     /// @param e1 Second edge point
     /// @return Jacobian of the closest point
-    template <typename T, int dim>
-    IPC_TOOLKIT_HOST_DEVICE inline Eigen::Vector<T, 3 * dim>
+    template <typename T, int DIM>
+    IPC_TOOLKIT_HOST_DEVICE inline Eigen::Vector<T, 3 * DIM>
     point_edge_closest_point_jacobian(
-        Eigen::ConstRef<Eigen::Vector<T, dim>> p,
-        Eigen::ConstRef<Eigen::Vector<T, dim>> e0,
-        Eigen::ConstRef<Eigen::Vector<T, dim>> e1)
+        Eigen::ConstRef<Eigen::Vector<T, DIM>> p,
+        Eigen::ConstRef<Eigen::Vector<T, DIM>> e0,
+        Eigen::ConstRef<Eigen::Vector<T, DIM>> e1)
     {
-        static_assert(dim == 2 || dim == 3, "point-edge is only 2D or 3D");
+        static_assert(DIM == 2 || DIM == 3, "point-edge is only 2D or 3D");
 
-        const Eigen::Vector<T, dim> e = e1 - e0;
-        const Eigen::Vector<T, dim> e2p = p - e0;
+        const Eigen::Vector<T, DIM> e = e1 - e0;
+        const Eigen::Vector<T, DIM> e2p = p - e0;
         const T e_sqnorm = e.squaredNorm();
 
-        Eigen::Vector<T, 3 * dim> J;
-        J.template head<dim>() = e / e_sqnorm;
-        J.template segment<dim>(dim) =
+        Eigen::Vector<T, 3 * DIM> J;
+        J.template head<DIM>() = e / e_sqnorm;
+        J.template segment<DIM>(DIM) =
             (T(2) / e_sqnorm * e.dot(e2p) * e - e - e2p) / e_sqnorm;
-        J.template tail<dim>() =
+        J.template tail<DIM>() =
             (e2p - T(2) / e_sqnorm * e.dot(e2p) * e) / e_sqnorm;
         return J;
     }
 
     /// @brief Compute the Hessian of the closest point on the edge.
     /// @tparam T The scalar type.
-    /// @tparam dim The dimension (2 or 3).
+    /// @tparam DIM The dimension (2 or 3).
     /// @param p Point
     /// @param e0 First edge point
     /// @param e1 Second edge point
     /// @return Hessian of the closest point
-    template <typename T, int dim>
-    IPC_TOOLKIT_HOST_DEVICE inline Eigen::Matrix<T, 3 * dim, 3 * dim>
+    template <typename T, int DIM>
+    IPC_TOOLKIT_HOST_DEVICE inline Eigen::Matrix<T, 3 * DIM, 3 * DIM>
     point_edge_closest_point_hessian(
-        Eigen::ConstRef<Eigen::Vector<T, dim>> p,
-        Eigen::ConstRef<Eigen::Vector<T, dim>> e0,
-        Eigen::ConstRef<Eigen::Vector<T, dim>> e1)
+        Eigen::ConstRef<Eigen::Vector<T, DIM>> p,
+        Eigen::ConstRef<Eigen::Vector<T, DIM>> e0,
+        Eigen::ConstRef<Eigen::Vector<T, DIM>> e1)
     {
-        static_assert(dim == 2 || dim == 3, "point-edge is only 2D or 3D");
+        static_assert(DIM == 2 || DIM == 3, "point-edge is only 2D or 3D");
 
-        Eigen::Matrix<T, 3 * dim, 3 * dim> H;
-        if constexpr (dim == 2) {
+        Eigen::Matrix<T, 3 * DIM, 3 * DIM> H;
+        if constexpr (DIM == 2) {
             autogen::point_edge_closest_point_2D_hessian(
                 p(0), p(1), e0(0), e0(1), e1(0), e1(1), H.data());
         } else {

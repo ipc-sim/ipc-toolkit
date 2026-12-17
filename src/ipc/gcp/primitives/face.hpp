@@ -34,11 +34,11 @@ private:
 };
 
 /// @brief d points from triangle to the point
-template <typename scalar>
-scalar smooth_face_term(
-    Eigen::ConstRef<Eigen::Vector3<scalar>> v0,
-    Eigen::ConstRef<Eigen::Vector3<scalar>> v1,
-    Eigen::ConstRef<Eigen::Vector3<scalar>> v2)
+template <typename Scalar>
+Scalar smooth_face_term(
+    Eigen::ConstRef<Eigen::Vector3<Scalar>> v0,
+    Eigen::ConstRef<Eigen::Vector3<Scalar>> v1,
+    Eigen::ConstRef<Eigen::Vector3<Scalar>> v2)
 {
     return 0.5 * (v1 - v0).cross(v2 - v0).norm(); // area of triangle
 }

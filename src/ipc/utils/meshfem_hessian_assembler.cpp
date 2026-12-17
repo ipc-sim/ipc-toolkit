@@ -40,10 +40,10 @@ struct MeshFEMHessianAssembler::ImplBase {
 
 /// Dimension-specific implementation (dim ∈ {2, 3}), mirroring MeshFEM's own
 /// IPC integration (IPCWrapper.cc): one dim-sized block variable per vertex.
-template <int dim>
+template <int DIM>
 struct MeshFEMHessianAssembler::Impl final
     : public MeshFEMHessianAssembler::ImplBase {
-    using VarStructure = MeshFEM::OptimizationVarStructure<dim>;
+    using VarStructure = MeshFEM::OptimizationVarStructure<DIM>;
     /// Local (block) variables of a collision stencil: 1–4 vertices.
     using Stencil = MeshFEM::ElementBlockVarsWithSizeRange<1, 4>;
 
@@ -54,7 +54,7 @@ struct MeshFEMHessianAssembler::Impl final
         m_locks.init(num_block_vars);
     }
 
-    int dimension() const override { return dim; }
+    int dimension() const override { return DIM; }
     size_t num_block_vars() const override { return m_vars.numBlocks(); }
 
     bool update_pattern(
@@ -87,7 +87,7 @@ struct MeshFEMHessianAssembler::Impl final
                 *m_H, num_stencils, block_vars_of_stencil);
             // NEW_ENTRIES (size_t max) must always trigger a rebuild:
             // scattering into a pattern that is missing an entry is undefined.
-            if (changed != MeshFEM::SystemAssembler<dim>::NEW_ENTRIES
+            if (changed != MeshFEM::SystemAssembler<DIM>::NEW_ENTRIES
                 && changed <= stale_block_tolerance) {
                 m_num_stencils = num_stencils;
                 m_H->setZero();
@@ -123,7 +123,7 @@ struct MeshFEMHessianAssembler::Impl final
                                      const size_t a, const size_t b,
                                      const size_t /*block_rows*/,
                                      const size_t /*block_cols*/) {
-            return local_hess.template block<dim, dim>(a, b);
+            return local_hess.template block<DIM, DIM>(a, b);
         };
 
         // Scatter into the block-CSC value array, with per-block-column spin
@@ -189,7 +189,7 @@ struct MeshFEMHessianAssembler::Impl final
     }
 
 private:
-    static constexpr int N = dim;
+    static constexpr int N = DIM;
 
     /// A block of the full (symmetrized) matrix and the stored block backing
     /// it.
@@ -337,7 +337,7 @@ private:
             });
     }
 
-    MeshFEM::SystemAssembler<dim> m_assembler;
+    MeshFEM::SystemAssembler<DIM> m_assembler;
     VarStructure m_vars;
     std::unique_ptr<MeshFEM::BlockCSCHessian<VarStructure>>
         m_H; // NOLINT(readability-identifier-naming): H = Hessian matrix

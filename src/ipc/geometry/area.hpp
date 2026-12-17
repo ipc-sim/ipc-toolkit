@@ -25,32 +25,32 @@ namespace autogen {
 namespace detail {
     /// @brief Compute the length of an edge.
     /// @tparam T The scalar type.
-    /// @tparam dim The dimension (2 or 3).
+    /// @tparam DIM The dimension (2 or 3).
     /// @param e0 The first vertex of the edge.
     /// @param e1 The second vertex of the edge.
     /// @return The length of the edge.
-    template <typename T, int dim>
+    template <typename T, int DIM>
     IPC_TOOLKIT_HOST_DEVICE inline T edge_length(
-        Eigen::ConstRef<Eigen::Vector<T, dim>> e0,
-        Eigen::ConstRef<Eigen::Vector<T, dim>> e1)
+        Eigen::ConstRef<Eigen::Vector<T, DIM>> e0,
+        Eigen::ConstRef<Eigen::Vector<T, DIM>> e1)
     {
-        static_assert(dim == 2 || dim == 3, "edges are only 2D or 3D");
+        static_assert(DIM == 2 || DIM == 3, "edges are only 2D or 3D");
         return (e1 - e0).norm();
     }
 
     /// @brief Compute the gradient of an edge's length.
     /// @tparam T The scalar type.
-    /// @tparam dim The dimension (2 or 3).
+    /// @tparam DIM The dimension (2 or 3).
     /// @param e0 The first vertex of the edge.
     /// @param e1 The second vertex of the edge.
     /// @return The gradient of the edge's length wrt e0, and e1.
-    template <typename T, int dim>
-    IPC_TOOLKIT_HOST_DEVICE inline Eigen::Vector<T, 2 * dim>
+    template <typename T, int DIM>
+    IPC_TOOLKIT_HOST_DEVICE inline Eigen::Vector<T, 2 * DIM>
     edge_length_gradient(
-        Eigen::ConstRef<Eigen::Vector<T, dim>> e0,
-        Eigen::ConstRef<Eigen::Vector<T, dim>> e1)
+        Eigen::ConstRef<Eigen::Vector<T, DIM>> e0,
+        Eigen::ConstRef<Eigen::Vector<T, DIM>> e1)
     {
-        static_assert(dim == 2 || dim == 3, "edges are only 2D or 3D");
+        static_assert(DIM == 2 || DIM == 3, "edges are only 2D or 3D");
         // A degenerate edge divides by zero below. A batch cannot answer that
         // with one bool, so it is only asserted for a plain scalar.
         if constexpr (std::is_floating_point_v<T>) {
@@ -58,9 +58,9 @@ namespace detail {
         }
 
         // ∇ ‖e₁ - e₀‖
-        Eigen::Vector<T, 2 * dim> grad;
-        grad.template head<dim>() = (e0 - e1) / (e1 - e0).norm();
-        grad.template tail<dim>() = -grad.template head<dim>();
+        Eigen::Vector<T, 2 * DIM> grad;
+        grad.template head<DIM>() = (e0 - e1) / (e1 - e0).norm();
+        grad.template tail<DIM>() = -grad.template head<DIM>();
         return grad;
     }
 

@@ -564,23 +564,23 @@ HessianType<-1> Point3::smooth_point3_term_hessian(
     return std::tuple(val, grad, hess);
 }
 
-template <typename scalar, int n_verts>
-scalar Point3::smooth_point3_term(
-    const Eigen::Matrix<scalar, n_verts, 3>& X,
+template <typename Scalar, int N_VERTS>
+Scalar Point3::smooth_point3_term(
+    const Eigen::Matrix<Scalar, N_VERTS, 3>& X,
     // NOLINTNEXTLINE(readability-named-parameter)
-    Eigen::ConstRef<Eigen::RowVector3<scalar>> direc) const
+    Eigen::ConstRef<Eigen::RowVector3<Scalar>> direc) const
 {
-    const Eigen::RowVector3<scalar> dn = direc.normalized();
-    scalar tangent_term(1.);
-    scalar weight(0.);
-    scalar normal_term(0.);
+    const Eigen::RowVector3<Scalar> dn = direc.normalized();
+    Scalar tangent_term(1.);
+    Scalar weight(0.);
+    Scalar normal_term(0.);
     for (int a = 0; a < edges.rows(); a++) {
-        const Eigen::RowVector3<scalar> t =
+        const Eigen::RowVector3<Scalar> t =
             X.row(edges(a, 1)) - X.row(edges(a, 0));
         if (otypes.tangent_type(a) == HeavisideType::VARIANT) {
             tangent_term =
                 tangent_term
-                * Math<scalar>::smooth_heaviside(
+                * Math<Scalar>::smooth_heaviside(
                     -dn.dot(t) / t.norm(), m_params.alpha_t, m_params.beta_t);
         }
 
@@ -590,22 +590,22 @@ scalar Point3::smooth_point3_term(
     }
 
     weight =
-        m_params.use_rest_shape_measure ? scalar(m_rest_weight) : weight / 3.;
+        m_params.use_rest_shape_measure ? Scalar(m_rest_weight) : weight / 3.;
 
     if (!orientable || otypes.normal_type(0) == HeavisideType::ONE) {
-        normal_term = scalar(1.);
+        normal_term = Scalar(1.);
     } else {
         for (int a = 0; a < faces.rows(); a++) {
-            const Eigen::RowVector3<scalar> t1 =
+            const Eigen::RowVector3<Scalar> t1 =
                 X.row(faces(a, 1)) - X.row(faces(a, 0));
-            const Eigen::RowVector3<scalar> t2 =
+            const Eigen::RowVector3<Scalar> t2 =
                 X.row(faces(a, 2)) - X.row(faces(a, 0));
             normal_term = normal_term
-                + Math<scalar>::smooth_heaviside(
+                + Math<Scalar>::smooth_heaviside(
                               dn.dot(t1.cross(t2).normalized()),
                               m_params.alpha_n, m_params.beta_n);
         }
-        normal_term = Math<scalar>::smooth_heaviside(normal_term - 1, 1., 0);
+        normal_term = Math<Scalar>::smooth_heaviside(normal_term - 1, 1., 0);
     }
 
     return weight * normal_term * tangent_term;

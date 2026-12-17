@@ -4,12 +4,12 @@
 #include "point_face.hpp"
 
 namespace ipc {
-template <typename scalar, int dim>
-scalar point_edge_mollifier(
-    Eigen::ConstRef<Eigen::Vector<scalar, dim>> p,
-    Eigen::ConstRef<Eigen::Vector<scalar, dim>> e0,
-    Eigen::ConstRef<Eigen::Vector<scalar, dim>> e1,
-    const scalar& dist_sqr);
+template <typename Scalar, int DIM>
+Scalar point_edge_mollifier(
+    Eigen::ConstRef<Eigen::Vector<Scalar, DIM>> p,
+    Eigen::ConstRef<Eigen::Vector<Scalar, DIM>> e0,
+    Eigen::ConstRef<Eigen::Vector<Scalar, DIM>> e1,
+    const Scalar& dist_sqr);
 
 std::array<HeavisideType, 4> edge_edge_mollifier_type(
     Eigen::ConstRef<Eigen::Vector3d> ea0,
@@ -18,14 +18,14 @@ std::array<HeavisideType, 4> edge_edge_mollifier_type(
     Eigen::ConstRef<Eigen::Vector3d> eb1,
     const double dist_sqr);
 
-template <typename scalar>
-scalar edge_edge_mollifier(
-    Eigen::ConstRef<Eigen::Vector3<scalar>> ea0,
-    Eigen::ConstRef<Eigen::Vector3<scalar>> ea1,
-    Eigen::ConstRef<Eigen::Vector3<scalar>> eb0,
-    Eigen::ConstRef<Eigen::Vector3<scalar>> eb1,
+template <typename Scalar>
+Scalar edge_edge_mollifier(
+    Eigen::ConstRef<Eigen::Vector3<Scalar>> ea0,
+    Eigen::ConstRef<Eigen::Vector3<Scalar>> ea1,
+    Eigen::ConstRef<Eigen::Vector3<Scalar>> eb0,
+    Eigen::ConstRef<Eigen::Vector3<Scalar>> eb1,
     const std::array<HeavisideType, 4>& mtypes,
-    const scalar& dist_sqr);
+    const Scalar& dist_sqr);
 
 /// @brief Compute the gradient of the mollifier function wrt. 4 edge points and the distance squared
 GradientType<13> edge_edge_mollifier_gradient(
@@ -45,13 +45,13 @@ HessianType<13> edge_edge_mollifier_hessian(
     const std::array<HeavisideType, 4>& mtypes,
     const double dist_sqr);
 
-template <typename scalar>
-scalar point_face_mollifier(
-    Eigen::ConstRef<Eigen::Vector3<scalar>> p,
-    Eigen::ConstRef<Eigen::Vector3<scalar>> e0,
-    Eigen::ConstRef<Eigen::Vector3<scalar>> e1,
-    Eigen::ConstRef<Eigen::Vector3<scalar>> e2,
-    const scalar& dist_sqr);
+template <typename Scalar>
+Scalar point_face_mollifier(
+    Eigen::ConstRef<Eigen::Vector3<Scalar>> p,
+    Eigen::ConstRef<Eigen::Vector3<Scalar>> e0,
+    Eigen::ConstRef<Eigen::Vector3<Scalar>> e1,
+    Eigen::ConstRef<Eigen::Vector3<Scalar>> e2,
+    const Scalar& dist_sqr);
 
 /// @brief Compute the gradient of the mollifier function wrt. 4 edge points and the distance squared
 GradientType<13> point_face_mollifier_gradient(
