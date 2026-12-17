@@ -4335,6 +4335,35 @@ inflation_radius: Radius of inflation around all elements.</p>
 </dl>
 </div></blockquote>
 </li>
+<li><p>build(self: ipctk.BroadPhase, vertices: typing.Annotated[numpy.typing.NDArray[numpy.float64], “[m, n]”, “flags.f_contiguous”], edges: typing.Annotated[numpy.typing.NDArray[numpy.int32], “[m, n]”, “flags.f_contiguous”], faces: typing.Annotated[numpy.typing.NDArray[numpy.int32], “[m, n]”, “flags.f_contiguous”], inflation_radius: typing.SupportsFloat, vertex_inflation: typing.Annotated[numpy.typing.NDArray[numpy.float64], “[m, 1]”]) -&gt; None</p>
+<blockquote>
+<div><p>Build the broad phase for static collision detection, inflating
+each vertex’s box by its own amount on top of inflation_radius.</p>
+<dl class="simple">
+<dt>Parameters:</dt><dd><p>vertices: Vertex positions
+edges: Collision mesh edges
+faces: Collision mesh faces
+inflation_radius: Radius of inflation around all elements.
+vertex_inflation: Extra inflation of each vertex’s box, or empty for none.</p>
+</dd>
+</dl>
+</div></blockquote>
+</li>
+<li><p>build(self: ipctk.BroadPhase, vertices_t0: typing.Annotated[numpy.typing.NDArray[numpy.float64], “[m, n]”, “flags.f_contiguous”], vertices_t1: typing.Annotated[numpy.typing.NDArray[numpy.float64], “[m, n]”, “flags.f_contiguous”], edges: typing.Annotated[numpy.typing.NDArray[numpy.int32], “[m, n]”, “flags.f_contiguous”], faces: typing.Annotated[numpy.typing.NDArray[numpy.int32], “[m, n]”, “flags.f_contiguous”], inflation_radius: typing.SupportsFloat, vertex_inflation: typing.Annotated[numpy.typing.NDArray[numpy.float64], “[m, 1]”]) -&gt; None</p>
+<blockquote>
+<div><p>Build the broad phase for continuous collision detection, inflating
+each vertex’s box by its own amount on top of inflation_radius.</p>
+<dl class="simple">
+<dt>Parameters:</dt><dd><p>vertices_t0: Starting vertices of the vertices.
+vertices_t1: Ending vertices of the vertices.
+edges: Collision mesh edges
+faces: Collision mesh faces
+inflation_radius: Radius of inflation around all elements.
+vertex_inflation: Extra inflation of each vertex’s box, or empty for none.</p>
+</dd>
+</dl>
+</div></blockquote>
+</li>
 </ol>
 </dd></dl>
 
