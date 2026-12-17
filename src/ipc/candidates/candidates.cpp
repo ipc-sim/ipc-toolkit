@@ -77,7 +77,8 @@ void Candidates::build(
     Eigen::ConstRef<Eigen::MatrixXd> vertices,
     const double inflation_radius,
     BroadPhase* broad_phase,
-    const bool all_types)
+    const bool all_types,
+    const std::optional<BroadPhase::DistanceFilter>& distance_filter)
 {
     IPC_TOOLKIT_PROFILE_BLOCK("Candidates::build(static)");
 
@@ -91,9 +92,29 @@ void Candidates::build(
 
     clear();
 
+    // A pair of a thickness mesh stays active up to its two thicknesses plus
+    // dhat, which is past the filter's threshold, so we can't filter those.
+    std::optional<BroadPhase::DistanceFilter> filter;
+    if (distance_filter.has_value()) {
+        if (mesh.has_thickness()) {
+            logger().warn(
+                "Candidates::build: ignoring the distance filter because the "
+                "mesh has per-primitive thicknesses");
+        } else {
+            filter = distance_filter;
+        }
+    }
+
+    // The AABB stage runs before the filter, so its boxes must reach every
+    // pair the filter keeps: two boxes inflated by half the threshold overlap
+    // exactly when their primitives are within the threshold.
+    const double box_inflation = filter.has_value()
+        ? std::max(inflation_radius, 0.5 * filter->threshold())
+        : inflation_radius;
+
     // Each vertex's box is inflated by its thickness on top of
-    // inflation_radius, so the boxes of two primitives overlap whenever they
-    // are within the sum of their thicknesses plus 2 * inflation_radius.
+    // box_inflation, so the boxes of two primitives overlap whenever they
+    // are within the sum of their thicknesses plus 2 * box_inflation.
     const Eigen::VectorXd box_thickness =
         mesh.has_thickness() ? vertex_box_thickness(mesh) : Eigen::VectorXd();
     const auto build_broad_phase = [&](Eigen::ConstRef<Eigen::MatrixXd> V,
@@ -101,17 +122,17 @@ void Candidates::build(
                                        Eigen::ConstRef<Eigen::MatrixXi> F,
                                        Eigen::ConstRef<Eigen::VectorXd> V_t) {
         if (V_t.size() == 0) {
-            broad_phase->build(V, E, F, inflation_radius);
+            broad_phase->build(V, E, F, box_inflation);
             return;
         }
         AABBs boxes;
-        build_vertex_boxes(V, boxes, inflation_radius, V_t);
+        build_vertex_boxes(V, boxes, box_inflation, V_t);
         broad_phase->build(boxes, E, F, uint8_t(dim));
     };
 
     broad_phase->can_vertices_collide = mesh.can_collide;
     build_broad_phase(vertices, mesh.edges(), mesh.faces(), box_thickness);
-    broad_phase->detect_collision_candidates(*this, all_types);
+    broad_phase->detect_collision_candidates(*this, all_types, filter);
     has_all_types = all_types;
 
     // In 3D, all_types already detects vertex-vertex and edge-vertex
@@ -139,7 +160,7 @@ void Candidates::build(
             return mesh.can_collide(
                 mesh.codim_vertices()[vi], mesh.codim_vertices()[vj]);
         };
-        broad_phase->detect_vertex_vertex_candidates(vv_candidates);
+        broad_phase->detect_vertex_vertex_candidates(vv_candidates, filter);
         // The filter above refers to this call's mesh, so we put the mesh's
         // own filter back before anyone else uses the broad phase.
         broad_phase->can_vertices_collide = mesh.can_collide;
@@ -201,7 +222,7 @@ void Candidates::build(
               });
         build_broad_phase(V, CE, Eigen::MatrixXi(), V_thickness);
 
-        broad_phase->detect_edge_vertex_candidates(ev_candidates);
+        broad_phase->detect_edge_vertex_candidates(ev_candidates, filter);
         // The filter above refers to locals of this block.
         broad_phase->can_vertices_collide = mesh.can_collide;
         for (auto& [ei, vi] : ev_candidates) {

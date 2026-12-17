@@ -102,8 +102,10 @@ void SweepAndPrune::clear()
 }
 
 void SweepAndPrune::detect_vertex_vertex_candidates(
-    CandidateVector<VertexVertexCandidate>& candidates) const
+    CandidateVector<VertexVertexCandidate>& candidates,
+    const std::optional<DistanceFilter>& distance_filter) const
 {
+    reject_distance_filter(distance_filter, name());
     candidates.clear();
     std::vector<std::pair<int, int>> overlaps;
     scalable_ccd::sort_and_sweep(boxes->vertices, vv_sort_axis, overlaps);
@@ -116,8 +118,10 @@ void SweepAndPrune::detect_vertex_vertex_candidates(
 }
 
 void SweepAndPrune::detect_edge_vertex_candidates(
-    CandidateVector<EdgeVertexCandidate>& candidates) const
+    CandidateVector<EdgeVertexCandidate>& candidates,
+    const std::optional<DistanceFilter>& distance_filter) const
 {
+    reject_distance_filter(distance_filter, name());
     candidates.clear();
     std::vector<std::pair<int, int>> overlaps;
     scalable_ccd::sort_and_sweep(
@@ -131,8 +135,10 @@ void SweepAndPrune::detect_edge_vertex_candidates(
 }
 
 void SweepAndPrune::detect_edge_edge_candidates(
-    CandidateVector<EdgeEdgeCandidate>& candidates) const
+    CandidateVector<EdgeEdgeCandidate>& candidates,
+    const std::optional<DistanceFilter>& distance_filter) const
 {
+    reject_distance_filter(distance_filter, name());
     candidates.clear();
     std::vector<std::pair<int, int>> overlaps;
     scalable_ccd::sort_and_sweep(boxes->edges, ee_sort_axis, overlaps);
@@ -145,8 +151,10 @@ void SweepAndPrune::detect_edge_edge_candidates(
 }
 
 void SweepAndPrune::detect_face_vertex_candidates(
-    CandidateVector<FaceVertexCandidate>& candidates) const
+    CandidateVector<FaceVertexCandidate>& candidates,
+    const std::optional<DistanceFilter>& distance_filter) const
 {
+    reject_distance_filter(distance_filter, name());
     candidates.clear();
     std::vector<std::pair<int, int>> overlaps;
     scalable_ccd::sort_and_sweep(

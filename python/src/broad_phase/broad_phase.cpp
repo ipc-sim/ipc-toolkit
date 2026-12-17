@@ -39,9 +39,16 @@ public:
 
     void clear() override { PYBIND11_OVERRIDE(void, BroadPhase, clear); }
 
+    // A Python broad phase has no exact-distance culling (see
+    // DistanceFilter), so it rejects a filter. We check has_value() first so
+    // the no-filter path doesn't call name() back into Python.
     void detect_vertex_vertex_candidates(
-        ipc::CandidateVector<VertexVertexCandidate>& candidates) const override
+        ipc::CandidateVector<VertexVertexCandidate>& candidates,
+        const std::optional<DistanceFilter>& distance_filter) const override
     {
+        if (distance_filter.has_value()) {
+            reject_distance_filter(distance_filter, name());
+        }
         py::gil_scoped_acquire gil; // Acquire GIL before calling Python code
         py::function override =
             py::get_override(this, "detect_vertex_vertex_candidates");
@@ -55,8 +62,12 @@ public:
     }
 
     void detect_edge_vertex_candidates(
-        ipc::CandidateVector<EdgeVertexCandidate>& candidates) const override
+        ipc::CandidateVector<EdgeVertexCandidate>& candidates,
+        const std::optional<DistanceFilter>& distance_filter) const override
     {
+        if (distance_filter.has_value()) {
+            reject_distance_filter(distance_filter, name());
+        }
         py::gil_scoped_acquire gil; // Acquire GIL before calling Python code
         py::function override =
             py::get_override(this, "detect_edge_vertex_candidates");
@@ -70,8 +81,12 @@ public:
     }
 
     void detect_edge_edge_candidates(
-        ipc::CandidateVector<EdgeEdgeCandidate>& candidates) const override
+        ipc::CandidateVector<EdgeEdgeCandidate>& candidates,
+        const std::optional<DistanceFilter>& distance_filter) const override
     {
+        if (distance_filter.has_value()) {
+            reject_distance_filter(distance_filter, name());
+        }
         py::gil_scoped_acquire gil; // Acquire GIL before calling Python code
         py::function override =
             py::get_override(this, "detect_edge_edge_candidates");
@@ -85,8 +100,12 @@ public:
     }
 
     void detect_face_vertex_candidates(
-        ipc::CandidateVector<FaceVertexCandidate>& candidates) const override
+        ipc::CandidateVector<FaceVertexCandidate>& candidates,
+        const std::optional<DistanceFilter>& distance_filter) const override
     {
+        if (distance_filter.has_value()) {
+            reject_distance_filter(distance_filter, name());
+        }
         py::gil_scoped_acquire gil; // Acquire GIL before calling Python code
         py::function override =
             py::get_override(this, "detect_face_vertex_candidates");
@@ -132,9 +151,40 @@ public:
 
 void define_broad_phase(py::module_& m)
 {
-    py::class_<BroadPhase, PyBroadPhase, std::shared_ptr<BroadPhase>>(
-        m, "BroadPhase")
-        .def(py::init<>())
+    py::class_<BroadPhase, PyBroadPhase, std::shared_ptr<BroadPhase>>
+        broad_phase(m, "BroadPhase");
+
+    py::class_<BroadPhase::DistanceFilter>(
+        broad_phase, "DistanceFilter",
+        R"ipc_Qu8mg5v7(
+        Cull candidates whose exact primitive distance is at least (1 + margin) * dhat + dmin.
+
+        Pass one to a detect method to keep only the vertex-vertex,
+        edge-vertex, edge-edge, and face-vertex pairs within the threshold.
+        LBVH tests the positions of its last static build. Other broad phases
+        raise if given a filter; LBVH after a dynamic build culls nothing. The
+        build's inflation_radius must be at least half the threshold.
+        )ipc_Qu8mg5v7")
+        .def(
+            py::init(
+                [](const double dhat, const double margin, const double dmin) {
+                    return BroadPhase::DistanceFilter { dhat, margin, dmin };
+                }),
+            "dhat"_a, "margin"_a = 0, "dmin"_a = 0)
+        .def_readwrite(
+            "dhat", &BroadPhase::DistanceFilter::dhat,
+            "The barrier activation distance (unsquared).")
+        .def_readwrite(
+            "margin", &BroadPhase::DistanceFilter::margin,
+            "Relative widening of the threshold: pairs within (1 + margin) * dhat + dmin are kept.")
+        .def_readwrite(
+            "dmin", &BroadPhase::DistanceFilter::dmin,
+            "The minimum separation distance; the culling threshold widens by it.")
+        .def(
+            "threshold_sq", &BroadPhase::DistanceFilter::threshold_sq,
+            "The squared culling threshold ((1 + margin) * dhat + dmin)^2.");
+
+    broad_phase.def(py::init<>())
         .def("name", &BroadPhase::name, "Get the name of the broad phase.")
         .def(
             "build",
@@ -176,56 +226,81 @@ void define_broad_phase(py::module_& m)
         .def("clear", &BroadPhase::clear, "Clear any built data.")
         .def(
             "detect_vertex_vertex_candidates",
-            [](const BroadPhase& self) {
+            [](const BroadPhase& self,
+               const std::optional<BroadPhase::DistanceFilter>&
+                   distance_filter) {
                 ipc::CandidateVector<VertexVertexCandidate> candidates;
-                self.detect_vertex_vertex_candidates(candidates);
+                self.detect_vertex_vertex_candidates(
+                    candidates, distance_filter);
                 return candidates;
             },
             R"ipc_Qu8mg5v7(
             Find the candidate vertex-vertex collisions.
 
+            Parameters:
+                distance_filter: Optional exact-distance culling (see BroadPhase.DistanceFilter).
+
             Returns:
                 The candidate vertex-vertex collisions.
-            )ipc_Qu8mg5v7")
+            )ipc_Qu8mg5v7",
+            "distance_filter"_a = py::none())
         .def(
             "detect_edge_vertex_candidates",
-            [](const BroadPhase& self) {
+            [](const BroadPhase& self,
+               const std::optional<BroadPhase::DistanceFilter>&
+                   distance_filter) {
                 ipc::CandidateVector<EdgeVertexCandidate> candidates;
-                self.detect_edge_vertex_candidates(candidates);
+                self.detect_edge_vertex_candidates(candidates, distance_filter);
                 return candidates;
             },
             R"ipc_Qu8mg5v7(
             Find the candidate edge-vertex collisions.
 
+            Parameters:
+                distance_filter: Optional exact-distance culling (see BroadPhase.DistanceFilter).
+
             Returns:
                 The candidate edge-vertex collisions.
-            )ipc_Qu8mg5v7")
+            )ipc_Qu8mg5v7",
+            "distance_filter"_a = py::none())
         .def(
             "detect_edge_edge_candidates",
-            [](const BroadPhase& self) {
+            [](const BroadPhase& self,
+               const std::optional<BroadPhase::DistanceFilter>&
+                   distance_filter) {
                 ipc::CandidateVector<EdgeEdgeCandidate> candidates;
-                self.detect_edge_edge_candidates(candidates);
+                self.detect_edge_edge_candidates(candidates, distance_filter);
                 return candidates;
             },
             R"ipc_Qu8mg5v7(
             Find the candidate edge-edge collisions.
 
+            Parameters:
+                distance_filter: Optional exact-distance culling (see BroadPhase.DistanceFilter).
+
             Returns:
                 The candidate edge-edge collisions.
-            )ipc_Qu8mg5v7")
+            )ipc_Qu8mg5v7",
+            "distance_filter"_a = py::none())
         .def(
             "detect_face_vertex_candidates",
-            [](const BroadPhase& self) {
+            [](const BroadPhase& self,
+               const std::optional<BroadPhase::DistanceFilter>&
+                   distance_filter) {
                 ipc::CandidateVector<FaceVertexCandidate> candidates;
-                self.detect_face_vertex_candidates(candidates);
+                self.detect_face_vertex_candidates(candidates, distance_filter);
                 return candidates;
             },
             R"ipc_Qu8mg5v7(
             Find the candidate face-vertex collisions.
 
+            Parameters:
+                distance_filter: Optional exact-distance culling (see BroadPhase.DistanceFilter).
+
             Returns:
                 The candidate face-vertex collisions.
-            )ipc_Qu8mg5v7")
+            )ipc_Qu8mg5v7",
+            "distance_filter"_a = py::none())
         .def(
             "detect_edge_face_candidates",
             [](const BroadPhase& self) {
@@ -254,12 +329,21 @@ void define_broad_phase(py::module_& m)
             )ipc_Qu8mg5v7")
         .def(
             "detect_collision_candidates",
-            [](const BroadPhase& self) {
+            [](const BroadPhase& self,
+               const std::optional<BroadPhase::DistanceFilter>&
+                   distance_filter) {
                 Candidates candidates;
-                self.detect_collision_candidates(candidates);
+                self.detect_collision_candidates(
+                    candidates, /*all_types=*/false, distance_filter);
                 return candidates;
             },
-            "Detect all collision candidates needed for a given dimensional simulation.")
+            R"ipc_Qu8mg5v7(
+            Detect all collision candidates needed for a given dimensional simulation.
+
+            Parameters:
+                distance_filter: Optional exact-distance culling (see BroadPhase.DistanceFilter).
+            )ipc_Qu8mg5v7",
+            "distance_filter"_a = py::none())
         .def_readwrite(
             "can_vertices_collide", &BroadPhase::can_vertices_collide,
             "Function for determining if two vertices can collide.");

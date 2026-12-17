@@ -1,10 +1,12 @@
 #include "lbvh.hpp"
 
 #include <ipc/broad_phase/details/connectivity_filters.hpp>
+#include <ipc/broad_phase/details/distance_cull.hpp>
 #include <ipc/broad_phase/details/lbvh_build.hpp>
 #include <ipc/broad_phase/details/lbvh_traverse.hpp>
 #include <ipc/candidates/candidate_vector.hpp>
 #include <ipc/math/morton.hpp>
+#include <ipc/utils/logger.hpp>
 #include <ipc/utils/merge_thread_local.hpp>
 #include <ipc/utils/profiler.hpp>
 
@@ -36,6 +38,21 @@ LBVH::LBVH() : BroadPhase()
 }
 
 LBVH::~LBVH() = default;
+
+void LBVH::build(
+    Eigen::ConstRef<Eigen::MatrixXd> vertices,
+    Eigen::ConstRef<Eigen::MatrixXi> edges,
+    Eigen::ConstRef<Eigen::MatrixXi> faces,
+    const double inflation_radius)
+{
+    BroadPhase::build(vertices, edges, faces, inflation_radius);
+
+    static_positions.resize(vertices.rows(), 3);
+    static_positions.leftCols(vertices.cols()) = vertices;
+    if (vertices.cols() == 2) {
+        static_positions.col(2).setZero();
+    }
+}
 
 void LBVH::build(
     Eigen::ConstRef<Eigen::MatrixXi> edges,
@@ -195,6 +212,8 @@ void LBVH::clear()
     // Clear vertex IDs
     edge_vertex_ids.clear();
     face_vertex_ids.clear();
+
+    static_positions.resize(0, 3);
 }
 
 namespace {
@@ -413,8 +432,40 @@ void LBVH::detect_candidates(
     }
 }
 
+namespace {
+    /// Compose the exact-distance cull (see BroadPhase::DistanceFilter) into
+    /// a can_collide predicate. GetA/GetB load the two primitives' vertex
+    /// ids (NA and NB of them) from the pair's post-swap (i, j) ids.
+    template <int NA, int NB, typename GetA, typename GetB>
+    std::function<bool(size_t, size_t)> with_distance_cull(
+        const std::function<bool(size_t, size_t)>& base,
+        const double threshold_sq,
+        const LBVH::StaticPositions& positions,
+        const GetA get_a,
+        const GetB get_b)
+    {
+        return [=, &positions](size_t i, size_t j) {
+            if (!base(i, j)) {
+                return false;
+            }
+            index_t a[NA];
+            get_a(i, a);
+            index_t b[NB];
+            get_b(j, b);
+            return details::primitive_distance_sq<NA, NB>(
+                       a, b,
+                       [&](const index_t v) {
+                           return Eigen::Map<const Eigen::Vector3d>(
+                               positions.row(v).data());
+                       })
+                < threshold_sq;
+        };
+    }
+} // namespace
+
 void LBVH::detect_vertex_vertex_candidates(
-    CandidateVector<VertexVertexCandidate>& candidates) const
+    CandidateVector<VertexVertexCandidate>& candidates,
+    const std::optional<DistanceFilter>& distance_filter) const
 {
     candidates.clear();
     if (vertex_bvh.size() <= 1) { // Need at least 2 vertices for a collision
@@ -423,12 +474,19 @@ void LBVH::detect_vertex_vertex_candidates(
 
     IPC_TOOLKIT_PROFILE_BLOCK("LBVH::detect_vertex_vertex_candidates");
 
-    detect_candidates(
-        vertex_bvh, vertex_rightmost_leaves, can_vertices_collide, candidates);
+    std::function<bool(size_t, size_t)> filter = can_vertices_collide;
+    if (distance_filter.has_value() && has_static_positions()) {
+        filter = with_distance_cull<1, 1>(
+            filter, distance_filter->threshold_sq(), static_positions,
+            [](size_t i, index_t(&a)[1]) { a[0] = index_t(i); },
+            [](size_t j, index_t(&b)[1]) { b[0] = index_t(j); });
+    }
+    detect_candidates(vertex_bvh, vertex_rightmost_leaves, filter, candidates);
 }
 
 void LBVH::detect_edge_vertex_candidates(
-    CandidateVector<EdgeVertexCandidate>& candidates) const
+    CandidateVector<EdgeVertexCandidate>& candidates,
+    const std::optional<DistanceFilter>& distance_filter) const
 {
     candidates.clear();
     if (!has_edges() || !has_vertices()) {
@@ -439,13 +497,24 @@ void LBVH::detect_edge_vertex_candidates(
 
     // In 2D and for codimensional edge-vertex collisions, there are more
     // vertices than edges, so we want to iterate over the edges.
+    std::function<bool(size_t, size_t)> filter =
+        std::bind(&LBVH::can_edge_vertex_collide, this, _1, _2);
+    if (distance_filter.has_value() && has_static_positions()) {
+        filter = with_distance_cull<2, 1>(
+            filter, distance_filter->threshold_sq(), static_positions,
+            [this](size_t i, index_t(&a)[2]) {
+                a[0] = edge_vertex_ids[i][0];
+                a[1] = edge_vertex_ids[i][1];
+            },
+            [](size_t j, index_t(&b)[1]) { b[0] = index_t(j); });
+    }
     detect_candidates(
-        edge_bvh, vertex_bvh, vertex_rightmost_leaves,
-        std::bind(&LBVH::can_edge_vertex_collide, this, _1, _2), candidates);
+        edge_bvh, vertex_bvh, vertex_rightmost_leaves, filter, candidates);
 }
 
 void LBVH::detect_edge_edge_candidates(
-    CandidateVector<EdgeEdgeCandidate>& candidates) const
+    CandidateVector<EdgeEdgeCandidate>& candidates,
+    const std::optional<DistanceFilter>& distance_filter) const
 {
     candidates.clear();
     if (edge_bvh.size() <= 1) { // Need at least 2 edges for a collision
@@ -454,13 +523,23 @@ void LBVH::detect_edge_edge_candidates(
 
     IPC_TOOLKIT_PROFILE_BLOCK("LBVH::detect_edge_edge_candidates");
 
-    detect_candidates(
-        edge_bvh, edge_rightmost_leaves,
-        std::bind(&LBVH::can_edges_collide, this, _1, _2), candidates);
+    std::function<bool(size_t, size_t)> filter =
+        std::bind(&LBVH::can_edges_collide, this, _1, _2);
+    if (distance_filter.has_value() && has_static_positions()) {
+        const auto get_edge = [this](size_t i, index_t(&a)[2]) {
+            a[0] = edge_vertex_ids[i][0];
+            a[1] = edge_vertex_ids[i][1];
+        };
+        filter = with_distance_cull<2, 2>(
+            filter, distance_filter->threshold_sq(), static_positions, get_edge,
+            get_edge);
+    }
+    detect_candidates(edge_bvh, edge_rightmost_leaves, filter, candidates);
 }
 
 void LBVH::detect_face_vertex_candidates(
-    CandidateVector<FaceVertexCandidate>& candidates) const
+    CandidateVector<FaceVertexCandidate>& candidates,
+    const std::optional<DistanceFilter>& distance_filter) const
 {
     candidates.clear();
     if (!has_faces() || !has_vertices()) {
@@ -470,9 +549,20 @@ void LBVH::detect_face_vertex_candidates(
     IPC_TOOLKIT_PROFILE_BLOCK("LBVH::detect_face_vertex_candidates");
 
     // The ratio vertices:faces is 1:2, so we want to iterate over the vertices.
+    std::function<bool(size_t, size_t)> filter =
+        std::bind(&LBVH::can_face_vertex_collide, this, _1, _2);
+    if (distance_filter.has_value() && has_static_positions()) {
+        filter = with_distance_cull<3, 1>(
+            filter, distance_filter->threshold_sq(), static_positions,
+            [this](size_t i, index_t(&a)[3]) {
+                a[0] = face_vertex_ids[i][0];
+                a[1] = face_vertex_ids[i][1];
+                a[2] = face_vertex_ids[i][2];
+            },
+            [](size_t j, index_t(&b)[1]) { b[0] = index_t(j); });
+    }
     detect_candidates<FaceVertexCandidate, /*SWAP_ORDER=*/true>(
-        vertex_bvh, face_bvh, face_rightmost_leaves,
-        std::bind(&LBVH::can_face_vertex_collide, this, _1, _2), candidates);
+        vertex_bvh, face_bvh, face_rightmost_leaves, filter, candidates);
 }
 
 void LBVH::detect_edge_face_candidates(

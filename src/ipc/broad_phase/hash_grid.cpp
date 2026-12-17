@@ -308,16 +308,20 @@ void HashGrid::detect_candidates(
 }
 
 void HashGrid::detect_vertex_vertex_candidates(
-    CandidateVector<VertexVertexCandidate>& candidates) const
+    CandidateVector<VertexVertexCandidate>& candidates,
+    const std::optional<DistanceFilter>& distance_filter) const
 {
+    reject_distance_filter(distance_filter, name());
     candidates.clear();
     detect_candidates(
         vertex_items, vertex_boxes, can_vertices_collide, candidates);
 }
 
 void HashGrid::detect_edge_vertex_candidates(
-    CandidateVector<EdgeVertexCandidate>& candidates) const
+    CandidateVector<EdgeVertexCandidate>& candidates,
+    const std::optional<DistanceFilter>& distance_filter) const
 {
+    reject_distance_filter(distance_filter, name());
     candidates.clear();
     detect_candidates(
         edge_items, vertex_items, edge_boxes, vertex_boxes,
@@ -326,8 +330,10 @@ void HashGrid::detect_edge_vertex_candidates(
 }
 
 void HashGrid::detect_edge_edge_candidates(
-    CandidateVector<EdgeEdgeCandidate>& candidates) const
+    CandidateVector<EdgeEdgeCandidate>& candidates,
+    const std::optional<DistanceFilter>& distance_filter) const
 {
+    reject_distance_filter(distance_filter, name());
     candidates.clear();
     detect_candidates(
         edge_items, edge_boxes,
@@ -335,8 +341,10 @@ void HashGrid::detect_edge_edge_candidates(
 }
 
 void HashGrid::detect_face_vertex_candidates(
-    CandidateVector<FaceVertexCandidate>& candidates) const
+    CandidateVector<FaceVertexCandidate>& candidates,
+    const std::optional<DistanceFilter>& distance_filter) const
 {
+    reject_distance_filter(distance_filter, name());
     candidates.clear();
     detect_candidates(
         face_items, vertex_items, face_boxes, vertex_boxes,

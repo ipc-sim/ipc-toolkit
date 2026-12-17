@@ -6,10 +6,14 @@
 #include <ipc/broad_phase/brute_force.hpp>
 #include <ipc/broad_phase/create_broad_phase.hpp>
 #include <ipc/broad_phase/hash_grid.hpp>
+#include <ipc/broad_phase/spatial_hash.hpp>
+#include <ipc/broad_phase/sweep_and_prune.hpp>
+#include <ipc/candidates/candidates.hpp>
 
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/generators/catch_generators.hpp>
 
+#include <igl/edges.h>
 #include <igl/readCSV.h>
 #include <igl/readDMAT.h>
 
@@ -549,4 +553,54 @@ TEST_CASE("Create broad phase", "[broad_phase]")
 
     // The sentinel is not a method.
     CHECK_THROWS(create_broad_phase(BroadPhaseMethod::NUM_BROAD_PHASE_METHODS));
+}
+
+TEST_CASE(
+    "Broad phases without distance culling reject a distance filter",
+    "[broad_phase][distance_filter]")
+{
+    const std::shared_ptr<BroadPhase> broad_phase = GENERATE(
+        std::shared_ptr<BroadPhase>(std::make_shared<BruteForce>()),
+        std::shared_ptr<BroadPhase>(std::make_shared<HashGrid>()),
+        std::shared_ptr<BroadPhase>(std::make_shared<SpatialHash>()),
+        std::shared_ptr<BroadPhase>(std::make_shared<SweepAndPrune>()));
+    CAPTURE(broad_phase->name());
+
+    // Two parallel triangles 0.05 apart.
+    Eigen::MatrixXd vertices(6, 3);
+    vertices << 0, 0, 0, 1, 0, 0, 0, 1, 0, //
+        0, 0, 0.05, 1, 0, 0.05, 0, 1, 0.05;
+    Eigen::MatrixXi faces(2, 3);
+    faces << 0, 1, 2, 3, 4, 5;
+    Eigen::MatrixXi edges;
+    igl::edges(faces, edges);
+
+    broad_phase->build(vertices, edges, faces, 0.1);
+    const BroadPhase::DistanceFilter filter { 0.1 };
+
+    CandidateVector<FaceVertexCandidate> fv;
+    broad_phase->detect_face_vertex_candidates(fv);
+    REQUIRE(!fv.empty());
+
+    CandidateVector<VertexVertexCandidate> vv;
+    CandidateVector<EdgeVertexCandidate> ev;
+    CandidateVector<EdgeEdgeCandidate> ee;
+    CHECK_THROWS_AS(
+        broad_phase->detect_vertex_vertex_candidates(vv, filter),
+        std::runtime_error);
+    CHECK_THROWS_AS(
+        broad_phase->detect_edge_vertex_candidates(ev, filter),
+        std::runtime_error);
+    CHECK_THROWS_AS(
+        broad_phase->detect_edge_edge_candidates(ee, filter),
+        std::runtime_error);
+    CHECK_THROWS_AS(
+        broad_phase->detect_face_vertex_candidates(fv, filter),
+        std::runtime_error);
+
+    Candidates candidates;
+    CHECK_THROWS_AS(
+        broad_phase->detect_collision_candidates(
+            candidates, /*all_types=*/false, filter),
+        std::runtime_error);
 }

@@ -9,6 +9,12 @@
 #include <ipc/broad_phase/brute_force.hpp>
 #include <ipc/broad_phase/spatial_hash.hpp>
 #include <ipc/broad_phase/lbvh.hpp>
+#include <ipc/candidates/candidates.hpp>
+#include <ipc/collisions/normal/normal_collisions.hpp>
+#include <ipc/distance/edge_edge.hpp>
+#include <ipc/distance/point_edge.hpp>
+#include <ipc/distance/point_point.hpp>
+#include <ipc/distance/point_triangle.hpp>
 #include <ipc/utils/profiler.hpp>
 
 #include <igl/edges.h>
@@ -609,5 +615,459 @@ TEST_CASE("Benchmark LBVH::build", "[!benchmark][broad_phase][lbvh]")
         };
         // The cuda::LBVH counterpart lives in test_gpu_lbvh.cu, behind the
         // GPU skip.
+    }
+}
+TEST_CASE("LBVH distance filter", "[broad_phase][lbvh][distance_filter]")
+{
+    std::string mesh_name = "cloth_ball92.ply";
+#ifdef NDEBUG
+    SECTION("Cloth-Ball") { mesh_name = "cloth_ball92.ply"; }
+    SECTION("Cloth-Funnel") { mesh_name = "cloth-funnel/227.ply"; }
+#endif
+
+    Eigen::MatrixXd vertices;
+    Eigen::MatrixXi edges, faces;
+    REQUIRE(tests::load_mesh(mesh_name, vertices, edges, faces));
+
+    const double dhat = 1e-3
+        * (vertices.colwise().maxCoeff() - vertices.colwise().minCoeff())
+              .norm();
+    const double inflation_radius = dhat / 2; // NormalCollisions convention
+
+    // One build serves every query: the plain AABB set, the exact live
+    // subset (distance < dhat), and a widened one. The widened threshold
+    // exceeds 2 * inflation_radius, so the AABB stage may prune pairs it
+    // would keep; that only strengthens the subset checks below.
+    LBVH bvh;
+    bvh.build(vertices, edges, faces, inflation_radius);
+
+    const std::optional<BroadPhase::DistanceFilter> no_filter;
+    const BroadPhase::DistanceFilter exact { dhat };
+    const BroadPhase::DistanceFilter widened { dhat, 0.5 };
+
+    const auto sorted = [](auto candidates) {
+        std::sort(candidates.begin(), candidates.end());
+        return candidates;
+    };
+
+    const auto check = [&](auto detect, auto distance_sq) {
+        using CandidateVectorT = decltype(detect(no_filter));
+
+        const auto plain_set = detect(no_filter);
+        const auto filtered_set = detect(exact);
+        const auto widened_set = detect(widened);
+
+        // Reference: the plain set post-filtered by the exact distance.
+        CandidateVectorT expected;
+        for (const auto& candidate : plain_set) {
+            if (distance_sq(candidate) < dhat * dhat) {
+                expected.push_back(candidate);
+            }
+        }
+
+        // margin = 0 emits exactly the live set: both sides make the
+        // decision with the same double-precision distance functions.
+        const auto sorted_filtered = sorted(filtered_set);
+        REQUIRE(sorted_filtered == sorted(expected));
+
+        // margin > 0 emits a superset of the live set and a subset of the
+        // plain AABB set.
+        const auto sorted_widened = sorted(widened_set);
+        CHECK(
+            std::includes(
+                sorted_widened.begin(), sorted_widened.end(),
+                sorted_filtered.begin(), sorted_filtered.end()));
+        const auto sorted_plain = sorted(plain_set);
+        CHECK(
+            std::includes(
+                sorted_plain.begin(), sorted_plain.end(),
+                sorted_widened.begin(), sorted_widened.end()));
+    };
+
+    check(
+        [&](const std::optional<BroadPhase::DistanceFilter>& f) {
+            CandidateVector<EdgeEdgeCandidate> c;
+            bvh.detect_edge_edge_candidates(c, f);
+            return c;
+        },
+        [&](const EdgeEdgeCandidate& c) {
+            return edge_edge_distance(
+                vertices.row(edges(c.edge0_id, 0)),
+                vertices.row(edges(c.edge0_id, 1)),
+                vertices.row(edges(c.edge1_id, 0)),
+                vertices.row(edges(c.edge1_id, 1)));
+        });
+
+    check(
+        [&](const std::optional<BroadPhase::DistanceFilter>& f) {
+            CandidateVector<FaceVertexCandidate> c;
+            bvh.detect_face_vertex_candidates(c, f);
+            return c;
+        },
+        [&](const FaceVertexCandidate& c) {
+            return point_triangle_distance(
+                vertices.row(c.vertex_id), vertices.row(faces(c.face_id, 0)),
+                vertices.row(faces(c.face_id, 1)),
+                vertices.row(faces(c.face_id, 2)));
+        });
+
+    check(
+        [&](const std::optional<BroadPhase::DistanceFilter>& f) {
+            CandidateVector<VertexVertexCandidate> c;
+            bvh.detect_vertex_vertex_candidates(c, f);
+            return c;
+        },
+        [&](const VertexVertexCandidate& c) {
+            return point_point_distance(
+                vertices.row(c.vertex0_id), vertices.row(c.vertex1_id));
+        });
+
+    check(
+        [&](const std::optional<BroadPhase::DistanceFilter>& f) {
+            CandidateVector<EdgeVertexCandidate> c;
+            bvh.detect_edge_vertex_candidates(c, f);
+            return c;
+        },
+        [&](const EdgeVertexCandidate& c) {
+            return point_edge_distance(
+                vertices.row(c.vertex_id), vertices.row(edges(c.edge_id, 0)),
+                vertices.row(edges(c.edge_id, 1)));
+        });
+
+    // EF and FF are not distance-typed: the filter must leave them alone.
+    Candidates plain_candidates, filtered_candidates;
+    bvh.detect_collision_candidates(plain_candidates, /*all_types=*/true);
+    bvh.detect_collision_candidates(
+        filtered_candidates, /*all_types=*/true, exact);
+    REQUIRE(
+        sorted(plain_candidates.ef_candidates)
+        == sorted(filtered_candidates.ef_candidates));
+    REQUIRE(
+        sorted(plain_candidates.ff_candidates)
+        == sorted(filtered_candidates.ff_candidates));
+}
+
+// A pair of primitives with thicknesses activates within the sum of its
+// thicknesses plus dhat, so culling at (1 + margin) * dhat would drop live
+// pairs. Candidates::build drops the filter for thickness meshes, so the
+// filtered output must be the plain AABB set, not a culled one.
+TEST_CASE(
+    "LBVH distance filter ignores thickness meshes",
+    "[broad_phase][lbvh][distance_filter]")
+{
+    Eigen::MatrixXd vertices;
+    Eigen::MatrixXi edges, faces;
+    REQUIRE(tests::load_mesh("cloth_ball92.ply", vertices, edges, faces));
+
+    const double dhat = 1e-3
+        * (vertices.colwise().maxCoeff() - vertices.colwise().minCoeff())
+              .norm();
+
+    CollisionMesh mesh(vertices, edges, faces);
+    mesh.set_vertex_thickness(
+        Eigen::VectorXd::Constant(mesh.num_vertices(), dhat));
+
+    LBVH plain, filtered;
+
+    Candidates plain_candidates, filtered_candidates;
+    plain_candidates.build(mesh, vertices, dhat / 2, &plain);
+    filtered_candidates.build(
+        mesh, vertices, dhat / 2, &filtered, /*all_types=*/false,
+        BroadPhase::DistanceFilter { dhat });
+
+    const auto sorted = [](auto candidates) {
+        std::sort(candidates.begin(), candidates.end());
+        return candidates;
+    };
+
+    REQUIRE(!plain_candidates.ee_candidates.empty());
+    CHECK(
+        sorted(filtered_candidates.ee_candidates)
+        == sorted(plain_candidates.ee_candidates));
+    CHECK(
+        sorted(filtered_candidates.fv_candidates)
+        == sorted(plain_candidates.fv_candidates));
+    CHECK(
+        sorted(filtered_candidates.ev_candidates)
+        == sorted(plain_candidates.ev_candidates));
+    CHECK(
+        sorted(filtered_candidates.vv_candidates)
+        == sorted(plain_candidates.vv_candidates));
+}
+
+// A dynamic build's boxes span two positions per vertex, so there is no one
+// position to measure from and a filter culls nothing.
+TEST_CASE(
+    "LBVH forgets its static positions on any other build",
+    "[broad_phase][lbvh][distance_filter]")
+{
+    Eigen::MatrixXd vertices;
+    Eigen::MatrixXi edges, faces;
+    REQUIRE(tests::load_mesh("cloth_ball92.ply", vertices, edges, faces));
+
+    const double dhat = 1e-3
+        * (vertices.colwise().maxCoeff() - vertices.colwise().minCoeff())
+              .norm();
+    const BroadPhase::DistanceFilter filter { dhat };
+
+    LBVH bvh;
+    bvh.build(vertices, edges, faces, dhat / 2);
+
+    CandidateVector<EdgeEdgeCandidate> plain, filtered;
+    bvh.detect_edge_edge_candidates(plain);
+    bvh.detect_edge_edge_candidates(filtered, filter);
+    REQUIRE(!filtered.empty());
+    REQUIRE(filtered.size() < plain.size());
+
+    SECTION("dynamic build")
+    {
+        Eigen::MatrixXd vertices_t1 = vertices;
+        vertices_t1.col(1).array() += dhat;
+        bvh.build(vertices, vertices_t1, edges, faces, dhat / 2);
+    }
+    SECTION("prebuilt AABBs")
+    {
+        AABBs vertex_boxes;
+        build_vertex_boxes(vertices, vertex_boxes, dhat / 2);
+        bvh.build(vertex_boxes, edges, faces, 3);
+    }
+
+    // With no positions to measure from, the filter culls nothing.
+    bvh.detect_edge_edge_candidates(plain);
+    bvh.detect_edge_edge_candidates(filtered, filter);
+    CHECK(filtered.size() == plain.size());
+
+    // A static build restores them.
+    bvh.build(vertices, edges, faces, dhat / 2);
+    bvh.detect_edge_edge_candidates(plain);
+    bvh.detect_edge_edge_candidates(filtered, filter);
+    CHECK(filtered.size() < plain.size());
+}
+
+// In 2D the filter pads z = 0 and the 3D distance functions degenerate
+// correctly; pin that against a brute-force post-filter of the plain AABB
+// set for the 2D candidate types (VV, EV, EE).
+TEST_CASE("LBVH distance filter 2D", "[broad_phase][lbvh][distance_filter]")
+{
+    // Two concentric polyline rings whose gap is a quarter of dhat: the
+    // inner/outer pairs straddle the threshold at various angles.
+    constexpr int N = 64;
+    constexpr double R = 1.0;
+    const double dhat = GENERATE(1e-1, 1e-2);
+    const double r = R - dhat / 4;
+
+    Eigen::MatrixXd vertices(2 * N, 2);
+    Eigen::MatrixXi edges(2 * N, 2), faces;
+    for (int i = 0; i < N; i++) {
+        const double a = 2 * static_cast<double>(EIGEN_PI) * i / N;
+        vertices(i, 0) = R * cos(a);
+        vertices(i, 1) = R * sin(a);
+        vertices(N + i, 0) = r * cos(a);
+        vertices(N + i, 1) = r * sin(a);
+        edges.row(i) << i, (i + 1) % N;
+        edges.row(N + i) << N + i, N + (i + 1) % N;
+    }
+
+    LBVH bvh;
+    bvh.build(vertices, edges, faces, dhat / 2);
+    const BroadPhase::DistanceFilter filter { dhat };
+
+    const auto sorted = [](auto candidates) {
+        std::sort(candidates.begin(), candidates.end());
+        return candidates;
+    };
+    const auto pad = [&](const Eigen::Index v) {
+        return Eigen::Vector3d(vertices(v, 0), vertices(v, 1), 0.0);
+    };
+
+    const auto check = [&](auto detect, auto distance_sq) {
+        using CandidateVectorT = decltype(detect(std::nullopt));
+        const auto plain_set = detect(std::nullopt);
+        const auto filtered_set = detect(filter);
+        CandidateVectorT expected;
+        for (const auto& candidate : plain_set) {
+            if (distance_sq(candidate) < dhat * dhat) {
+                expected.push_back(candidate);
+            }
+        }
+        REQUIRE(!expected.empty());
+        REQUIRE(sorted(filtered_set) == sorted(expected));
+    };
+
+    check(
+        [&](const std::optional<BroadPhase::DistanceFilter>& f) {
+            CandidateVector<VertexVertexCandidate> c;
+            bvh.detect_vertex_vertex_candidates(c, f);
+            return c;
+        },
+        [&](const VertexVertexCandidate& c) {
+            return point_point_distance(pad(c.vertex0_id), pad(c.vertex1_id));
+        });
+
+    check(
+        [&](const std::optional<BroadPhase::DistanceFilter>& f) {
+            CandidateVector<EdgeVertexCandidate> c;
+            bvh.detect_edge_vertex_candidates(c, f);
+            return c;
+        },
+        [&](const EdgeVertexCandidate& c) {
+            return point_edge_distance(
+                pad(c.vertex_id), pad(edges(c.edge_id, 0)),
+                pad(edges(c.edge_id, 1)));
+        });
+
+    check(
+        [&](const std::optional<BroadPhase::DistanceFilter>& f) {
+            CandidateVector<EdgeEdgeCandidate> c;
+            bvh.detect_edge_edge_candidates(c, f);
+            return c;
+        },
+        [&](const EdgeEdgeCandidate& c) {
+            return edge_edge_distance(
+                pad(edges(c.edge0_id, 0)), pad(edges(c.edge0_id, 1)),
+                pad(edges(c.edge1_id, 0)), pad(edges(c.edge1_id, 1)));
+        });
+}
+
+// The deprecated dmin widens the activation window to dmin + dhat; the
+// filter's threshold must widen with it or active pairs get culled.
+TEST_CASE(
+    "LBVH distance filter respects dmin",
+    "[broad_phase][lbvh][distance_filter]")
+{
+    Eigen::MatrixXd vertices;
+    Eigen::MatrixXi edges, faces;
+    REQUIRE(tests::load_mesh("cloth_ball92.ply", vertices, edges, faces));
+
+    const double dhat = 1e-3
+        * (vertices.colwise().maxCoeff() - vertices.colwise().minCoeff())
+              .norm();
+    const double dmin = 0.5 * dhat;
+
+    CollisionMesh mesh(vertices, edges, faces);
+
+    const auto sorted = [](auto candidates) {
+        std::sort(candidates.begin(), candidates.end());
+        return candidates;
+    };
+
+    // Candidate level: a filter widened by dmin keeps exactly the pairs
+    // within dmin + dhat of the plain set.
+    {
+        const double inflation_radius = 0.5 * (dhat + dmin);
+        LBVH plain_bp, filtered_bp;
+        Candidates plain_candidates, filtered_candidates;
+        plain_candidates.build(mesh, vertices, inflation_radius, &plain_bp);
+        filtered_candidates.build(
+            mesh, vertices, inflation_radius, &filtered_bp,
+            /*all_types=*/false, BroadPhase::DistanceFilter { dhat, 0, dmin });
+
+        const double threshold_sq = (dhat + dmin) * (dhat + dmin);
+        CandidateVector<EdgeEdgeCandidate> expected;
+        for (const auto& c : plain_candidates.ee_candidates) {
+            const double d = edge_edge_distance(
+                vertices.row(edges(c.edge0_id, 0)),
+                vertices.row(edges(c.edge0_id, 1)),
+                vertices.row(edges(c.edge1_id, 0)),
+                vertices.row(edges(c.edge1_id, 1)));
+            if (d < threshold_sq) {
+                expected.push_back(c);
+            }
+        }
+        REQUIRE(!expected.empty());
+        REQUIRE(sorted(filtered_candidates.ee_candidates) == sorted(expected));
+    }
+
+    // End to end: NormalCollisions::build with a distance filter must
+    // produce the same collision set as the unfiltered build. A pair at
+    // 1.2 * dhat is active with dmin = 0.5 * dhat; culling at dhat alone
+    // would lose it.
+    {
+        NormalCollisions plain, filtered;
+        LBVH plain_bp, filtered_bp;
+        plain.build(mesh, vertices, dhat, dmin, &plain_bp);
+        filtered.build(
+            mesh, vertices, BroadPhase::DistanceFilter { dhat, 0.0, dmin },
+            &filtered_bp);
+
+        REQUIRE(!plain.empty());
+        REQUIRE(plain.size() == filtered.size());
+        CHECK(plain.vv_collisions.size() == filtered.vv_collisions.size());
+        CHECK(plain.ev_collisions.size() == filtered.ev_collisions.size());
+        CHECK(plain.fv_collisions.size() == filtered.fv_collisions.size());
+
+        // The builder visits fewer candidates on the filtered side, so the
+        // collision order differs; compare the EE sets by their ids.
+        const auto ee_ids = [&](const NormalCollisions& collisions) {
+            std::vector<std::pair<index_t, index_t>> ids;
+            ids.reserve(collisions.ee_collisions.size());
+            for (const auto& c : collisions.ee_collisions) {
+                ids.emplace_back(c.edge0_id, c.edge1_id);
+            }
+            std::sort(ids.begin(), ids.end());
+            return ids;
+        };
+        REQUIRE(ee_ids(plain) == ee_ids(filtered));
+    }
+}
+
+TEST_CASE(
+    "Candidates::build with a distance filter",
+    "[broad_phase][lbvh][distance_filter]")
+{
+    Eigen::MatrixXd vertices;
+    Eigen::MatrixXi edges, faces;
+    REQUIRE(tests::load_mesh("cloth_ball92.ply", vertices, edges, faces));
+
+    const double dhat = 1e-3
+        * (vertices.colwise().maxCoeff() - vertices.colwise().minCoeff())
+              .norm();
+    const BroadPhase::DistanceFilter filter { dhat };
+
+    const auto sorted = [](auto candidates) {
+        std::sort(candidates.begin(), candidates.end());
+        return candidates;
+    };
+
+    CollisionMesh mesh(vertices, edges, faces);
+
+    Candidates reference;
+    {
+        LBVH bp;
+        reference.build(
+            mesh, vertices, 0.5 * filter.threshold(), &bp, /*all_types=*/false,
+            filter);
+    }
+    REQUIRE(!reference.ee_candidates.empty());
+
+    SECTION("An inflation radius that is too small is raised")
+    {
+        Candidates candidates;
+        LBVH bp;
+        candidates.build(
+            mesh, vertices, /*inflation_radius=*/0, &bp, /*all_types=*/false,
+            filter);
+        CHECK(
+            sorted(candidates.ee_candidates)
+            == sorted(reference.ee_candidates));
+        CHECK(
+            sorted(candidates.fv_candidates)
+            == sorted(reference.fv_candidates));
+    }
+
+    SECTION("A mesh with thickness is built without the filter")
+    {
+        mesh.set_face_thickness(
+            Eigen::VectorXd::Constant(mesh.num_faces(), 1e-12));
+        REQUIRE(mesh.has_thickness());
+
+        LBVH plain_bp, filtered_bp;
+        Candidates plain, filtered;
+        plain.build(mesh, vertices, 0.5 * filter.threshold(), &plain_bp);
+        filtered.build(
+            mesh, vertices, 0.5 * filter.threshold(), &filtered_bp,
+            /*all_types=*/false, filter);
+        CHECK(sorted(filtered.ee_candidates) == sorted(plain.ee_candidates));
+        CHECK(sorted(filtered.fv_candidates) == sorted(plain.fv_candidates));
     }
 }

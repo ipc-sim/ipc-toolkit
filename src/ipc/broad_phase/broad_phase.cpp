@@ -3,6 +3,7 @@
 #include <ipc/config.hpp>
 #include <ipc/broad_phase/details/connectivity_filters.hpp>
 #include <ipc/candidates/candidates.hpp>
+#include <ipc/utils/logger.hpp>
 #include <ipc/utils/profiler.hpp>
 
 #include <tbb/blocked_range.h>
@@ -78,25 +79,42 @@ void BroadPhase::clear()
 }
 
 void BroadPhase::detect_collision_candidates(
-    Candidates& candidates, bool all_types) const
+    Candidates& candidates,
+    bool all_types,
+    const std::optional<DistanceFilter>& distance_filter) const
 {
     candidates.clear();
     assert(dim == 2 || dim == 3);
     if (dim == 2) {
         // This is not needed for 3D
-        detect_edge_vertex_candidates(candidates.ev_candidates);
+        detect_edge_vertex_candidates(
+            candidates.ev_candidates, distance_filter);
     } else {
         // These are not needed for 2D
-        detect_edge_edge_candidates(candidates.ee_candidates);
-        detect_face_vertex_candidates(candidates.fv_candidates);
+        detect_edge_edge_candidates(candidates.ee_candidates, distance_filter);
+        detect_face_vertex_candidates(
+            candidates.fv_candidates, distance_filter);
 
         // These are needed for ESP contact
         if (all_types) {
-            detect_vertex_vertex_candidates(candidates.vv_candidates);
+            detect_vertex_vertex_candidates(
+                candidates.vv_candidates, distance_filter);
             detect_edge_face_candidates(candidates.ef_candidates);
             detect_face_face_candidates(candidates.ff_candidates);
-            detect_edge_vertex_candidates(candidates.ev_candidates);
+            detect_edge_vertex_candidates(
+                candidates.ev_candidates, distance_filter);
         }
+    }
+}
+
+void BroadPhase::reject_distance_filter(
+    const std::optional<DistanceFilter>& distance_filter,
+    std::string_view broad_phase_name)
+{
+    if (distance_filter.has_value()) {
+        log_and_throw_error(
+            "{} cannot apply a BroadPhase::DistanceFilter; use LBVH or pass no filter",
+            broad_phase_name);
     }
 }
 

@@ -120,6 +120,14 @@ struct LBVH::Impl {
     /// BroadPhase interface but share the candidate buffers and the counter.
     std::mutex mutex;
 
+    /// @brief The last static build's positions for the distance-filtered detects.
+    /// @see BroadPhase::DistanceFilter
+    /// Row-major with 3 coordinates per vertex (z = 0 in 2D), so a vertex's
+    /// coordinates share a cache line. Empty after a dynamic or prebuilt-boxes
+    /// build, which have no single position per vertex; the vertex count is
+    /// size() / 3.
+    DeviceBuffer<double> static_positions;
+
     /// @brief Forget the built trees, connectivity, and candidates. Every
     /// allocation is kept for the next build (see DeviceCandidates).
     void clear()
@@ -137,6 +145,7 @@ struct LBVH::Impl {
         fv_candidates.clear();
         ef_candidates.clear();
         ff_candidates.clear();
+        static_positions.clear();
     }
 };
 

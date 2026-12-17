@@ -51,6 +51,19 @@ public:
         const std::optional<double> dmin = std::nullopt,
         BroadPhase* broad_phase = nullptr);
 
+    /// @brief Initialize the set of collisions used to compute the barrier potential, culling candidates by their exact distance.
+    /// @note The candidates beyond the filter's threshold, (1 + margin) * dhat + dmin, are dropped before the collision set is built. A zero margin keeps exactly the pairs the barrier needs; a positive one leaves headroom.
+    /// @param mesh The collision mesh.
+    /// @param vertices Vertices of the collision mesh.
+    /// @param distance_filter The activation distance (dhat), minimum distance (dmin), and margin of the culling (see BroadPhase::DistanceFilter). A zero dmin defers to the mesh's thickness, as in the overload above.
+    /// @param broad_phase Broad-phase method to use. Throws if it cannot apply the filter (only LBVH can).
+    /// @warning A mesh with per-primitive thicknesses (CollisionMesh::set_thickness()) is built without the filter and logs a warning: its pairs stay active past the filter's threshold.
+    void build(
+        const CollisionMesh& mesh,
+        Eigen::ConstRef<Eigen::MatrixXd> vertices,
+        const BroadPhase::DistanceFilter& distance_filter,
+        BroadPhase* broad_phase = nullptr);
+
     /// @brief Initialize the set of collisions used to compute the barrier potential.
     /// @param candidates Distance candidates from which the collision set is built.
     /// @param mesh The collision mesh.
