@@ -48,7 +48,8 @@ public:
     ///     (see BroadPhase::DistanceFilter): when given, the broad phase is
     ///     asked to cull candidates beyond (1 + margin) * dhat + dmin. Zero
     ///     emits exactly the pairs the barrier needs; a positive value
-    ///     leaves headroom. Ignored for meshes with per-primitive
+    ///     leaves headroom. Throws if the broad phase cannot apply it
+    ///     (only LBVH can). Ignored for meshes with per-primitive
     ///     thicknesses.
     void build(
         const CollisionMesh& mesh,

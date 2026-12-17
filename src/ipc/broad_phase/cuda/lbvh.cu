@@ -928,8 +928,10 @@ namespace {
     ///
     /// @tparam Candidate The candidate type; see Traversal.
     /// @param impl The pimpl; the caller must hold impl.mutex.
+    /// @param cull_sq The squared distance-filter threshold, or < 0 for none.
     /// @return The number of candidate pairs emitted.
-    template <typename Candidate> size_t run_traversal(LBVH::Impl& impl)
+    template <typename Candidate>
+    size_t run_traversal(LBVH::Impl& impl, const double cull_sq)
     {
         IPC_TOOLKIT_PROFILE_BLOCK("traverse");
 
@@ -967,7 +969,7 @@ namespace {
                     target.nodes.data(), target_size,
                     target.rightmost_leaves.data(), T::source_conn(impl),
                     T::target_conn(impl), impl.vertices_t0.data(),
-                    impl.cull_n_vertices, impl.cull_dim, impl.cull_threshold_sq,
+                    impl.static_n_vertices, impl.static_dim, cull_sq,
                     buf.pairs.data(), impl.counter.data(),
                     static_cast<unsigned long long>(capacity));
             IPC_TOOLKIT_CUDA_CHECK(cudaGetLastError());
@@ -1084,13 +1086,32 @@ namespace {
         }
     }
 
+    /// @brief The squared threshold for run_traversal(), or -1 for no filter.
+    /// Throws if a filter is given but the device holds no static build's
+    /// positions to test.
+    double cull_threshold_sq(
+        const LBVH::Impl& impl,
+        const std::optional<BroadPhase::DistanceFilter>& distance_filter)
+    {
+        if (!distance_filter.has_value()) {
+            return -1;
+        }
+        if (!impl.is_static_build) {
+            log_and_throw_error(
+                "cuda::LBVH: a DistanceFilter needs a static build, but the "
+                "last build was dynamic or from prebuilt AABBs");
+        }
+        return distance_filter->threshold_sq();
+    }
+
     /// @brief Traverse on the device, then materialize on the host.
     template <typename Candidate, typename CanCollide>
     void detect_host(
         LBVH::Impl& impl,
         const CollisionFilter& filter,
         const CanCollide& can_collide,
-        CandidateVector<Candidate>& out)
+        CandidateVector<Candidate>& out,
+        const double cull_sq = -1)
     {
         // The detect_*() methods are const on the BroadPhase interface, and
         // ipc::LBVH's really are read-only, so a caller may legitimately run
@@ -1102,21 +1123,22 @@ namespace {
         // it is being copied to the host.
         const std::lock_guard<std::mutex> lock(impl.mutex);
         IPC_TOOLKIT_PROFILE_BLOCK("cuda::LBVH::detect_candidates");
-        run_traversal<Candidate>(impl);
+        run_traversal<Candidate>(impl, cull_sq);
         materialize(
             Traversal<Candidate>::buffer(impl), filter, can_collide, out);
     }
 
     /// @brief Traverse on the device and return a view of the result.
     template <typename Candidate>
-    LBVH::DeviceCandidateView detect_device(LBVH::Impl& impl)
+    LBVH::DeviceCandidateView
+    detect_device(LBVH::Impl& impl, const double cull_sq = -1)
     {
         // Same reason as detect_host(): const on the interface, but writes the
         // shared counter and this type's candidate buffer. The lock ends with
         // the call, so the returned view is only as safe as the caller's own
         // ordering of later detect_*() calls (see DeviceCandidateView).
         const std::lock_guard<std::mutex> lock(impl.mutex);
-        const size_t count = run_traversal<Candidate>(impl);
+        const size_t count = run_traversal<Candidate>(impl, cull_sq);
         const LBVH::Impl::DeviceCandidates& buf =
             Traversal<Candidate>::buffer(impl);
         return LBVH::DeviceCandidateView { count ? buf.pairs.data() : nullptr,
@@ -1176,23 +1198,13 @@ void LBVH::build(
     // A static box is a temporal one whose endpoints coincide. The dynamic
     // build notices the two refs alias and uploads the vertices only once.
     build(vertices, vertices, edges, faces, inflation_radius);
-}
 
-void LBVH::capture_distance_filter(
-    Eigen::ConstRef<Eigen::MatrixXd> vertices,
-    const DistanceFilter& distance_filter)
-{
-    // Snapshot the threshold for the just-finished static build (clear(),
-    // which the build already invoked, reset any previous state); the
-    // positions themselves are already resident as vertices_t0. Later
-    // changes to the caller's filter cannot affect detection.
-    if (vertices.rows() == 0) {
-        return;
-    }
+    // The dynamic build's clear() forgot any earlier static positions; these
+    // are the ones now resident in vertices_t0.
     Impl& device = impl();
-    device.cull_threshold_sq = distance_filter.threshold_sq();
-    device.cull_n_vertices = static_cast<int>(vertices.rows());
-    device.cull_dim = dim;
+    device.is_static_build = true;
+    device.static_n_vertices = static_cast<int>(vertices.rows());
+    device.static_dim = dim;
 }
 
 void LBVH::build(
@@ -1292,39 +1304,43 @@ void LBVH::clear()
 // user vertex filter is applied on the host only when it is not accept-all.
 
 void LBVH::detect_vertex_vertex_candidates(
-    CandidateVector<VertexVertexCandidate>& candidates) const
+    CandidateVector<VertexVertexCandidate>& candidates,
+    const std::optional<DistanceFilter>& distance_filter) const
 {
     detect_host<VertexVertexCandidate>(
         impl(), can_vertices_collide,
         [this](size_t a, size_t b) { return can_vertices_collide(a, b); },
-        candidates);
+        candidates, cull_threshold_sq(impl(), distance_filter));
 }
 
 void LBVH::detect_edge_vertex_candidates(
-    CandidateVector<EdgeVertexCandidate>& candidates) const
+    CandidateVector<EdgeVertexCandidate>& candidates,
+    const std::optional<DistanceFilter>& distance_filter) const
 {
     detect_host<EdgeVertexCandidate>(
         impl(), can_vertices_collide,
         [this](size_t a, size_t b) { return can_edge_vertex_collide(a, b); },
-        candidates);
+        candidates, cull_threshold_sq(impl(), distance_filter));
 }
 
 void LBVH::detect_edge_edge_candidates(
-    CandidateVector<EdgeEdgeCandidate>& candidates) const
+    CandidateVector<EdgeEdgeCandidate>& candidates,
+    const std::optional<DistanceFilter>& distance_filter) const
 {
     detect_host<EdgeEdgeCandidate>(
         impl(), can_vertices_collide,
         [this](size_t a, size_t b) { return can_edges_collide(a, b); },
-        candidates);
+        candidates, cull_threshold_sq(impl(), distance_filter));
 }
 
 void LBVH::detect_face_vertex_candidates(
-    CandidateVector<FaceVertexCandidate>& candidates) const
+    CandidateVector<FaceVertexCandidate>& candidates,
+    const std::optional<DistanceFilter>& distance_filter) const
 {
     detect_host<FaceVertexCandidate>(
         impl(), can_vertices_collide,
         [this](size_t a, size_t b) { return can_face_vertex_collide(a, b); },
-        candidates);
+        candidates, cull_threshold_sq(impl(), distance_filter));
 }
 
 void LBVH::detect_edge_face_candidates(
@@ -1348,24 +1364,32 @@ void LBVH::detect_face_face_candidates(
 // ---------------------------------------------------------------------------
 // Device-resident candidate accessors.
 
-LBVH::DeviceCandidateView LBVH::detect_vertex_vertex_candidates_device() const
+LBVH::DeviceCandidateView LBVH::detect_vertex_vertex_candidates_device(
+    const std::optional<DistanceFilter>& distance_filter) const
 {
-    return detect_device<VertexVertexCandidate>(impl());
+    return detect_device<VertexVertexCandidate>(
+        impl(), cull_threshold_sq(impl(), distance_filter));
 }
 
-LBVH::DeviceCandidateView LBVH::detect_edge_vertex_candidates_device() const
+LBVH::DeviceCandidateView LBVH::detect_edge_vertex_candidates_device(
+    const std::optional<DistanceFilter>& distance_filter) const
 {
-    return detect_device<EdgeVertexCandidate>(impl());
+    return detect_device<EdgeVertexCandidate>(
+        impl(), cull_threshold_sq(impl(), distance_filter));
 }
 
-LBVH::DeviceCandidateView LBVH::detect_edge_edge_candidates_device() const
+LBVH::DeviceCandidateView LBVH::detect_edge_edge_candidates_device(
+    const std::optional<DistanceFilter>& distance_filter) const
 {
-    return detect_device<EdgeEdgeCandidate>(impl());
+    return detect_device<EdgeEdgeCandidate>(
+        impl(), cull_threshold_sq(impl(), distance_filter));
 }
 
-LBVH::DeviceCandidateView LBVH::detect_face_vertex_candidates_device() const
+LBVH::DeviceCandidateView LBVH::detect_face_vertex_candidates_device(
+    const std::optional<DistanceFilter>& distance_filter) const
 {
-    return detect_device<FaceVertexCandidate>(impl());
+    return detect_device<FaceVertexCandidate>(
+        impl(), cull_threshold_sq(impl(), distance_filter));
 }
 
 LBVH::DeviceCandidateView LBVH::detect_edge_face_candidates_device() const

@@ -601,15 +601,13 @@ TEST_CASE(
     const double contraction_tol = 64 * std::numeric_limits<double>::epsilon()
         * std::max(threshold_sq, (1 + offset) * diag * (1 + offset) * diag);
 
+    const BroadPhase::DistanceFilter filter { dhat, margin };
+
     ipc::LBVH cpu;
-    cpu.build(
-        vertices, edges, faces, inflation_radius,
-        BroadPhase::DistanceFilter { dhat, margin });
+    cpu.build(vertices, edges, faces, inflation_radius);
 
     ipc::cuda::LBVH gpu;
-    gpu.build(
-        vertices, edges, faces, inflation_radius,
-        BroadPhase::DistanceFilter { dhat, margin });
+    gpu.build(vertices, edges, faces, inflation_radius);
 
     const auto sorted = [](auto candidates) {
         std::sort(candidates.begin(), candidates.end());
@@ -633,8 +631,8 @@ TEST_CASE(
     };
 
     CandidateVector<EdgeEdgeCandidate> cpu_ee, gpu_ee;
-    cpu.detect_edge_edge_candidates(cpu_ee);
-    gpu.detect_edge_edge_candidates(gpu_ee);
+    cpu.detect_edge_edge_candidates(cpu_ee, filter);
+    gpu.detect_edge_edge_candidates(gpu_ee, filter);
     REQUIRE(!cpu_ee.empty());
     check_match(cpu_ee, gpu_ee, [&](const EdgeEdgeCandidate& c) {
         return edge_edge_distance(
@@ -645,8 +643,8 @@ TEST_CASE(
     });
 
     CandidateVector<FaceVertexCandidate> cpu_fv, gpu_fv;
-    cpu.detect_face_vertex_candidates(cpu_fv);
-    gpu.detect_face_vertex_candidates(gpu_fv);
+    cpu.detect_face_vertex_candidates(cpu_fv, filter);
+    gpu.detect_face_vertex_candidates(gpu_fv, filter);
     REQUIRE(!cpu_fv.empty());
     check_match(cpu_fv, gpu_fv, [&](const FaceVertexCandidate& c) {
         return point_triangle_distance(
@@ -656,8 +654,8 @@ TEST_CASE(
     });
 
     CandidateVector<EdgeVertexCandidate> cpu_ev, gpu_ev;
-    cpu.detect_edge_vertex_candidates(cpu_ev);
-    gpu.detect_edge_vertex_candidates(gpu_ev);
+    cpu.detect_edge_vertex_candidates(cpu_ev, filter);
+    gpu.detect_edge_vertex_candidates(gpu_ev, filter);
     check_match(cpu_ev, gpu_ev, [&](const EdgeVertexCandidate& c) {
         return point_edge_distance(
             vertices.row(c.vertex_id), vertices.row(edges(c.edge_id, 0)),
@@ -665,25 +663,21 @@ TEST_CASE(
     });
 
     CandidateVector<VertexVertexCandidate> cpu_vv, gpu_vv;
-    cpu.detect_vertex_vertex_candidates(cpu_vv);
-    gpu.detect_vertex_vertex_candidates(gpu_vv);
+    cpu.detect_vertex_vertex_candidates(cpu_vv, filter);
+    gpu.detect_vertex_vertex_candidates(gpu_vv, filter);
     check_match(cpu_vv, gpu_vv, [&](const VertexVertexCandidate& c) {
         return point_point_distance(
             vertices.row(c.vertex0_id), vertices.row(c.vertex1_id));
     });
 
-    // A later dynamic (two-position) build on the same object must drop the
-    // captured filter: its output matches an unfiltered dynamic build.
-    ipc::cuda::LBVH gpu_dynamic_plain;
+    // After a dynamic (two-position) build on the same object there is no one
+    // position per vertex to measure from, so a filter is rejected.
     Eigen::MatrixXd vertices_t1 = vertices;
     vertices_t1.col(1).array() += 1e-12; // distinct storage and values
-    CandidateVector<EdgeEdgeCandidate> dyn_ee, dyn_plain_ee;
+    CandidateVector<EdgeEdgeCandidate> dyn_ee;
     gpu.build(vertices, vertices_t1, edges, faces, inflation_radius);
-    gpu.detect_edge_edge_candidates(dyn_ee);
-    gpu_dynamic_plain.build(
-        vertices, vertices_t1, edges, faces, inflation_radius);
-    gpu_dynamic_plain.detect_edge_edge_candidates(dyn_plain_ee);
-    REQUIRE(sorted(dyn_ee) == sorted(dyn_plain_ee));
+    CHECK_THROWS_AS(
+        gpu.detect_edge_edge_candidates(dyn_ee, filter), std::runtime_error);
 }
 
 // Timing/compression numbers for the exact-distance candidate filter
@@ -717,28 +711,30 @@ TEST_CASE(
             * (vertices.colwise().maxCoeff() - vertices.colwise().minCoeff())
                   .norm();
 
-        const auto time_detect = [&](auto& bp) {
-            CandidateVector<EdgeEdgeCandidate> ee;
-            CandidateVector<FaceVertexCandidate> fv;
-            bp.detect_edge_edge_candidates(ee); // warm-up
-            bp.detect_face_vertex_candidates(fv);
-            const auto t0 = Clock::now();
-            for (int i = 0; i < SAMPLES; ++i) {
-                bp.detect_edge_edge_candidates(ee);
-                bp.detect_face_vertex_candidates(fv);
-            }
-            const auto t1 = Clock::now();
-            return std::make_tuple(
-                std::chrono::duration<double, std::milli>(t1 - t0).count()
-                    / SAMPLES,
-                ee.size(), fv.size());
-        };
+        const auto time_detect =
+            [&](auto& bp,
+                const std::optional<BroadPhase::DistanceFilter>& filter) {
+                CandidateVector<EdgeEdgeCandidate> ee;
+                CandidateVector<FaceVertexCandidate> fv;
+                bp.detect_edge_edge_candidates(ee, filter); // warm-up
+                bp.detect_face_vertex_candidates(fv, filter);
+                const auto t0 = Clock::now();
+                for (int i = 0; i < SAMPLES; ++i) {
+                    bp.detect_edge_edge_candidates(ee, filter);
+                    bp.detect_face_vertex_candidates(fv, filter);
+                }
+                const auto t1 = Clock::now();
+                return std::make_tuple(
+                    std::chrono::duration<double, std::milli>(t1 - t0).count()
+                        / SAMPLES,
+                    ee.size(), fv.size());
+            };
 
         const auto run =
             [&](auto& bp, const char* label,
                 const std::optional<BroadPhase::DistanceFilter>& filter) {
-                bp.build(vertices, edges, faces, dhat / 2, filter);
-                const auto [ms, n_ee, n_fv] = time_detect(bp);
+                bp.build(vertices, edges, faces, dhat / 2);
+                const auto [ms, n_ee, n_fv] = time_detect(bp, filter);
                 printf(
                     "%-28s dhat=%.0e %-14s %9.3f ms  EE=%-9zu FV=%zu\n",
                     scene.c_str(), dhat_rel, label, ms, n_ee, n_fv);
@@ -783,9 +779,8 @@ TEST_CASE(
 }
 
 // The CUDA mirror of "LBVH distance filter ignores thickness meshes" in
-// test_lbvh.cpp: a thickness mesh reaches the broad phase through the
-// prebuilt-AABBs build, which never applies the filter, so the filtered
-// output must be the plain AABB set, not a culled one.
+// test_lbvh.cpp: Candidates::build drops the filter for thickness meshes, so
+// the filtered output must be the plain AABB set, not a culled one.
 TEST_CASE(
     "GPU LBVH distance filter ignores thickness meshes",
     "[broad_phase][lbvh][cuda][gpu][distance_filter]")
@@ -858,12 +853,11 @@ TEST_CASE(
         edges.row(N + i) << N + i, N + (i + 1) % N;
     }
 
+    const BroadPhase::DistanceFilter filter { dhat };
     ipc::LBVH cpu;
-    cpu.build(
-        vertices, edges, faces, dhat / 2, BroadPhase::DistanceFilter { dhat });
+    cpu.build(vertices, edges, faces, dhat / 2);
     ipc::cuda::LBVH gpu;
-    gpu.build(
-        vertices, edges, faces, dhat / 2, BroadPhase::DistanceFilter { dhat });
+    gpu.build(vertices, edges, faces, dhat / 2);
 
     const auto sorted = [](auto candidates) {
         std::sort(candidates.begin(), candidates.end());
@@ -871,20 +865,20 @@ TEST_CASE(
     };
 
     CandidateVector<VertexVertexCandidate> cpu_vv, gpu_vv;
-    cpu.detect_vertex_vertex_candidates(cpu_vv);
-    gpu.detect_vertex_vertex_candidates(gpu_vv);
+    cpu.detect_vertex_vertex_candidates(cpu_vv, filter);
+    gpu.detect_vertex_vertex_candidates(gpu_vv, filter);
     REQUIRE(!cpu_vv.empty());
     REQUIRE(sorted(cpu_vv) == sorted(gpu_vv));
 
     CandidateVector<EdgeVertexCandidate> cpu_ev, gpu_ev;
-    cpu.detect_edge_vertex_candidates(cpu_ev);
-    gpu.detect_edge_vertex_candidates(gpu_ev);
+    cpu.detect_edge_vertex_candidates(cpu_ev, filter);
+    gpu.detect_edge_vertex_candidates(gpu_ev, filter);
     REQUIRE(!cpu_ev.empty());
     REQUIRE(sorted(cpu_ev) == sorted(gpu_ev));
 
     CandidateVector<EdgeEdgeCandidate> cpu_ee, gpu_ee;
-    cpu.detect_edge_edge_candidates(cpu_ee);
-    gpu.detect_edge_edge_candidates(gpu_ee);
+    cpu.detect_edge_edge_candidates(cpu_ee, filter);
+    gpu.detect_edge_edge_candidates(gpu_ee, filter);
     REQUIRE(!cpu_ee.empty());
     REQUIRE(sorted(cpu_ee) == sorted(gpu_ee));
 }

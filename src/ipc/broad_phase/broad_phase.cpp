@@ -25,30 +25,6 @@ void BroadPhase::build(
 }
 
 void BroadPhase::build(
-    Eigen::ConstRef<Eigen::MatrixXd> vertices,
-    Eigen::ConstRef<Eigen::MatrixXi> edges,
-    Eigen::ConstRef<Eigen::MatrixXi> faces,
-    const double inflation_radius,
-    const std::optional<DistanceFilter>& distance_filter)
-{
-    build(vertices, edges, faces, inflation_radius); // virtual dispatch
-
-    if (distance_filter.has_value()) {
-        const double required_inflation = 0.5
-            * ((1 + distance_filter->margin) * distance_filter->dhat
-               + distance_filter->dmin);
-        if (inflation_radius < required_inflation) {
-            logger().warn(
-                "{}: inflation_radius ({}) is below "
-                "((1 + margin) * dhat + dmin) / 2 ({}); the AABB stage can "
-                "prune pairs the distance filter is entitled to keep",
-                name(), inflation_radius, required_inflation);
-        }
-        capture_distance_filter(vertices, *distance_filter);
-    }
-}
-
-void BroadPhase::build(
     Eigen::ConstRef<Eigen::MatrixXd> vertices_t0,
     Eigen::ConstRef<Eigen::MatrixXd> vertices_t1,
     Eigen::ConstRef<Eigen::MatrixXi> edges,
@@ -103,25 +79,41 @@ void BroadPhase::clear()
 }
 
 void BroadPhase::detect_collision_candidates(
-    Candidates& candidates, bool all_types) const
+    Candidates& candidates,
+    bool all_types,
+    const std::optional<DistanceFilter>& distance_filter) const
 {
     candidates.clear();
     assert(dim == 2 || dim == 3);
     if (dim == 2) {
         // This is not needed for 3D
-        detect_edge_vertex_candidates(candidates.ev_candidates);
+        detect_edge_vertex_candidates(
+            candidates.ev_candidates, distance_filter);
     } else {
         // These are not needed for 2D
-        detect_edge_edge_candidates(candidates.ee_candidates);
-        detect_face_vertex_candidates(candidates.fv_candidates);
+        detect_edge_edge_candidates(candidates.ee_candidates, distance_filter);
+        detect_face_vertex_candidates(
+            candidates.fv_candidates, distance_filter);
 
         // These are needed for ESP contact
         if (all_types) {
-            detect_vertex_vertex_candidates(candidates.vv_candidates);
+            detect_vertex_vertex_candidates(
+                candidates.vv_candidates, distance_filter);
             detect_edge_face_candidates(candidates.ef_candidates);
             detect_face_face_candidates(candidates.ff_candidates);
-            detect_edge_vertex_candidates(candidates.ev_candidates);
+            detect_edge_vertex_candidates(
+                candidates.ev_candidates, distance_filter);
         }
+    }
+}
+
+void BroadPhase::reject_distance_filter(
+    const std::optional<DistanceFilter>& distance_filter) const
+{
+    if (distance_filter.has_value()) {
+        log_and_throw_error(
+            "{} cannot apply a BroadPhase::DistanceFilter; use LBVH or pass no filter",
+            name());
     }
 }
 

@@ -177,7 +177,7 @@ void define_normal_collisions(py::module_& m)
                 dhat: The activation distance of the barrier.
                 dmin: Deprecated: give the mesh a thickness (CollisionMesh.set_thickness) instead. If given, every collision keeps this minimum distance and the mesh's thickness is ignored; otherwise each keeps its two primitives' thicknesses.
                 broad_phase: Broad-phase to use.
-                distance_filter_margin: Opt-in exact-distance candidate culling (see BroadPhase.DistanceFilter): when given, the broad phase is asked to cull candidates beyond (1 + margin) * dhat + dmin. Ignored for meshes with per-primitive thicknesses.
+                distance_filter_margin: Opt-in exact-distance candidate culling (see BroadPhase.DistanceFilter): when given, the broad phase culls candidates beyond (1 + margin) * dhat + dmin. Raises if the broad phase cannot apply it (only LBVH can). Ignored for meshes with per-primitive thicknesses.
             )ipc_Qu8mg5v7",
             "mesh"_a, "vertices"_a, "dhat"_a, "dmin"_a = py::none(),
             "broad_phase"_a = nullptr, "distance_filter_margin"_a = py::none())

@@ -114,15 +114,6 @@ public:
     /// @brief Clear any built data. Device memory is retained for reuse.
     void clear() override;
 
-protected:
-    /// @brief Capture a distance filter for the just-built static build:
-    /// snapshot the threshold next to the already-resident positions (see
-    /// BroadPhase::DistanceFilter).
-    void capture_distance_filter(
-        Eigen::ConstRef<Eigen::MatrixXd> vertices,
-        const DistanceFilter& distance_filter) override;
-
-public:
     // ------------------------------------------------------------------
     // BroadPhase interface (host-materializing). The BVH descent (AABB overlap
     // + triangular dedup) and the mesh-connectivity (shared-vertex) exclusion
@@ -133,13 +124,21 @@ public:
     // of the same type.
 
     void detect_vertex_vertex_candidates(
-        CandidateVector<VertexVertexCandidate>& candidates) const override;
+        CandidateVector<VertexVertexCandidate>& candidates,
+        const std::optional<DistanceFilter>& distance_filter =
+            std::nullopt) const override;
     void detect_edge_vertex_candidates(
-        CandidateVector<EdgeVertexCandidate>& candidates) const override;
+        CandidateVector<EdgeVertexCandidate>& candidates,
+        const std::optional<DistanceFilter>& distance_filter =
+            std::nullopt) const override;
     void detect_edge_edge_candidates(
-        CandidateVector<EdgeEdgeCandidate>& candidates) const override;
+        CandidateVector<EdgeEdgeCandidate>& candidates,
+        const std::optional<DistanceFilter>& distance_filter =
+            std::nullopt) const override;
     void detect_face_vertex_candidates(
-        CandidateVector<FaceVertexCandidate>& candidates) const override;
+        CandidateVector<FaceVertexCandidate>& candidates,
+        const std::optional<DistanceFilter>& distance_filter =
+            std::nullopt) const override;
     void detect_edge_face_candidates(
         CandidateVector<EdgeFaceCandidate>& candidates) const override;
     void detect_face_face_candidates(
@@ -148,15 +147,25 @@ public:
     // ------------------------------------------------------------------
     // Device-resident candidate accessors (GPU-native pipeline). Each runs the
     // filtered traversal and returns a view of the connectivity-filtered pairs
-    // left on the device. For the default (accept-all) vertex filter the view
+    // left on the device. The distance-typed ones also take an optional
+    // BroadPhase::DistanceFilter, with the same rules as the detect_*()
+    // overloads. For the default (accept-all) vertex filter the view
     // is the exact candidate set; otherwise it is a connectivity-filtered
     // superset the caller must trim with the user vertex filter. See
     // DeviceCandidateView for the view's lifetime.
 
-    DeviceCandidateView detect_vertex_vertex_candidates_device() const;
-    DeviceCandidateView detect_edge_vertex_candidates_device() const;
-    DeviceCandidateView detect_edge_edge_candidates_device() const;
-    DeviceCandidateView detect_face_vertex_candidates_device() const;
+    DeviceCandidateView detect_vertex_vertex_candidates_device(
+        const std::optional<DistanceFilter>& distance_filter =
+            std::nullopt) const;
+    DeviceCandidateView detect_edge_vertex_candidates_device(
+        const std::optional<DistanceFilter>& distance_filter =
+            std::nullopt) const;
+    DeviceCandidateView detect_edge_edge_candidates_device(
+        const std::optional<DistanceFilter>& distance_filter =
+            std::nullopt) const;
+    DeviceCandidateView detect_face_vertex_candidates_device(
+        const std::optional<DistanceFilter>& distance_filter =
+            std::nullopt) const;
     DeviceCandidateView detect_edge_face_candidates_device() const;
     DeviceCandidateView detect_face_face_candidates_device() const;
 

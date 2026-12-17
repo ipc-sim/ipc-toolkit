@@ -123,37 +123,54 @@ public:
 
     using BroadPhase::build;
 
+    /// @brief Build the broad phase for static collision detection.
+    ///
+    /// We keep a copy of the positions so the distance-filtered detect
+    /// overloads can test exact distances (see BroadPhase::DistanceFilter).
+    /// @param vertices Vertex positions (rowwise).
+    /// @param edges Collision mesh edges.
+    /// @param faces Collision mesh faces.
+    /// @param inflation_radius Radius of inflation around all elements.
+    void build(
+        Eigen::ConstRef<Eigen::MatrixXd> vertices,
+        Eigen::ConstRef<Eigen::MatrixXi> edges,
+        Eigen::ConstRef<Eigen::MatrixXi> faces,
+        const double inflation_radius = 0) override;
+
     /// @brief Clear any built data.
     void clear() override;
 
-protected:
-    /// @brief Capture a distance filter for the just-built static build:
-    /// retain the positions and snapshot the threshold (see
-    /// BroadPhase::DistanceFilter).
-    void capture_distance_filter(
-        Eigen::ConstRef<Eigen::MatrixXd> vertices,
-        const DistanceFilter& distance_filter) override;
-
-public:
     /// @brief Find the candidate vertex-vertex collisions.
     /// @param[out] candidates The candidate vertex-vertex collisions.
+    /// @param distance_filter Keep only the pairs closer than its threshold (see BroadPhase::DistanceFilter). Throws unless the last build was static.
     void detect_vertex_vertex_candidates(
-        CandidateVector<VertexVertexCandidate>& candidates) const override;
+        CandidateVector<VertexVertexCandidate>& candidates,
+        const std::optional<DistanceFilter>& distance_filter =
+            std::nullopt) const override;
 
     /// @brief Find the candidate edge-vertex collisions.
     /// @param[out] candidates The candidate edge-vertex collisions.
+    /// @param distance_filter Keep only the pairs closer than its threshold (see BroadPhase::DistanceFilter). Throws unless the last build was static.
     void detect_edge_vertex_candidates(
-        CandidateVector<EdgeVertexCandidate>& candidates) const override;
+        CandidateVector<EdgeVertexCandidate>& candidates,
+        const std::optional<DistanceFilter>& distance_filter =
+            std::nullopt) const override;
 
     /// @brief Find the candidate edge-edge collisions.
     /// @param[out] candidates The candidate edge-edge collisions.
+    /// @param distance_filter Keep only the pairs closer than its threshold (see BroadPhase::DistanceFilter). Throws unless the last build was static.
     void detect_edge_edge_candidates(
-        CandidateVector<EdgeEdgeCandidate>& candidates) const override;
+        CandidateVector<EdgeEdgeCandidate>& candidates,
+        const std::optional<DistanceFilter>& distance_filter =
+            std::nullopt) const override;
 
     /// @brief Find the candidate face-vertex collisions.
     /// @param[out] candidates The candidate face-vertex collisions.
+    /// @param distance_filter Keep only the pairs closer than its threshold (see BroadPhase::DistanceFilter). Throws unless the last build was static.
     void detect_face_vertex_candidates(
-        CandidateVector<FaceVertexCandidate>& candidates) const override;
+        CandidateVector<FaceVertexCandidate>& candidates,
+        const std::optional<DistanceFilter>& distance_filter =
+            std::nullopt) const override;
 
     /// @brief Find the candidate edge-face intersections.
     /// @param[out] candidates The candidate edge-face intersections.
@@ -418,14 +435,13 @@ private:
     /// @brief Face vertices in the original mesh order.
     FaceIndices face_vertex_ids;
 
-    /// @brief Vertex positions retained by a filtered static build (z = 0
-    /// in 2D); empty otherwise. See BroadPhase::DistanceFilter.
-    std::vector<Eigen::Vector3d> filter_positions;
+    /// @brief Vertex positions of the last static build (z = 0 in 2D), for the distance-filtered detects.
+    std::vector<Eigen::Vector3d> static_positions;
 
-    /// @brief The squared culling threshold captured by a filtered static
-    /// build; negative when no filter is active. See
-    /// BroadPhase::DistanceFilter.
-    double filter_threshold_sq = -1;
+    /// @brief Whether the last build was static, so static_positions are the
+    ///        positions the boxes were built from. A dynamic or prebuilt-AABBs
+    ///        build has no such positions and rejects a distance filter.
+    bool is_static_build = false;
 
     /// @brief The axis-aligned bounding box of the entire mesh.
     struct {

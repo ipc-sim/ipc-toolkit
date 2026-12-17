@@ -102,21 +102,31 @@ void Candidates::build(
                                        Eigen::ConstRef<Eigen::MatrixXi> F,
                                        Eigen::ConstRef<Eigen::VectorXd> V_t) {
         if (V_t.size() == 0) {
-            broad_phase->build(V, E, F, inflation_radius, distance_filter);
+            broad_phase->build(V, E, F, inflation_radius);
             return;
         }
-        // A thickness mesh routes through the prebuilt-AABBs build, which
-        // takes no distance filter: a pair's activation window there is the
-        // sum of its thicknesses plus dhat, so culling at the filter's
-        // threshold would drop live pairs.
         AABBs boxes;
         build_vertex_boxes(V, boxes, inflation_radius, V_t);
         broad_phase->build(boxes, E, F, uint8_t(dim));
     };
 
+    // A pair of a thickness mesh stays active up to its two thicknesses plus
+    // dhat, which is past the filter's threshold, so we don't filter those.
+    std::optional<BroadPhase::DistanceFilter> filter;
+    if (distance_filter.has_value() && !mesh.has_thickness()) {
+        filter = distance_filter;
+        if (inflation_radius < 0.5 * filter->threshold()) {
+            logger().warn(
+                "Candidates::build: inflation_radius ({}) is below half the "
+                "distance filter's threshold ({}); the AABB stage can prune "
+                "pairs the filter would keep",
+                inflation_radius, 0.5 * filter->threshold());
+        }
+    }
+
     broad_phase->can_vertices_collide = mesh.can_collide;
     build_broad_phase(vertices, mesh.edges(), mesh.faces(), box_thickness);
-    broad_phase->detect_collision_candidates(*this, all_types);
+    broad_phase->detect_collision_candidates(*this, all_types, filter);
     has_all_types = all_types;
 
     // In 3D, all_types already detects vertex-vertex and edge-vertex
@@ -144,7 +154,7 @@ void Candidates::build(
             return mesh.can_collide(
                 mesh.codim_vertices()[vi], mesh.codim_vertices()[vj]);
         };
-        broad_phase->detect_vertex_vertex_candidates(vv_candidates);
+        broad_phase->detect_vertex_vertex_candidates(vv_candidates, filter);
         // The filter above refers to this call's mesh, so we put the mesh's
         // own filter back before anyone else uses the broad phase.
         broad_phase->can_vertices_collide = mesh.can_collide;
@@ -206,7 +216,7 @@ void Candidates::build(
               });
         build_broad_phase(V, CE, Eigen::MatrixXi(), V_thickness);
 
-        broad_phase->detect_edge_vertex_candidates(ev_candidates);
+        broad_phase->detect_edge_vertex_candidates(ev_candidates, filter);
         // The filter above refers to locals of this block.
         broad_phase->can_vertices_collide = mesh.can_collide;
         for (auto& [ei, vi] : ev_candidates) {

@@ -120,15 +120,13 @@ struct LBVH::Impl {
     /// BroadPhase interface but share the candidate buffers and the counter.
     std::mutex mutex;
 
-    // Distance-filter state (see BroadPhase::DistanceFilter), captured by the
-    // static build: the squared culling threshold (< 0 when the filter is
-    // unset, the build was dynamic or from boxes, or the positions are
-    // otherwise not current), and the vertex count/dimension needed to index
-    // the column-major vertices_t0.
-    double cull_threshold_sq =
-        -1;                  ///< ((1 + margin) * dhat + dmin)^2, or < 0 (off).
-    int cull_n_vertices = 0; ///< Rows of the uploaded positions.
-    int cull_dim = 0;        ///< Columns of the uploaded positions.
+    // After a static build, vertices_t0 holds the positions the boxes were
+    // built from, so the distance-filtered detects can read them (see
+    // BroadPhase::DistanceFilter). After a dynamic or prebuilt-boxes build
+    // there are no such positions, and a distance filter is rejected.
+    bool is_static_build = false; ///< Whether the last build was static.
+    int static_n_vertices = 0;    ///< Rows of the static positions.
+    int static_dim = 0;           ///< Columns of the static positions.
 
     /// @brief Forget the built trees, connectivity, and candidates. Every
     /// allocation is kept for the next build (see DeviceCandidates).
@@ -147,9 +145,9 @@ struct LBVH::Impl {
         fv_candidates.clear();
         ef_candidates.clear();
         ff_candidates.clear();
-        cull_threshold_sq = -1;
-        cull_n_vertices = 0;
-        cull_dim = 0;
+        is_static_build = false;
+        static_n_vertices = 0;
+        static_dim = 0;
     }
 };
 

@@ -25,7 +25,7 @@ void define_candidates(py::module_& m)
                 inflation_radius: Amount to inflate the bounding boxes.
                 broad_phase: Broad phase to use.
                 all_types: Also detect the candidate types only ESP needs.
-                distance_filter: Optional exact-distance candidate culling for this build (see BroadPhase.DistanceFilter). Ignored for meshes with per-primitive thicknesses.
+                distance_filter: Optional exact-distance candidate culling (see BroadPhase.DistanceFilter). Raises if the broad phase cannot apply it. Ignored for meshes with per-primitive thicknesses.
             )ipc_Qu8mg5v7",
             "mesh"_a, "vertices"_a, "inflation_radius"_a = 0,
             "broad_phase"_a = nullptr, "all_types"_a = false,

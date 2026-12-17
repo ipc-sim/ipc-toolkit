@@ -36,11 +36,10 @@ public:
     /// @param all_types Also detect the candidate types only ESP needs (see
     ///                  BroadPhase::detect_collision_candidates). Recorded in
     ///                  has_all_types.
-    /// @param distance_filter Optional exact-distance candidate culling for
-    ///                        this build (see BroadPhase::DistanceFilter).
-    ///                        Ignored for meshes with per-primitive
-    ///                        thicknesses, whose activation window exceeds
-    ///                        the filter's threshold.
+    /// @param distance_filter Optional exact-distance culling of the
+    ///     detected candidates (see BroadPhase::DistanceFilter). Throws if the
+    ///     broad phase cannot apply it. Ignored for meshes with per-primitive
+    ///     thicknesses, whose activation window exceeds the filter's threshold.
     void build(
         const CollisionMesh& mesh,
         Eigen::ConstRef<Eigen::MatrixXd> vertices,

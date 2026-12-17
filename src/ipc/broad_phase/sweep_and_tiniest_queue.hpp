@@ -61,23 +61,35 @@ public:
 
     /// @brief Find the candidate vertex-vertex collisions.
     /// @param[out] candidates The candidate vertex-vertex collisions.
+    /// @param distance_filter Must be empty: this broad phase has no exact-distance culling, so it throws if one is given.
     void detect_vertex_vertex_candidates(
-        CandidateVector<VertexVertexCandidate>& candidates) const override;
+        CandidateVector<VertexVertexCandidate>& candidates,
+        const std::optional<DistanceFilter>& distance_filter =
+            std::nullopt) const override;
 
     /// @brief Find the candidate edge-vertex collisions.
     /// @param[out] candidates The candidate edge-vertex collisions.
+    /// @param distance_filter Must be empty: this broad phase has no exact-distance culling, so it throws if one is given.
     void detect_edge_vertex_candidates(
-        CandidateVector<EdgeVertexCandidate>& candidates) const override;
+        CandidateVector<EdgeVertexCandidate>& candidates,
+        const std::optional<DistanceFilter>& distance_filter =
+            std::nullopt) const override;
 
     /// @brief Find the candidate edge-edge collisions.
     /// @param[out] candidates The candidate edge-edge collisions.
+    /// @param distance_filter Must be empty: this broad phase has no exact-distance culling, so it throws if one is given.
     void detect_edge_edge_candidates(
-        CandidateVector<EdgeEdgeCandidate>& candidates) const override;
+        CandidateVector<EdgeEdgeCandidate>& candidates,
+        const std::optional<DistanceFilter>& distance_filter =
+            std::nullopt) const override;
 
     /// @brief Find the candidate face-vertex collisions.
     /// @param[out] candidates The candidate face-vertex collisions.
+    /// @param distance_filter Must be empty: this broad phase has no exact-distance culling, so it throws if one is given.
     void detect_face_vertex_candidates(
-        CandidateVector<FaceVertexCandidate>& candidates) const override;
+        CandidateVector<FaceVertexCandidate>& candidates,
+        const std::optional<DistanceFilter>& distance_filter =
+            std::nullopt) const override;
 
     /// @brief Find the candidate edge-face intersections.
     /// @param[out] candidates The candidate edge-face intersections.
