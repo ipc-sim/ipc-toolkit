@@ -5306,6 +5306,20 @@ broad_phase: Broad-phase to use.</p>
 </dl>
 </div></blockquote>
 </li>
+<li><p>build(self: ipctk.NormalCollisions, mesh: ipctk.CollisionMesh, vertices: typing.Annotated[numpy.typing.NDArray[numpy.float64], “[m, n]”, “flags.f_contiguous”], distance_filter: ipctk.BroadPhase.DistanceFilter, broad_phase: ipctk.BroadPhase = None) -&gt; None</p>
+<blockquote>
+<div><p>Initialize the set of collisions used to compute the barrier potential, culling candidates by their exact distance.</p>
+<dl class="simple">
+<dt>Parameters:</dt><dd><p>mesh: The collision mesh.
+vertices: Vertices of the collision mesh.
+distance_filter: The activation distance (dhat), minimum distance (dmin), and margin of the culling (see BroadPhase.DistanceFilter). A zero dmin defers to the mesh’s thickness.
+broad_phase: Broad-phase to use. Raises if it cannot apply the filter (only LBVH can).</p>
+</dd>
+<dt>Note:</dt><dd><p>A mesh with per-primitive thicknesses is built without the filter, and a warning is logged.</p>
+</dd>
+</dl>
+</div></blockquote>
+</li>
 <li><p>build(self: ipctk.NormalCollisions, candidates: ipctk.Candidates, mesh: ipctk.CollisionMesh, vertices: typing.Annotated[numpy.typing.NDArray[numpy.float64], “[m, n]”, “flags.f_contiguous”], dhat: typing.SupportsFloat, dmin: typing.SupportsFloat | None = None) -&gt; None</p>
 <blockquote>
 <div><p>Initialize the set of collisions used to compute the barrier potential.</p>

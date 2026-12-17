@@ -2221,6 +2221,8 @@
 </li>
         <li><a href="python-api/broad_phase.html#ipctk.BroadPhase.__init__">(ipctk.BroadPhase method)</a>
 </li>
+        <li><a href="python-api/broad_phase.html#ipctk.BroadPhase.DistanceFilter.__init__">(ipctk.BroadPhase.DistanceFilter method)</a>
+</li>
         <li><a href="python-api/broad_phase.html#ipctk.BruteForce.__init__">(ipctk.BruteForce method)</a>
 </li>
         <li><a href="python-api/candidates.html#ipctk.Candidates.__init__">(ipctk.Candidates method)</a>
@@ -2694,9 +2696,11 @@
 </li>
       <li><a href="python-api/interval.html#ipctk.filib.Interval.blow">blow() (ipctk.filib.Interval method)</a>
 </li>
+      <li><a href="python-api/broad_phase.html#ipctk.BroadPhase">BroadPhase (class in ipctk)</a>
+</li>
   </ul></td>
   <td style="width: 33%; vertical-align: top;"><ul>
-      <li><a href="python-api/broad_phase.html#ipctk.BroadPhase">BroadPhase (class in ipctk)</a>
+      <li><a href="python-api/broad_phase.html#ipctk.BroadPhase.DistanceFilter">BroadPhase.DistanceFilter (class in ipctk)</a>
 </li>
       <li><a href="python-api/esp.html#ipctk.ESPParameters.IntegrationType.BRUTE_FORCE">BRUTE_FORCE (ipctk.ESPParameters.IntegrationType attribute)</a>
 </li>
@@ -2969,6 +2973,8 @@
       <li><a href="python-api/potentials.html#ipctk.BarrierPotential.dhat">dhat (ipctk.BarrierPotential property)</a>
 
       <ul>
+        <li><a href="python-api/broad_phase.html#ipctk.BroadPhase.DistanceFilter.dhat">(ipctk.BroadPhase.DistanceFilter property)</a>
+</li>
         <li><a href="python-api/esp.html#ipctk.ESPParameters.dhat">(ipctk.ESPParameters property)</a>
 </li>
       </ul></li>
@@ -3024,9 +3030,11 @@
 </li>
       <li><a href="python-api/collision_mesh.html#ipctk.CollisionMesh.displace_vertices">displace_vertices() (ipctk.CollisionMesh method)</a>
 </li>
-      <li><a href="python-api/normal_collisions.html#ipctk.NormalCollision.dmin">dmin (ipctk.NormalCollision property)</a>
+      <li><a href="python-api/broad_phase.html#ipctk.BroadPhase.DistanceFilter.dmin">dmin (ipctk.BroadPhase.DistanceFilter property)</a>
 
       <ul>
+        <li><a href="python-api/normal_collisions.html#ipctk.NormalCollision.dmin">(ipctk.NormalCollision property)</a>
+</li>
         <li><a href="python-api/tangential_collisions.html#ipctk.TangentialCollision.dmin">(ipctk.TangentialCollision property)</a>
 </li>
       </ul></li>
@@ -3578,27 +3586,41 @@
 </li>
       <li><a href="cpp-api/broad_phase.html#_CPPv4NK3ipc10BroadPhase17compute_mesh_aabbEN5Eigen3RefIN5Eigen7Array3dEEEN5Eigen3RefIN5Eigen7Array3dEEE">ipc::BroadPhase::compute_mesh_aabb (C++ function)</a>
 </li>
-      <li><a href="cpp-api/broad_phase.html#_CPPv4NK3ipc10BroadPhase27detect_collision_candidatesER10Candidatesb">ipc::BroadPhase::detect_collision_candidates (C++ function)</a>
+      <li><a href="cpp-api/broad_phase.html#_CPPv4NK3ipc10BroadPhase27detect_collision_candidatesER10CandidatesbRKNSt8optionalI14DistanceFilterEE">ipc::BroadPhase::detect_collision_candidates (C++ function)</a>
 </li>
-      <li><a href="cpp-api/broad_phase.html#_CPPv4NK3ipc10BroadPhase27detect_edge_edge_candidatesER15CandidateVectorI17EdgeEdgeCandidateE">ipc::BroadPhase::detect_edge_edge_candidates (C++ function)</a>
+      <li><a href="cpp-api/broad_phase.html#_CPPv4NK3ipc10BroadPhase27detect_edge_edge_candidatesER15CandidateVectorI17EdgeEdgeCandidateERKNSt8optionalI14DistanceFilterEE">ipc::BroadPhase::detect_edge_edge_candidates (C++ function)</a>
 </li>
       <li><a href="cpp-api/broad_phase.html#_CPPv4NK3ipc10BroadPhase27detect_edge_face_candidatesER15CandidateVectorI17EdgeFaceCandidateE">ipc::BroadPhase::detect_edge_face_candidates (C++ function)</a>
 </li>
-      <li><a href="cpp-api/broad_phase.html#_CPPv4NK3ipc10BroadPhase29detect_edge_vertex_candidatesER15CandidateVectorI19EdgeVertexCandidateE">ipc::BroadPhase::detect_edge_vertex_candidates (C++ function)</a>
+      <li><a href="cpp-api/broad_phase.html#_CPPv4NK3ipc10BroadPhase29detect_edge_vertex_candidatesER15CandidateVectorI19EdgeVertexCandidateERKNSt8optionalI14DistanceFilterEE">ipc::BroadPhase::detect_edge_vertex_candidates (C++ function)</a>
 </li>
       <li><a href="cpp-api/broad_phase.html#_CPPv4NK3ipc10BroadPhase27detect_face_face_candidatesER15CandidateVectorI17FaceFaceCandidateE">ipc::BroadPhase::detect_face_face_candidates (C++ function)</a>
 </li>
-      <li><a href="cpp-api/broad_phase.html#_CPPv4NK3ipc10BroadPhase29detect_face_vertex_candidatesER15CandidateVectorI19FaceVertexCandidateE">ipc::BroadPhase::detect_face_vertex_candidates (C++ function)</a>
+      <li><a href="cpp-api/broad_phase.html#_CPPv4NK3ipc10BroadPhase29detect_face_vertex_candidatesER15CandidateVectorI19FaceVertexCandidateERKNSt8optionalI14DistanceFilterEE">ipc::BroadPhase::detect_face_vertex_candidates (C++ function)</a>
 </li>
-      <li><a href="cpp-api/broad_phase.html#_CPPv4NK3ipc10BroadPhase31detect_vertex_vertex_candidatesER15CandidateVectorI21VertexVertexCandidateE">ipc::BroadPhase::detect_vertex_vertex_candidates (C++ function)</a>
+      <li><a href="cpp-api/broad_phase.html#_CPPv4NK3ipc10BroadPhase31detect_vertex_vertex_candidatesER15CandidateVectorI21VertexVertexCandidateERKNSt8optionalI14DistanceFilterEE">ipc::BroadPhase::detect_vertex_vertex_candidates (C++ function)</a>
 </li>
       <li><a href="cpp-api/broad_phase.html#_CPPv4N3ipc10BroadPhase3dimE">ipc::BroadPhase::dim (C++ member)</a>
+</li>
+      <li><a href="cpp-api/broad_phase.html#_CPPv4N3ipc10BroadPhase14DistanceFilterE">ipc::BroadPhase::DistanceFilter (C++ struct)</a>
+</li>
+      <li><a href="cpp-api/broad_phase.html#_CPPv4N3ipc10BroadPhase14DistanceFilter4dhatE">ipc::BroadPhase::DistanceFilter::dhat (C++ member)</a>
+</li>
+      <li><a href="cpp-api/broad_phase.html#_CPPv4N3ipc10BroadPhase14DistanceFilter4dminE">ipc::BroadPhase::DistanceFilter::dmin (C++ member)</a>
+</li>
+      <li><a href="cpp-api/broad_phase.html#_CPPv4N3ipc10BroadPhase14DistanceFilter6marginE">ipc::BroadPhase::DistanceFilter::margin (C++ member)</a>
+</li>
+      <li><a href="cpp-api/broad_phase.html#_CPPv4NK3ipc10BroadPhase14DistanceFilter9thresholdEv">ipc::BroadPhase::DistanceFilter::threshold (C++ function)</a>
+</li>
+      <li><a href="cpp-api/broad_phase.html#_CPPv4NK3ipc10BroadPhase14DistanceFilter12threshold_sqEv">ipc::BroadPhase::DistanceFilter::threshold_sq (C++ function)</a>
 </li>
       <li><a href="cpp-api/broad_phase.html#_CPPv4N3ipc10BroadPhase10edge_boxesE">ipc::BroadPhase::edge_boxes (C++ member)</a>
 </li>
       <li><a href="cpp-api/broad_phase.html#_CPPv4N3ipc10BroadPhase10face_boxesE">ipc::BroadPhase::face_boxes (C++ member)</a>
 </li>
       <li><a href="cpp-api/broad_phase.html#_CPPv4NK3ipc10BroadPhase4nameEv">ipc::BroadPhase::name (C++ function)</a>
+</li>
+      <li><a href="cpp-api/broad_phase.html#_CPPv4N3ipc10BroadPhase22reject_distance_filterERKNSt8optionalI14DistanceFilterEENSt11string_viewE">ipc::BroadPhase::reject_distance_filter (C++ function)</a>
 </li>
       <li><a href="cpp-api/broad_phase.html#_CPPv4N3ipc10BroadPhase12vertex_boxesE">ipc::BroadPhase::vertex_boxes (C++ member)</a>
 </li>
@@ -3610,17 +3632,17 @@
 </li>
       <li><a href="cpp-api/broad_phase.html#_CPPv4I0_bENK3ipc10BruteForce17detect_candidatesEvRK5AABBsRK5AABBsRKNSt8functionIFb6size_t6size_tEEER15CandidateVectorI9CandidateE">ipc::BruteForce::detect_candidates (C++ function)</a>
 </li>
-      <li><a href="cpp-api/broad_phase.html#_CPPv4NK3ipc10BruteForce27detect_edge_edge_candidatesER15CandidateVectorI17EdgeEdgeCandidateE">ipc::BruteForce::detect_edge_edge_candidates (C++ function)</a>
+      <li><a href="cpp-api/broad_phase.html#_CPPv4NK3ipc10BruteForce27detect_edge_edge_candidatesER15CandidateVectorI17EdgeEdgeCandidateERKNSt8optionalI14DistanceFilterEE">ipc::BruteForce::detect_edge_edge_candidates (C++ function)</a>
 </li>
       <li><a href="cpp-api/broad_phase.html#_CPPv4NK3ipc10BruteForce27detect_edge_face_candidatesER15CandidateVectorI17EdgeFaceCandidateE">ipc::BruteForce::detect_edge_face_candidates (C++ function)</a>
 </li>
-      <li><a href="cpp-api/broad_phase.html#_CPPv4NK3ipc10BruteForce29detect_edge_vertex_candidatesER15CandidateVectorI19EdgeVertexCandidateE">ipc::BruteForce::detect_edge_vertex_candidates (C++ function)</a>
+      <li><a href="cpp-api/broad_phase.html#_CPPv4NK3ipc10BruteForce29detect_edge_vertex_candidatesER15CandidateVectorI19EdgeVertexCandidateERKNSt8optionalI14DistanceFilterEE">ipc::BruteForce::detect_edge_vertex_candidates (C++ function)</a>
 </li>
       <li><a href="cpp-api/broad_phase.html#_CPPv4NK3ipc10BruteForce27detect_face_face_candidatesER15CandidateVectorI17FaceFaceCandidateE">ipc::BruteForce::detect_face_face_candidates (C++ function)</a>
 </li>
-      <li><a href="cpp-api/broad_phase.html#_CPPv4NK3ipc10BruteForce29detect_face_vertex_candidatesER15CandidateVectorI19FaceVertexCandidateE">ipc::BruteForce::detect_face_vertex_candidates (C++ function)</a>
+      <li><a href="cpp-api/broad_phase.html#_CPPv4NK3ipc10BruteForce29detect_face_vertex_candidatesER15CandidateVectorI19FaceVertexCandidateERKNSt8optionalI14DistanceFilterEE">ipc::BruteForce::detect_face_vertex_candidates (C++ function)</a>
 </li>
-      <li><a href="cpp-api/broad_phase.html#_CPPv4NK3ipc10BruteForce31detect_vertex_vertex_candidatesER15CandidateVectorI21VertexVertexCandidateE">ipc::BruteForce::detect_vertex_vertex_candidates (C++ function)</a>
+      <li><a href="cpp-api/broad_phase.html#_CPPv4NK3ipc10BruteForce31detect_vertex_vertex_candidatesER15CandidateVectorI21VertexVertexCandidateERKNSt8optionalI14DistanceFilterEE">ipc::BruteForce::detect_vertex_vertex_candidates (C++ function)</a>
 </li>
       <li><a href="cpp-api/broad_phase.html#_CPPv4NK3ipc10BruteForce4nameEv">ipc::BruteForce::name (C++ function)</a>
 </li>
@@ -3636,7 +3658,7 @@
 </li>
       <li><a href="cpp-api/candidates.html#_CPPv4N3ipc10Candidates13AdjacencySets6storedE">ipc::Candidates::AdjacencySets::stored (C++ member)</a>
 </li>
-      <li><a href="cpp-api/candidates.html#_CPPv4N3ipc10Candidates5buildERK13CollisionMeshN5Eigen8ConstRefIN5Eigen8MatrixXdEEEKdP10BroadPhaseKb">ipc::Candidates::build (C++ function)</a>, <a href="cpp-api/candidates.html#_CPPv4N3ipc10Candidates5buildERK13CollisionMeshN5Eigen8ConstRefIN5Eigen8MatrixXdEEEN5Eigen8ConstRefIN5Eigen8MatrixXdEEEKdP10BroadPhase">[1]</a>
+      <li><a href="cpp-api/candidates.html#_CPPv4N3ipc10Candidates5buildERK13CollisionMeshN5Eigen8ConstRefIN5Eigen8MatrixXdEEEKdP10BroadPhaseKbRKNSt8optionalIN10BroadPhase14DistanceFilterEEE">ipc::Candidates::build (C++ function)</a>, <a href="cpp-api/candidates.html#_CPPv4N3ipc10Candidates5buildERK13CollisionMeshN5Eigen8ConstRefIN5Eigen8MatrixXdEEEN5Eigen8ConstRefIN5Eigen8MatrixXdEEEKdP10BroadPhase">[1]</a>
 </li>
       <li><a href="cpp-api/candidates.html#_CPPv4N3ipc10Candidates10CandidatesEv">ipc::Candidates::Candidates (C++ function)</a>
 </li>
@@ -4040,29 +4062,29 @@
 </li>
       <li><a href="cpp-api/broad_phase.html#_CPPv4N3ipc4cuda4LBVH5clearEv">ipc::cuda::LBVH::clear (C++ function)</a>
 </li>
-      <li><a href="cpp-api/broad_phase.html#_CPPv4NK3ipc4cuda4LBVH27detect_edge_edge_candidatesER15CandidateVectorI17EdgeEdgeCandidateE">ipc::cuda::LBVH::detect_edge_edge_candidates (C++ function)</a>
+      <li><a href="cpp-api/broad_phase.html#_CPPv4NK3ipc4cuda4LBVH27detect_edge_edge_candidatesER15CandidateVectorI17EdgeEdgeCandidateERKNSt8optionalI14DistanceFilterEE">ipc::cuda::LBVH::detect_edge_edge_candidates (C++ function)</a>
 </li>
-      <li><a href="cpp-api/broad_phase.html#_CPPv4NK3ipc4cuda4LBVH34detect_edge_edge_candidates_deviceEv">ipc::cuda::LBVH::detect_edge_edge_candidates_device (C++ function)</a>
+      <li><a href="cpp-api/broad_phase.html#_CPPv4NK3ipc4cuda4LBVH34detect_edge_edge_candidates_deviceERKNSt8optionalI14DistanceFilterEE">ipc::cuda::LBVH::detect_edge_edge_candidates_device (C++ function)</a>
 </li>
       <li><a href="cpp-api/broad_phase.html#_CPPv4NK3ipc4cuda4LBVH27detect_edge_face_candidatesER15CandidateVectorI17EdgeFaceCandidateE">ipc::cuda::LBVH::detect_edge_face_candidates (C++ function)</a>
 </li>
       <li><a href="cpp-api/broad_phase.html#_CPPv4NK3ipc4cuda4LBVH34detect_edge_face_candidates_deviceEv">ipc::cuda::LBVH::detect_edge_face_candidates_device (C++ function)</a>
 </li>
-      <li><a href="cpp-api/broad_phase.html#_CPPv4NK3ipc4cuda4LBVH29detect_edge_vertex_candidatesER15CandidateVectorI19EdgeVertexCandidateE">ipc::cuda::LBVH::detect_edge_vertex_candidates (C++ function)</a>
+      <li><a href="cpp-api/broad_phase.html#_CPPv4NK3ipc4cuda4LBVH29detect_edge_vertex_candidatesER15CandidateVectorI19EdgeVertexCandidateERKNSt8optionalI14DistanceFilterEE">ipc::cuda::LBVH::detect_edge_vertex_candidates (C++ function)</a>
 </li>
-      <li><a href="cpp-api/broad_phase.html#_CPPv4NK3ipc4cuda4LBVH36detect_edge_vertex_candidates_deviceEv">ipc::cuda::LBVH::detect_edge_vertex_candidates_device (C++ function)</a>
+      <li><a href="cpp-api/broad_phase.html#_CPPv4NK3ipc4cuda4LBVH36detect_edge_vertex_candidates_deviceERKNSt8optionalI14DistanceFilterEE">ipc::cuda::LBVH::detect_edge_vertex_candidates_device (C++ function)</a>
 </li>
       <li><a href="cpp-api/broad_phase.html#_CPPv4NK3ipc4cuda4LBVH27detect_face_face_candidatesER15CandidateVectorI17FaceFaceCandidateE">ipc::cuda::LBVH::detect_face_face_candidates (C++ function)</a>
 </li>
       <li><a href="cpp-api/broad_phase.html#_CPPv4NK3ipc4cuda4LBVH34detect_face_face_candidates_deviceEv">ipc::cuda::LBVH::detect_face_face_candidates_device (C++ function)</a>
 </li>
-      <li><a href="cpp-api/broad_phase.html#_CPPv4NK3ipc4cuda4LBVH29detect_face_vertex_candidatesER15CandidateVectorI19FaceVertexCandidateE">ipc::cuda::LBVH::detect_face_vertex_candidates (C++ function)</a>
+      <li><a href="cpp-api/broad_phase.html#_CPPv4NK3ipc4cuda4LBVH29detect_face_vertex_candidatesER15CandidateVectorI19FaceVertexCandidateERKNSt8optionalI14DistanceFilterEE">ipc::cuda::LBVH::detect_face_vertex_candidates (C++ function)</a>
 </li>
-      <li><a href="cpp-api/broad_phase.html#_CPPv4NK3ipc4cuda4LBVH36detect_face_vertex_candidates_deviceEv">ipc::cuda::LBVH::detect_face_vertex_candidates_device (C++ function)</a>
+      <li><a href="cpp-api/broad_phase.html#_CPPv4NK3ipc4cuda4LBVH36detect_face_vertex_candidates_deviceERKNSt8optionalI14DistanceFilterEE">ipc::cuda::LBVH::detect_face_vertex_candidates_device (C++ function)</a>
 </li>
-      <li><a href="cpp-api/broad_phase.html#_CPPv4NK3ipc4cuda4LBVH31detect_vertex_vertex_candidatesER15CandidateVectorI21VertexVertexCandidateE">ipc::cuda::LBVH::detect_vertex_vertex_candidates (C++ function)</a>
+      <li><a href="cpp-api/broad_phase.html#_CPPv4NK3ipc4cuda4LBVH31detect_vertex_vertex_candidatesER15CandidateVectorI21VertexVertexCandidateERKNSt8optionalI14DistanceFilterEE">ipc::cuda::LBVH::detect_vertex_vertex_candidates (C++ function)</a>
 </li>
-      <li><a href="cpp-api/broad_phase.html#_CPPv4NK3ipc4cuda4LBVH38detect_vertex_vertex_candidates_deviceEv">ipc::cuda::LBVH::detect_vertex_vertex_candidates_device (C++ function)</a>
+      <li><a href="cpp-api/broad_phase.html#_CPPv4NK3ipc4cuda4LBVH38detect_vertex_vertex_candidates_deviceERKNSt8optionalI14DistanceFilterEE">ipc::cuda::LBVH::detect_vertex_vertex_candidates_device (C++ function)</a>
 </li>
       <li><a href="cpp-api/broad_phase.html#_CPPv4N3ipc4cuda4LBVH19DeviceCandidateViewE">ipc::cuda::LBVH::DeviceCandidateView (C++ struct)</a>
 </li>
@@ -4574,17 +4596,17 @@
 </li>
       <li><a href="cpp-api/broad_phase.html#_CPPv4I0ENK3ipc8HashGrid17detect_candidatesEvRKNSt6vectorI8HashItemEERK5AABBsRKNSt8functionIFb6size_t6size_tEEER15CandidateVectorI9CandidateE">ipc::HashGrid::detect_candidates (C++ function)</a>, <a href="cpp-api/broad_phase.html#_CPPv4I0ENK3ipc8HashGrid17detect_candidatesEvRKNSt6vectorI8HashItemEERKNSt6vectorI8HashItemEERK5AABBsRK5AABBsRKNSt8functionIFb6size_t6size_tEEER15CandidateVectorI9CandidateE">[1]</a>
 </li>
-      <li><a href="cpp-api/broad_phase.html#_CPPv4NK3ipc8HashGrid27detect_edge_edge_candidatesER15CandidateVectorI17EdgeEdgeCandidateE">ipc::HashGrid::detect_edge_edge_candidates (C++ function)</a>
+      <li><a href="cpp-api/broad_phase.html#_CPPv4NK3ipc8HashGrid27detect_edge_edge_candidatesER15CandidateVectorI17EdgeEdgeCandidateERKNSt8optionalI14DistanceFilterEE">ipc::HashGrid::detect_edge_edge_candidates (C++ function)</a>
 </li>
       <li><a href="cpp-api/broad_phase.html#_CPPv4NK3ipc8HashGrid27detect_edge_face_candidatesER15CandidateVectorI17EdgeFaceCandidateE">ipc::HashGrid::detect_edge_face_candidates (C++ function)</a>
 </li>
-      <li><a href="cpp-api/broad_phase.html#_CPPv4NK3ipc8HashGrid29detect_edge_vertex_candidatesER15CandidateVectorI19EdgeVertexCandidateE">ipc::HashGrid::detect_edge_vertex_candidates (C++ function)</a>
+      <li><a href="cpp-api/broad_phase.html#_CPPv4NK3ipc8HashGrid29detect_edge_vertex_candidatesER15CandidateVectorI19EdgeVertexCandidateERKNSt8optionalI14DistanceFilterEE">ipc::HashGrid::detect_edge_vertex_candidates (C++ function)</a>
 </li>
       <li><a href="cpp-api/broad_phase.html#_CPPv4NK3ipc8HashGrid27detect_face_face_candidatesER15CandidateVectorI17FaceFaceCandidateE">ipc::HashGrid::detect_face_face_candidates (C++ function)</a>
 </li>
-      <li><a href="cpp-api/broad_phase.html#_CPPv4NK3ipc8HashGrid29detect_face_vertex_candidatesER15CandidateVectorI19FaceVertexCandidateE">ipc::HashGrid::detect_face_vertex_candidates (C++ function)</a>
+      <li><a href="cpp-api/broad_phase.html#_CPPv4NK3ipc8HashGrid29detect_face_vertex_candidatesER15CandidateVectorI19FaceVertexCandidateERKNSt8optionalI14DistanceFilterEE">ipc::HashGrid::detect_face_vertex_candidates (C++ function)</a>
 </li>
-      <li><a href="cpp-api/broad_phase.html#_CPPv4NK3ipc8HashGrid31detect_vertex_vertex_candidatesER15CandidateVectorI21VertexVertexCandidateE">ipc::HashGrid::detect_vertex_vertex_candidates (C++ function)</a>
+      <li><a href="cpp-api/broad_phase.html#_CPPv4NK3ipc8HashGrid31detect_vertex_vertex_candidatesER15CandidateVectorI21VertexVertexCandidateERKNSt8optionalI14DistanceFilterEE">ipc::HashGrid::detect_vertex_vertex_candidates (C++ function)</a>
 </li>
       <li><a href="cpp-api/broad_phase.html#_CPPv4NK3ipc8HashGrid10domain_maxEv">ipc::HashGrid::domain_max (C++ function)</a>
 </li>
@@ -4628,12 +4650,12 @@
 </li>
       <li><a href="cpp-api/utils.html#_CPPv4N3ipc16HessianAssembler13StencilGetterE">ipc::HessianAssembler::StencilGetter (C++ type)</a>
 </li>
+  </ul></td>
+  <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="cpp-api/utils.html#_CPPv4N3ipc16HessianAssemblerD0Ev">ipc::HessianAssembler::~HessianAssembler (C++ function)</a>
 </li>
       <li><a href="cpp-api/ccd.html#_CPPv4N3ipc25inexact_point_edge_ccd_2DEN5Eigen8ConstRefIN5Eigen8Vector2dEEEN5Eigen8ConstRefIN5Eigen8Vector2dEEEN5Eigen8ConstRefIN5Eigen8Vector2dEEEN5Eigen8ConstRefIN5Eigen8Vector2dEEEN5Eigen8ConstRefIN5Eigen8Vector2dEEEN5Eigen8ConstRefIN5Eigen8Vector2dEEERdKd">ipc::inexact_point_edge_ccd_2D (C++ function)</a>
 </li>
-  </ul></td>
-  <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="cpp-api/barrier/index.html#_CPPv4N3ipc25initial_barrier_stiffnessEKdRK7BarrierKdKdN5Eigen8ConstRefIN5Eigen8VectorXdEEEN5Eigen8ConstRefIN5Eigen8VectorXdEEERdKdKd">ipc::initial_barrier_stiffness (C++ function)</a>
 </li>
       <li><a href="cpp-api/ccd.html#_CPPv4N3ipc27IntervalNonlinearTrajectoryE">ipc::IntervalNonlinearTrajectory (C++ class)</a>
@@ -4696,21 +4718,21 @@
 </li>
       <li><a href="cpp-api/broad_phase.html#_CPPv4I0EN3ipc4LBVH17detect_candidatesEvRK5NodesRK15RightmostLeavesRKNSt8functionIFb6size_t6size_tEEER15CandidateVectorI9CandidateE">ipc::LBVH::detect_candidates (C++ function)</a>, <a href="cpp-api/broad_phase.html#_CPPv4I0_b_bEN3ipc4LBVH17detect_candidatesEvPK4NodeK6size_tRK5NodesRK15RightmostLeavesRKNSt8functionIFb6size_t6size_tEEER15CandidateVectorI9CandidateE">[1]</a>, <a href="cpp-api/broad_phase.html#_CPPv4I0_b_bEN3ipc4LBVH17detect_candidatesEvRK5NodesRK5NodesRK15RightmostLeavesRKNSt8functionIFb6size_t6size_tEEER15CandidateVectorI9CandidateE">[2]</a>
 </li>
-      <li><a href="cpp-api/broad_phase.html#_CPPv4NK3ipc4LBVH27detect_edge_edge_candidatesER15CandidateVectorI17EdgeEdgeCandidateE">ipc::LBVH::detect_edge_edge_candidates (C++ function)</a>, <a href="cpp-api/broad_phase.html#_CPPv4NK3ipc4LBVH27detect_edge_edge_candidatesERK6LeavesRKNSt8functionIFb6size_t6size_tEEER15CandidateVectorI17EdgeEdgeCandidateE">[1]</a>
+      <li><a href="cpp-api/broad_phase.html#_CPPv4NK3ipc4LBVH27detect_edge_edge_candidatesER15CandidateVectorI17EdgeEdgeCandidateERKNSt8optionalI14DistanceFilterEE">ipc::LBVH::detect_edge_edge_candidates (C++ function)</a>, <a href="cpp-api/broad_phase.html#_CPPv4NK3ipc4LBVH27detect_edge_edge_candidatesERK6LeavesRKNSt8functionIFb6size_t6size_tEEER15CandidateVectorI17EdgeEdgeCandidateE">[1]</a>
 </li>
       <li><a href="cpp-api/broad_phase.html#_CPPv4NK3ipc4LBVH27detect_edge_face_candidatesER15CandidateVectorI17EdgeFaceCandidateE">ipc::LBVH::detect_edge_face_candidates (C++ function)</a>
 </li>
-      <li><a href="cpp-api/broad_phase.html#_CPPv4NK3ipc4LBVH29detect_edge_vertex_candidatesER15CandidateVectorI19EdgeVertexCandidateE">ipc::LBVH::detect_edge_vertex_candidates (C++ function)</a>, <a href="cpp-api/broad_phase.html#_CPPv4NK3ipc4LBVH29detect_edge_vertex_candidatesERK6LeavesRKNSt8functionIFb6size_t6size_tEEER15CandidateVectorI19EdgeVertexCandidateE">[1]</a>
+      <li><a href="cpp-api/broad_phase.html#_CPPv4NK3ipc4LBVH29detect_edge_vertex_candidatesER15CandidateVectorI19EdgeVertexCandidateERKNSt8optionalI14DistanceFilterEE">ipc::LBVH::detect_edge_vertex_candidates (C++ function)</a>, <a href="cpp-api/broad_phase.html#_CPPv4NK3ipc4LBVH29detect_edge_vertex_candidatesERK6LeavesRKNSt8functionIFb6size_t6size_tEEER15CandidateVectorI19EdgeVertexCandidateE">[1]</a>
 </li>
       <li><a href="cpp-api/broad_phase.html#_CPPv4NK3ipc4LBVH27detect_face_face_candidatesER15CandidateVectorI17FaceFaceCandidateE">ipc::LBVH::detect_face_face_candidates (C++ function)</a>
 </li>
-      <li><a href="cpp-api/broad_phase.html#_CPPv4NK3ipc4LBVH29detect_face_vertex_candidatesER15CandidateVectorI19FaceVertexCandidateE">ipc::LBVH::detect_face_vertex_candidates (C++ function)</a>, <a href="cpp-api/broad_phase.html#_CPPv4NK3ipc4LBVH29detect_face_vertex_candidatesERK6LeavesRKNSt8functionIFb6size_t6size_tEEER15CandidateVectorI19FaceVertexCandidateE">[1]</a>
+      <li><a href="cpp-api/broad_phase.html#_CPPv4NK3ipc4LBVH29detect_face_vertex_candidatesER15CandidateVectorI19FaceVertexCandidateERKNSt8optionalI14DistanceFilterEE">ipc::LBVH::detect_face_vertex_candidates (C++ function)</a>, <a href="cpp-api/broad_phase.html#_CPPv4NK3ipc4LBVH29detect_face_vertex_candidatesERK6LeavesRKNSt8functionIFb6size_t6size_tEEER15CandidateVectorI19FaceVertexCandidateE">[1]</a>
 </li>
       <li><a href="cpp-api/broad_phase.html#_CPPv4NK3ipc4LBVH29detect_vertex_edge_candidatesERK6LeavesRKNSt8functionIFb6size_t6size_tEEER15CandidateVectorI19EdgeVertexCandidateE">ipc::LBVH::detect_vertex_edge_candidates (C++ function)</a>
 </li>
       <li><a href="cpp-api/broad_phase.html#_CPPv4NK3ipc4LBVH29detect_vertex_face_candidatesERK6LeavesRKNSt8functionIFb6size_t6size_tEEER15CandidateVectorI19FaceVertexCandidateE">ipc::LBVH::detect_vertex_face_candidates (C++ function)</a>
 </li>
-      <li><a href="cpp-api/broad_phase.html#_CPPv4NK3ipc4LBVH31detect_vertex_vertex_candidatesER15CandidateVectorI21VertexVertexCandidateE">ipc::LBVH::detect_vertex_vertex_candidates (C++ function)</a>, <a href="cpp-api/broad_phase.html#_CPPv4NK3ipc4LBVH31detect_vertex_vertex_candidatesERK6LeavesRKNSt8functionIFb6size_t6size_tEEER15CandidateVectorI21VertexVertexCandidateE">[1]</a>
+      <li><a href="cpp-api/broad_phase.html#_CPPv4NK3ipc4LBVH31detect_vertex_vertex_candidatesER15CandidateVectorI21VertexVertexCandidateERKNSt8optionalI14DistanceFilterEE">ipc::LBVH::detect_vertex_vertex_candidates (C++ function)</a>, <a href="cpp-api/broad_phase.html#_CPPv4NK3ipc4LBVH31detect_vertex_vertex_candidatesERK6LeavesRKNSt8functionIFb6size_t6size_tEEER15CandidateVectorI21VertexVertexCandidateE">[1]</a>
 </li>
       <li><a href="cpp-api/broad_phase.html#_CPPv4N3ipc4LBVH8edge_bvhE">ipc::LBVH::edge_bvh (C++ member)</a>
 </li>
@@ -4735,6 +4757,8 @@
       <li><a href="cpp-api/broad_phase.html#_CPPv4NK3ipc4LBVH9has_edgesEv">ipc::LBVH::has_edges (C++ function)</a>
 </li>
       <li><a href="cpp-api/broad_phase.html#_CPPv4NK3ipc4LBVH9has_facesEv">ipc::LBVH::has_faces (C++ function)</a>
+</li>
+      <li><a href="cpp-api/broad_phase.html#_CPPv4NK3ipc4LBVH20has_static_positionsEv">ipc::LBVH::has_static_positions (C++ function)</a>
 </li>
       <li><a href="cpp-api/broad_phase.html#_CPPv4NK3ipc4LBVH12has_verticesEv">ipc::LBVH::has_vertices (C++ function)</a>
 </li>
@@ -4793,6 +4817,10 @@
       <li><a href="cpp-api/broad_phase.html#_CPPv4NK3ipc4LBVH11query_pointEN5Eigen8ConstRefI14RowVectorMax3dEEdRNSt6vectorI7index_tEERNSt6vectorI7index_tEERNSt6vectorI7index_tEE">ipc::LBVH::query_point (C++ function)</a>
 </li>
       <li><a href="cpp-api/broad_phase.html#_CPPv4N3ipc4LBVH15RightmostLeavesE">ipc::LBVH::RightmostLeaves (C++ type)</a>
+</li>
+      <li><a href="cpp-api/broad_phase.html#_CPPv4N3ipc4LBVH16static_positionsE">ipc::LBVH::static_positions (C++ member)</a>
+</li>
+      <li><a href="cpp-api/broad_phase.html#_CPPv4N3ipc4LBVH15StaticPositionsE">ipc::LBVH::StaticPositions (C++ type)</a>
 </li>
       <li><a href="cpp-api/broad_phase.html#_CPPv4N3ipc4LBVH10vertex_bvhE">ipc::LBVH::vertex_bvh (C++ member)</a>
 </li>
@@ -5092,7 +5120,7 @@
 </li>
       <li><a href="cpp-api/normal_collisions.html#_CPPv4N3ipc16NormalCollisionsE">ipc::NormalCollisions (C++ class)</a>
 </li>
-      <li><a href="cpp-api/normal_collisions.html#_CPPv4N3ipc16NormalCollisions5buildERK10CandidatesRK13CollisionMeshN5Eigen8ConstRefIN5Eigen8MatrixXdEEEKdKNSt8optionalIdEE">ipc::NormalCollisions::build (C++ function)</a>, <a href="cpp-api/normal_collisions.html#_CPPv4N3ipc16NormalCollisions5buildERK13CollisionMeshN5Eigen8ConstRefIN5Eigen8MatrixXdEEEKdKNSt8optionalIdEEP10BroadPhase">[1]</a>
+      <li><a href="cpp-api/normal_collisions.html#_CPPv4N3ipc16NormalCollisions5buildERK10CandidatesRK13CollisionMeshN5Eigen8ConstRefIN5Eigen8MatrixXdEEEKdKNSt8optionalIdEE">ipc::NormalCollisions::build (C++ function)</a>, <a href="cpp-api/normal_collisions.html#_CPPv4N3ipc16NormalCollisions5buildERK13CollisionMeshN5Eigen8ConstRefIN5Eigen8MatrixXdEEEKdKNSt8optionalIdEEP10BroadPhase">[1]</a>, <a href="cpp-api/normal_collisions.html#_CPPv4N3ipc16NormalCollisions5buildERK13CollisionMeshN5Eigen8ConstRefIN5Eigen8MatrixXdEEERKN10BroadPhase14DistanceFilterEP10BroadPhase">[2]</a>
 </li>
       <li><a href="cpp-api/normal_collisions.html#_CPPv4N3ipc16NormalCollisions5clearEv">ipc::NormalCollisions::clear (C++ function)</a>
 </li>
@@ -5394,17 +5422,17 @@
 </li>
       <li><a href="cpp-api/broad_phase.html#_CPPv4N3ipc11SpatialHash5clearEv">ipc::SpatialHash::clear (C++ function)</a>
 </li>
-      <li><a href="cpp-api/broad_phase.html#_CPPv4NK3ipc11SpatialHash27detect_edge_edge_candidatesER15CandidateVectorI17EdgeEdgeCandidateE">ipc::SpatialHash::detect_edge_edge_candidates (C++ function)</a>
+      <li><a href="cpp-api/broad_phase.html#_CPPv4NK3ipc11SpatialHash27detect_edge_edge_candidatesER15CandidateVectorI17EdgeEdgeCandidateERKNSt8optionalI14DistanceFilterEE">ipc::SpatialHash::detect_edge_edge_candidates (C++ function)</a>
 </li>
       <li><a href="cpp-api/broad_phase.html#_CPPv4NK3ipc11SpatialHash27detect_edge_face_candidatesER15CandidateVectorI17EdgeFaceCandidateE">ipc::SpatialHash::detect_edge_face_candidates (C++ function)</a>
 </li>
-      <li><a href="cpp-api/broad_phase.html#_CPPv4NK3ipc11SpatialHash29detect_edge_vertex_candidatesER15CandidateVectorI19EdgeVertexCandidateE">ipc::SpatialHash::detect_edge_vertex_candidates (C++ function)</a>
+      <li><a href="cpp-api/broad_phase.html#_CPPv4NK3ipc11SpatialHash29detect_edge_vertex_candidatesER15CandidateVectorI19EdgeVertexCandidateERKNSt8optionalI14DistanceFilterEE">ipc::SpatialHash::detect_edge_vertex_candidates (C++ function)</a>
 </li>
       <li><a href="cpp-api/broad_phase.html#_CPPv4NK3ipc11SpatialHash27detect_face_face_candidatesER15CandidateVectorI17FaceFaceCandidateE">ipc::SpatialHash::detect_face_face_candidates (C++ function)</a>
 </li>
-      <li><a href="cpp-api/broad_phase.html#_CPPv4NK3ipc11SpatialHash29detect_face_vertex_candidatesER15CandidateVectorI19FaceVertexCandidateE">ipc::SpatialHash::detect_face_vertex_candidates (C++ function)</a>
+      <li><a href="cpp-api/broad_phase.html#_CPPv4NK3ipc11SpatialHash29detect_face_vertex_candidatesER15CandidateVectorI19FaceVertexCandidateERKNSt8optionalI14DistanceFilterEE">ipc::SpatialHash::detect_face_vertex_candidates (C++ function)</a>
 </li>
-      <li><a href="cpp-api/broad_phase.html#_CPPv4NK3ipc11SpatialHash31detect_vertex_vertex_candidatesER15CandidateVectorI21VertexVertexCandidateE">ipc::SpatialHash::detect_vertex_vertex_candidates (C++ function)</a>
+      <li><a href="cpp-api/broad_phase.html#_CPPv4NK3ipc11SpatialHash31detect_vertex_vertex_candidatesER15CandidateVectorI21VertexVertexCandidateERKNSt8optionalI14DistanceFilterEE">ipc::SpatialHash::detect_vertex_vertex_candidates (C++ function)</a>
 </li>
       <li><a href="cpp-api/broad_phase.html#_CPPv4N3ipc11SpatialHash4implE">ipc::SpatialHash::impl (C++ member)</a>
 </li>
@@ -5502,17 +5530,17 @@
 </li>
       <li><a href="cpp-api/broad_phase.html#_CPPv4N3ipc13SweepAndPrune5clearEv">ipc::SweepAndPrune::clear (C++ function)</a>
 </li>
-      <li><a href="cpp-api/broad_phase.html#_CPPv4NK3ipc13SweepAndPrune27detect_edge_edge_candidatesER15CandidateVectorI17EdgeEdgeCandidateE">ipc::SweepAndPrune::detect_edge_edge_candidates (C++ function)</a>
+      <li><a href="cpp-api/broad_phase.html#_CPPv4NK3ipc13SweepAndPrune27detect_edge_edge_candidatesER15CandidateVectorI17EdgeEdgeCandidateERKNSt8optionalI14DistanceFilterEE">ipc::SweepAndPrune::detect_edge_edge_candidates (C++ function)</a>
 </li>
       <li><a href="cpp-api/broad_phase.html#_CPPv4NK3ipc13SweepAndPrune27detect_edge_face_candidatesER15CandidateVectorI17EdgeFaceCandidateE">ipc::SweepAndPrune::detect_edge_face_candidates (C++ function)</a>
 </li>
-      <li><a href="cpp-api/broad_phase.html#_CPPv4NK3ipc13SweepAndPrune29detect_edge_vertex_candidatesER15CandidateVectorI19EdgeVertexCandidateE">ipc::SweepAndPrune::detect_edge_vertex_candidates (C++ function)</a>
+      <li><a href="cpp-api/broad_phase.html#_CPPv4NK3ipc13SweepAndPrune29detect_edge_vertex_candidatesER15CandidateVectorI19EdgeVertexCandidateERKNSt8optionalI14DistanceFilterEE">ipc::SweepAndPrune::detect_edge_vertex_candidates (C++ function)</a>
 </li>
       <li><a href="cpp-api/broad_phase.html#_CPPv4NK3ipc13SweepAndPrune27detect_face_face_candidatesER15CandidateVectorI17FaceFaceCandidateE">ipc::SweepAndPrune::detect_face_face_candidates (C++ function)</a>
 </li>
-      <li><a href="cpp-api/broad_phase.html#_CPPv4NK3ipc13SweepAndPrune29detect_face_vertex_candidatesER15CandidateVectorI19FaceVertexCandidateE">ipc::SweepAndPrune::detect_face_vertex_candidates (C++ function)</a>
+      <li><a href="cpp-api/broad_phase.html#_CPPv4NK3ipc13SweepAndPrune29detect_face_vertex_candidatesER15CandidateVectorI19FaceVertexCandidateERKNSt8optionalI14DistanceFilterEE">ipc::SweepAndPrune::detect_face_vertex_candidates (C++ function)</a>
 </li>
-      <li><a href="cpp-api/broad_phase.html#_CPPv4NK3ipc13SweepAndPrune31detect_vertex_vertex_candidatesER15CandidateVectorI21VertexVertexCandidateE">ipc::SweepAndPrune::detect_vertex_vertex_candidates (C++ function)</a>
+      <li><a href="cpp-api/broad_phase.html#_CPPv4NK3ipc13SweepAndPrune31detect_vertex_vertex_candidatesER15CandidateVectorI21VertexVertexCandidateERKNSt8optionalI14DistanceFilterEE">ipc::SweepAndPrune::detect_vertex_vertex_candidates (C++ function)</a>
 </li>
       <li><a href="cpp-api/broad_phase.html#_CPPv4N3ipc13SweepAndPrune12ee_sort_axisE">ipc::SweepAndPrune::ee_sort_axis (C++ member)</a>
 </li>
@@ -5550,17 +5578,17 @@
 </li>
       <li><a href="cpp-api/broad_phase.html#_CPPv4N3ipc20SweepAndTiniestQueue5clearEv">ipc::SweepAndTiniestQueue::clear (C++ function)</a>
 </li>
-      <li><a href="cpp-api/broad_phase.html#_CPPv4NK3ipc20SweepAndTiniestQueue27detect_edge_edge_candidatesER15CandidateVectorI17EdgeEdgeCandidateE">ipc::SweepAndTiniestQueue::detect_edge_edge_candidates (C++ function)</a>
+      <li><a href="cpp-api/broad_phase.html#_CPPv4NK3ipc20SweepAndTiniestQueue27detect_edge_edge_candidatesER15CandidateVectorI17EdgeEdgeCandidateERKNSt8optionalI14DistanceFilterEE">ipc::SweepAndTiniestQueue::detect_edge_edge_candidates (C++ function)</a>
 </li>
       <li><a href="cpp-api/broad_phase.html#_CPPv4NK3ipc20SweepAndTiniestQueue27detect_edge_face_candidatesER15CandidateVectorI17EdgeFaceCandidateE">ipc::SweepAndTiniestQueue::detect_edge_face_candidates (C++ function)</a>
 </li>
-      <li><a href="cpp-api/broad_phase.html#_CPPv4NK3ipc20SweepAndTiniestQueue29detect_edge_vertex_candidatesER15CandidateVectorI19EdgeVertexCandidateE">ipc::SweepAndTiniestQueue::detect_edge_vertex_candidates (C++ function)</a>
+      <li><a href="cpp-api/broad_phase.html#_CPPv4NK3ipc20SweepAndTiniestQueue29detect_edge_vertex_candidatesER15CandidateVectorI19EdgeVertexCandidateERKNSt8optionalI14DistanceFilterEE">ipc::SweepAndTiniestQueue::detect_edge_vertex_candidates (C++ function)</a>
 </li>
       <li><a href="cpp-api/broad_phase.html#_CPPv4NK3ipc20SweepAndTiniestQueue27detect_face_face_candidatesER15CandidateVectorI17FaceFaceCandidateE">ipc::SweepAndTiniestQueue::detect_face_face_candidates (C++ function)</a>
 </li>
-      <li><a href="cpp-api/broad_phase.html#_CPPv4NK3ipc20SweepAndTiniestQueue29detect_face_vertex_candidatesER15CandidateVectorI19FaceVertexCandidateE">ipc::SweepAndTiniestQueue::detect_face_vertex_candidates (C++ function)</a>
+      <li><a href="cpp-api/broad_phase.html#_CPPv4NK3ipc20SweepAndTiniestQueue29detect_face_vertex_candidatesER15CandidateVectorI19FaceVertexCandidateERKNSt8optionalI14DistanceFilterEE">ipc::SweepAndTiniestQueue::detect_face_vertex_candidates (C++ function)</a>
 </li>
-      <li><a href="cpp-api/broad_phase.html#_CPPv4NK3ipc20SweepAndTiniestQueue31detect_vertex_vertex_candidatesER15CandidateVectorI21VertexVertexCandidateE">ipc::SweepAndTiniestQueue::detect_vertex_vertex_candidates (C++ function)</a>
+      <li><a href="cpp-api/broad_phase.html#_CPPv4NK3ipc20SweepAndTiniestQueue31detect_vertex_vertex_candidatesER15CandidateVectorI21VertexVertexCandidateERKNSt8optionalI14DistanceFilterEE">ipc::SweepAndTiniestQueue::detect_vertex_vertex_candidates (C++ function)</a>
 </li>
       <li><a href="cpp-api/broad_phase.html#_CPPv4NK3ipc20SweepAndTiniestQueue4nameEv">ipc::SweepAndTiniestQueue::name (C++ function)</a>
 </li>
@@ -5966,6 +5994,8 @@
 <table style="width: 100%" class="indextable genindextable"><tr>
   <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="python-api/collision_mesh.html#ipctk.CollisionMesh.map_displacements">map_displacements() (ipctk.CollisionMesh method)</a>
+</li>
+      <li><a href="python-api/broad_phase.html#ipctk.BroadPhase.DistanceFilter.margin">margin (ipctk.BroadPhase.DistanceFilter property)</a>
 </li>
       <li><a href="cpp-api/utils.html#_CPPv49Matrix12d">Matrix12d (C++ type)</a>
 </li>
@@ -6540,10 +6570,10 @@
 </li>
       <li><a href="python-api/tangential_collisions.html#ipctk.TangentialCollision">TangentialCollision (class in ipctk)</a>
 </li>
-  </ul></td>
-  <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="python-api/tangential_collisions.html#ipctk.TangentialCollisions">TangentialCollisions (class in ipctk)</a>
 </li>
+  </ul></td>
+  <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="python-api/potentials.html#ipctk.TangentialPotential">TangentialPotential (class in ipctk)</a>
 </li>
       <li><a href="python-api/potentials.html#ipctk.TangentialPotential.DiffWRT">TangentialPotential.DiffWRT (class in ipctk)</a>
@@ -6564,6 +6594,8 @@
         <li><a href="python-api/candidates.html#ipctk.VertexVertexCandidate.thickness">(ipctk.VertexVertexCandidate method)</a>
 </li>
       </ul></li>
+      <li><a href="python-api/broad_phase.html#ipctk.BroadPhase.DistanceFilter.threshold_sq">threshold_sq() (ipctk.BroadPhase.DistanceFilter method)</a>
+</li>
       <li><a href="python-api/ccd.html#ipctk.TightInclusionCCD">TightInclusionCCD (class in ipctk)</a>
 </li>
       <li><a href="python-api/collision_mesh.html#ipctk.CollisionMesh.to_full_dof">to_full_dof() (ipctk.CollisionMesh method)</a>
