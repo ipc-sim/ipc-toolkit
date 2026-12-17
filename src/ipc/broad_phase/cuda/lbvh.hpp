@@ -79,11 +79,10 @@ public:
 
     /// @brief Where two LBVHs' vertices sit in the vertex ids
     /// can_vertices_collide sees in a two-tree query: vertex v of this LBVH
-    /// is self + v, and vertex v of the other is other + v. Both are zero
-    /// when value-initialized.
+    /// is self + v, and vertex v of the other is other + v.
     struct VertexOffsets {
-        index_t self;  ///< The offset of this LBVH's vertex ids.
-        index_t other; ///< The offset of the other LBVH's vertex ids.
+        index_t self = 0;  ///< The offset of this LBVH's vertex ids.
+        index_t other = 0; ///< The offset of the other LBVH's vertex ids.
     };
 
     /// @brief Get the name of the broad phase method.

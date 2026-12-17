@@ -26,10 +26,11 @@ New Features |:rocket:|
 - Expose the intersection coordinates of an edge–triangle intersection through a new :cpp:func:`ipc::edge_triangle_intersection` overload, which reports the barycentric coordinates :math:`(u, v)` on the triangle and the parameter :math:`t` along the edge (`#245 <https://github.com/ipc-sim/ipc-toolkit/pull/245>`_).
 - Add :cpp:func:`ipc::CollisionMesh::face_normals`, computing the unit normal of each face for a given set of vertex positions (3D only) (`#245 <https://github.com/ipc-sim/ipc-toolkit/pull/245>`_).
 - Add :cpp:class:`ipc::cuda::LBVH`, a GPU broad phase that builds the vertex/edge/face AABBs and BVHs and runs the traversal and shared-vertex filtering on the device, producing the same candidates as :cpp:class:`ipc::LBVH` for any vertex filter (`#260 <https://github.com/ipc-sim/ipc-toolkit/pull/260>`_). Requires ``IPC_TOOLKIT_WITH_CUDA``; selectable through ``BroadPhaseMethod::LBVH_CUDA``.
-- Add two-tree queries to :cpp:class:`ipc::cuda::LBVH`: another LBVH's leaves descend its BVHs, for every pair of primitive types, as :cpp:class:`ipc::LBVH`'s queries against ``LBVH::Leaves`` do (`#321 <https://github.com/ipc-sim/ipc-toolkit/pull/321>`_). ``VertexOffsets`` places both LBVHs' vertices in the numbering the vertex filter sees. :cpp:class:`ipc::LBVH` gains the edge-face, face-edge, and face-face queries against ``Leaves``.
 
   - The Apetrei :cite:p:`Apetrei2014FastAS` bottom-up build, the BVH descent, and the shared-vertex exclusion are one ``ipc::details`` implementation shared by the CPU and CUDA broad phases; each platform supplies only its parallel launch, its sort, and its atomics.
   - ``detect_*_candidates_device()`` return a view of the candidate pairs left on the device for a GPU-native pipeline.
+
+- Add two-tree queries to :cpp:class:`ipc::cuda::LBVH`: another LBVH's leaves descend its BVHs, for every pair of primitive types, as :cpp:class:`ipc::LBVH`'s queries against ``LBVH::Leaves`` do (`#321 <https://github.com/ipc-sim/ipc-toolkit/pull/321>`_). ``VertexOffsets`` places both LBVHs' vertices in the numbering the vertex filter sees. :cpp:class:`ipc::LBVH` gains the edge-face, face-edge, and face-face queries against ``Leaves``.
 
 API Changes |:wrench:|
 ~~~~~~~~~~~~~~~~~~~~~~

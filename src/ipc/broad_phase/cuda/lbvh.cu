@@ -695,7 +695,9 @@ namespace {
     struct DeviceVertexFilter {
         struct Term {
             CollisionFilter::Term::Kind kind;
-            size_t n;          ///< The *_BELOW threshold.
+            /// The *_BELOW threshold. Signed so it compares with the
+            /// device's int32_t vertex ids without a sign conversion.
+            long long n;
             const int* labels; ///< Device labels of DIFFERENT_LABELS.
         };
 
@@ -709,15 +711,19 @@ namespace {
                 const Term& t = terms[k];
 
                 bool pass;
-                switch (terms[k].kind) {
+                switch (t.kind) {
                 case CollisionFilter::Term::Kind::DIFFERENT_LABELS:
                     pass = t.labels[vi] != t.labels[vj];
+                    break;
                 case CollisionFilter::Term::Kind::EITHER_BELOW:
                     pass = vi < t.n || vj < t.n;
+                    break;
                 case CollisionFilter::Term::Kind::EXACTLY_ONE_BELOW:
                     pass = (vi < t.n) != (vj < t.n);
+                    break;
                 default:
                     pass = true;
+                    break;
                 }
 
                 if (!pass) {
@@ -1179,10 +1185,24 @@ namespace {
     {
         out.n_terms = 0;
         const std::vector<CollisionFilter::Term>* terms = filter.terms();
-        if (terms == nullptr
-            || terms->size() > size_t(LBVH::Impl::MAX_FILTER_TERMS)) {
+        const bool fits = terms != nullptr
+            && terms->size() <= size_t(LBVH::Impl::MAX_FILTER_TERMS);
+
+        // Free the label slots this filter does not use, so a replaced
+        // filter's labels are not held on the host or the device.
+        for (size_t k = 0; k < size_t(LBVH::Impl::MAX_FILTER_TERMS); ++k) {
+            const bool uses_labels = fits && k < terms->size()
+                && (*terms)[k].kind
+                    == CollisionFilter::Term::Kind::DIFFERENT_LABELS;
+            if (!uses_labels) {
+                impl.filter_label_sources[k].reset();
+                impl.filter_labels[k].release();
+            }
+        }
+        if (!fits) {
             return false;
         }
+
         for (size_t k = 0; k < terms->size(); ++k) {
             const CollisionFilter::Term& term = (*terms)[k];
             DeviceVertexFilter::Term& t = out.terms[k];
