@@ -372,6 +372,30 @@ TEST_CASE(
                 return std::make_pair(c.vertex_id, c.face_id);
             }));
     }
+    {
+        CandidateVector<EdgeFaceCandidate> found;
+        lbvh.detect_edge_face_candidates(other_leaves, accept_all, found);
+        check(
+            this_edge_boxes, other_face_boxes, pairs(found, [](const auto& c) {
+                return std::make_pair(c.edge_id, c.face_id);
+            }));
+    }
+    {
+        CandidateVector<EdgeFaceCandidate> found;
+        lbvh.detect_face_edge_candidates(other_leaves, accept_all, found);
+        check(
+            this_face_boxes, other_edge_boxes, pairs(found, [](const auto& c) {
+                return std::make_pair(c.face_id, c.edge_id);
+            }));
+    }
+    {
+        CandidateVector<FaceFaceCandidate> found;
+        lbvh.detect_face_face_candidates(other_leaves, accept_all, found);
+        check(
+            this_face_boxes, other_face_boxes, pairs(found, [](const auto& c) {
+                return std::make_pair(c.face0_id, c.face1_id);
+            }));
+    }
 }
 
 TEST_CASE("LBVH single-primitive trees", "[broad_phase][lbvh]")

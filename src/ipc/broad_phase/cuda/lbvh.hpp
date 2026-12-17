@@ -12,6 +12,19 @@
 
 namespace ipc::cuda {
 
+/// @brief Where two LBVHs' vertices sit in the vertex ids
+/// can_vertices_collide sees in a two-tree query: vertex v of this LBVH is
+/// self + v, and vertex v of the other is other + v.
+///
+/// We define this outside LBVH because its members have default values, and
+/// a nested struct's default values cannot be used in LBVH's own default
+/// arguments (`offsets = {}`) before LBVH is complete. Use it as
+/// LBVH::VertexOffsets.
+struct LBVHVertexOffsets {
+    index_t self = 0;  ///< The offset of this LBVH's vertex ids.
+    index_t other = 0; ///< The offset of the other LBVH's vertex ids.
+};
+
 /// @brief GPU Linear Bounding Volume Hierarchy (LBVH) broad phase.
 ///
 /// A first-class GPU counterpart to ipc::LBVH: it builds the vertex/edge/face
@@ -26,10 +39,10 @@ namespace ipc::cuda {
 ///
 /// Detection runs the BVH descent (AABB overlap + triangular dedup) and the
 /// connectivity (shared-vertex) exclusion on the device. The user vertex filter
-/// (can_vertices_collide) is honored on the device only when it is the default
-/// accept-all filter; a non-trivial filter is applied on the host while
-/// materializing the device-emitted (connectivity-filtered) candidates. Either
-/// way the output matches the CPU ipc::LBVH exactly for any filter.
+/// (can_vertices_collide) runs on the device too when it is made of built-in
+/// filters (see CollisionFilter::terms() and filters_on_device()); any other
+/// filter is applied on the host while materializing the device-emitted
+/// candidates. Either way the output matches the CPU ipc::LBVH exactly.
 ///
 /// All device-side primitive and vertex ids are 32-bit, independent of
 /// ipc::index_t: ipc::LBVH::Node stores its primitive id as an int32_t, which
@@ -70,11 +83,14 @@ public:
     /// The pointer addresses device memory owned by this LBVH and stays valid
     /// until the next detect_*() or detect_*_device() call of the SAME
     /// candidate type (both variants share one buffer per type), or until
-    /// clear(), build(), or destruction.
+    /// clear(), build(), or destruction. The two-tree queries share a buffer
+    /// of their own; see detect_vertex_vertex_candidates(const LBVH&, ...).
     struct DeviceCandidateView {
         const CandidatePair* pairs = nullptr; ///< Device pointer to the pairs.
         size_t size = 0;                      ///< Number of candidate pairs.
     };
+
+    using VertexOffsets = LBVHVertexOffsets;
 
     /// @brief Get the name of the broad phase method.
     std::string name() const override { return "LBVH (CUDA)"; }
@@ -149,14 +165,20 @@ public:
     /// @brief Clear any built data. Device memory is retained for reuse.
     void clear() override;
 
+    /// @brief Whether can_vertices_collide runs on the device, so the
+    /// device candidate views are exact.
+    /// @return True for the accept-all filter and for an intersection of at
+    /// most four built-in filters (see CollisionFilter::terms()).
+    bool filters_on_device() const;
+
     // ------------------------------------------------------------------
     // BroadPhase interface (host-materializing). The BVH descent (AABB overlap
     // + triangular dedup) and the mesh-connectivity (shared-vertex) exclusion
-    // both run on the device. The user vertex filter is applied on the host
-    // only when it is not accept-all (see can_*_collide); the output matches
-    // the CPU ipc::LBVH exactly for any filter. Like every BroadPhase, these
-    // clear the output vector first. Each invalidates any DeviceCandidateView
-    // of the same type.
+    // both run on the device, and so does the user vertex filter when
+    // filters_on_device(); otherwise it is applied on the host (see
+    // can_*_collide). The output matches the CPU ipc::LBVH exactly for any
+    // filter. Like every BroadPhase, these clear the output vector first.
+    // Each invalidates any DeviceCandidateView of the same type.
 
     void detect_vertex_vertex_candidates(
         CandidateVector<VertexVertexCandidate>& candidates,
@@ -181,13 +203,13 @@ public:
 
     // ------------------------------------------------------------------
     // Device-resident candidate accessors (GPU-native pipeline). Each runs the
-    // filtered traversal and returns a view of the connectivity-filtered pairs
-    // left on the device. The distance-typed ones also take an optional
+    // filtered traversal and returns a view of the pairs left on the device.
+    // The distance-typed ones also take an optional
     // BroadPhase::DistanceFilter, with the same rules as the detect_*()
-    // overloads. For the default (accept-all) vertex filter the view
-    // is the exact candidate set; otherwise it is a connectivity-filtered
-    // superset the caller must trim with the user vertex filter. See
-    // DeviceCandidateView for the view's lifetime.
+    // overloads. When filters_on_device() the view is the exact candidate set;
+    // otherwise it is a connectivity-filtered superset the caller must trim
+    // with the user vertex filter. See DeviceCandidateView for the view's
+    // lifetime.
 
     DeviceCandidateView detect_vertex_vertex_candidates_device(
         const std::optional<DistanceFilter>& distance_filter =
@@ -203,6 +225,91 @@ public:
             std::nullopt) const;
     DeviceCandidateView detect_edge_face_candidates_device() const;
     DeviceCandidateView detect_face_face_candidates_device() const;
+
+    // ------------------------------------------------------------------
+    // Two-tree queries between this LBVH and another, the GPU counterparts of
+    // ipc::LBVH's queries against LBVH::Leaves: the other LBVH's leaves
+    // descend this LBVH's BVHs, so this should be the one with more
+    // primitives. Candidate ids are each LBVH's local primitive ids, in the
+    // order the candidate type lists them.
+    //
+    // This LBVH's can_vertices_collide filters the pairs, seeing each LBVH's
+    // vertices shifted by its VertexOffsets, so both share one numbering
+    // (e.g., a collision mesh whose obstacle vertices follow the dynamic
+    // ones). It runs on the device when filters_on_device(), and otherwise on
+    // the host versions' download; the device versions then return the
+    // unfiltered pairs. No shared-vertex exclusion applies: the two LBVHs
+    // hold different primitives, so they share no vertices.
+    //
+    // Every two-tree query on this LBVH writes the same buffer, so a device
+    // view stays valid until the next two-tree query on this LBVH, or until
+    // clear(), build(), or destruction of this LBVH. The other LBVH is only
+    // read, so it must not be rebuilt during a call.
+
+    /// @brief Candidates (vertex0_id ∈ this, vertex1_id ∈ other).
+    void detect_vertex_vertex_candidates(
+        const LBVH& other,
+        CandidateVector<VertexVertexCandidate>& candidates,
+        VertexOffsets offsets = {}) const;
+    /// @brief Candidates (edge_id ∈ this, vertex_id ∈ other).
+    void detect_edge_vertex_candidates(
+        const LBVH& other,
+        CandidateVector<EdgeVertexCandidate>& candidates,
+        VertexOffsets offsets = {}) const;
+    /// @brief Candidates (edge_id ∈ other, vertex_id ∈ this).
+    void detect_vertex_edge_candidates(
+        const LBVH& other,
+        CandidateVector<EdgeVertexCandidate>& candidates,
+        VertexOffsets offsets = {}) const;
+    /// @brief Candidates (edge0_id ∈ this, edge1_id ∈ other).
+    void detect_edge_edge_candidates(
+        const LBVH& other,
+        CandidateVector<EdgeEdgeCandidate>& candidates,
+        VertexOffsets offsets = {}) const;
+    /// @brief Candidates (face_id ∈ this, vertex_id ∈ other).
+    void detect_face_vertex_candidates(
+        const LBVH& other,
+        CandidateVector<FaceVertexCandidate>& candidates,
+        VertexOffsets offsets = {}) const;
+    /// @brief Candidates (face_id ∈ other, vertex_id ∈ this).
+    void detect_vertex_face_candidates(
+        const LBVH& other,
+        CandidateVector<FaceVertexCandidate>& candidates,
+        VertexOffsets offsets = {}) const;
+    /// @brief Candidates (edge_id ∈ this, face_id ∈ other).
+    void detect_edge_face_candidates(
+        const LBVH& other,
+        CandidateVector<EdgeFaceCandidate>& candidates,
+        VertexOffsets offsets = {}) const;
+    /// @brief Candidates (edge_id ∈ other, face_id ∈ this).
+    void detect_face_edge_candidates(
+        const LBVH& other,
+        CandidateVector<EdgeFaceCandidate>& candidates,
+        VertexOffsets offsets = {}) const;
+    /// @brief Candidates (face0_id ∈ this, face1_id ∈ other).
+    void detect_face_face_candidates(
+        const LBVH& other,
+        CandidateVector<FaceFaceCandidate>& candidates,
+        VertexOffsets offsets = {}) const;
+
+    DeviceCandidateView detect_vertex_vertex_candidates_device(
+        const LBVH& other, VertexOffsets offsets = {}) const;
+    DeviceCandidateView detect_edge_vertex_candidates_device(
+        const LBVH& other, VertexOffsets offsets = {}) const;
+    DeviceCandidateView detect_vertex_edge_candidates_device(
+        const LBVH& other, VertexOffsets offsets = {}) const;
+    DeviceCandidateView detect_edge_edge_candidates_device(
+        const LBVH& other, VertexOffsets offsets = {}) const;
+    DeviceCandidateView detect_face_vertex_candidates_device(
+        const LBVH& other, VertexOffsets offsets = {}) const;
+    DeviceCandidateView detect_vertex_face_candidates_device(
+        const LBVH& other, VertexOffsets offsets = {}) const;
+    DeviceCandidateView detect_edge_face_candidates_device(
+        const LBVH& other, VertexOffsets offsets = {}) const;
+    DeviceCandidateView detect_face_edge_candidates_device(
+        const LBVH& other, VertexOffsets offsets = {}) const;
+    DeviceCandidateView detect_face_face_candidates_device(
+        const LBVH& other, VertexOffsets offsets = {}) const;
 
     // ------------------------------------------------------------------
     // Sizes (cheap; no device->host node copy).
@@ -254,9 +361,9 @@ protected:
         Eigen::ConstRef<Eigen::MatrixXi> faces) override;
 
     // Host-side collision filters, used to trim the device-emitted candidates
-    // only when the user vertex filter is not accept-all (the device already
-    // excludes shared-vertex pairs). Mirror ipc::LBVH, backed by host copies
-    // of the connectivity.
+    // only when the user vertex filter cannot run on the device (the device
+    // already excludes shared-vertex pairs). Mirror ipc::LBVH, backed by host
+    // copies of the connectivity.
     bool can_edge_vertex_collide(size_t ei, size_t vi) const override;
     bool can_edges_collide(size_t eai, size_t ebi) const override;
     bool can_face_vertex_collide(size_t fi, size_t vi) const override;
