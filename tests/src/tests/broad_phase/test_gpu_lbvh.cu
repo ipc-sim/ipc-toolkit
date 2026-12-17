@@ -836,6 +836,39 @@ TEST_CASE(
     }
 }
 
+// Candidates::build reaches cuda::LBVH through the per-vertex inflation
+// build, which must still leave the positions the device cull measures from.
+TEST_CASE(
+    "GPU LBVH distance filter through Candidates::build",
+    "[broad_phase][lbvh][cuda][gpu][distance_filter]")
+{
+    tests::skip_if_no_cuda_device();
+
+    Eigen::MatrixXd vertices;
+    Eigen::MatrixXi edges, faces;
+    REQUIRE(tests::load_mesh("cloth_ball92.ply", vertices, edges, faces));
+
+    const double dhat = 1e-3
+        * (vertices.colwise().maxCoeff() - vertices.colwise().minCoeff())
+              .norm();
+
+    CollisionMesh mesh(vertices, edges, faces);
+
+    ipc::cuda::LBVH plain, filtered;
+    Candidates plain_candidates, filtered_candidates;
+    plain_candidates.build(mesh, vertices, dhat / 2, &plain);
+    filtered_candidates.build(
+        mesh, vertices, dhat / 2, &filtered, /*all_types=*/false,
+        BroadPhase::DistanceFilter { dhat });
+
+    CHECK(
+        filtered_candidates.ee_candidates.size()
+        < plain_candidates.ee_candidates.size());
+    CHECK(
+        filtered_candidates.fv_candidates.size()
+        < plain_candidates.fv_candidates.size());
+}
+
 // The CUDA mirror of "LBVH distance filter ignores thickness meshes" in
 // test_lbvh.cpp: Candidates::build drops the filter for thickness meshes, so
 // the filtered output must be the plain AABB set, not a culled one.

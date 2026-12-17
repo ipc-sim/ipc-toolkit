@@ -1218,24 +1218,7 @@ void LBVH::build(
     Eigen::ConstRef<Eigen::MatrixXi> faces,
     const double inflation_radius)
 {
-    // A static box is a temporal one whose endpoints coincide. The dynamic
-    // build notices the two refs alias and uploads the vertices only once.
-    build(vertices, vertices, edges, faces, inflation_radius);
-
-    // The dynamic build's clear() forgot any earlier positions. The ones now
-    // resident in vertices_t0 are column-major and dim-wide; the filtered
-    // detects want them row-major and 3-wide.
-    const int n_vertices = static_cast<int>(vertices.rows());
-    if (n_vertices == 0) {
-        return;
-    }
-    IPC_TOOLKIT_PROFILE_BLOCK("pack_positions");
-    Impl& device = impl();
-    device.static_positions.resize(3 * size_t(n_vertices));
-    pack_positions_kernel<<<kernel_grid_size(n_vertices), KERNEL_BLOCK_SIZE>>>(
-        device.vertices_t0.data(), n_vertices, dim,
-        device.static_positions.data());
-    IPC_TOOLKIT_CUDA_CHECK(cudaGetLastError());
+    build(vertices, edges, faces, inflation_radius, Eigen::VectorXd());
 }
 
 void LBVH::build(
@@ -1257,7 +1240,24 @@ void LBVH::build(
     const double inflation_radius,
     Eigen::ConstRef<Eigen::VectorXd> vertex_inflation)
 {
+    // A static box is a temporal one whose endpoints coincide. The dynamic
+    // build notices the two refs alias and uploads the vertices only once.
     build(vertices, vertices, edges, faces, inflation_radius, vertex_inflation);
+
+    // The dynamic build's clear() forgot any earlier positions. The ones now
+    // resident in vertices_t0 are column-major and dim-wide; the filtered
+    // detects want them row-major and 3-wide.
+    const int n_vertices = static_cast<int>(vertices.rows());
+    if (n_vertices == 0) {
+        return;
+    }
+    IPC_TOOLKIT_PROFILE_BLOCK("pack_positions");
+    Impl& device = impl();
+    device.static_positions.resize(3 * size_t(n_vertices));
+    pack_positions_kernel<<<kernel_grid_size(n_vertices), KERNEL_BLOCK_SIZE>>>(
+        device.vertices_t0.data(), n_vertices, dim,
+        device.static_positions.data());
+    IPC_TOOLKIT_CUDA_CHECK(cudaGetLastError());
 }
 
 void LBVH::build(
