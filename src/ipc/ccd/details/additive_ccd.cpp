@@ -238,21 +238,51 @@ IPC_TOOLKIT_HOST_DEVICE bool additive_edge_edge_ccd(
         warnings);
 }
 
-// The compiler derives each signature from the template, so an instantiation
-// can never drift from its definition.
-#define IPC_INSTANTIATE(f, ...) template decltype(f<__VA_ARGS__>) f<__VA_ARGS__>
+#define IPC_INSTANTIATE_ADDITIVE_CCD_DIM(T, DIM)                               \
+    template bool additive_point_point_ccd<T, DIM>(                            \
+        Eigen::ConstRef<Eigen::Vector<T, DIM>>,                                \
+        Eigen::ConstRef<Eigen::Vector<T, DIM>>,                                \
+        Eigen::ConstRef<Eigen::Vector<T, DIM>>,                                \
+        Eigen::ConstRef<Eigen::Vector<T, DIM>>, T&, T, T, T, long,             \
+        AdditiveCCDWarnings*);                                                 \
+    template bool additive_point_edge_ccd<T, DIM>(                             \
+        Eigen::ConstRef<Eigen::Vector<T, DIM>>,                                \
+        Eigen::ConstRef<Eigen::Vector<T, DIM>>,                                \
+        Eigen::ConstRef<Eigen::Vector<T, DIM>>,                                \
+        Eigen::ConstRef<Eigen::Vector<T, DIM>>,                                \
+        Eigen::ConstRef<Eigen::Vector<T, DIM>>,                                \
+        Eigen::ConstRef<Eigen::Vector<T, DIM>>, T&, T, T, T, long,             \
+        AdditiveCCDWarnings*)
 
-#define IPC_INSTANTIATE_ADDITIVE_CCD(T)                                        \
-    IPC_INSTANTIATE(additive_point_point_ccd, T, 2);                           \
-    IPC_INSTANTIATE(additive_point_point_ccd, T, 3);                           \
-    IPC_INSTANTIATE(additive_point_edge_ccd, T, 2);                            \
-    IPC_INSTANTIATE(additive_point_edge_ccd, T, 3);                            \
-    IPC_INSTANTIATE(additive_point_triangle_ccd, T);                           \
-    IPC_INSTANTIATE(additive_edge_edge_ccd, T)
+#define IPC_INSTANTIATE_ADDITIVE_CCD_3D(T)                                     \
+    template bool additive_point_triangle_ccd<T>(                              \
+        Eigen::ConstRef<Eigen::Vector3<T>>,                                    \
+        Eigen::ConstRef<Eigen::Vector3<T>>,                                    \
+        Eigen::ConstRef<Eigen::Vector3<T>>,                                    \
+        Eigen::ConstRef<Eigen::Vector3<T>>,                                    \
+        Eigen::ConstRef<Eigen::Vector3<T>>,                                    \
+        Eigen::ConstRef<Eigen::Vector3<T>>,                                    \
+        Eigen::ConstRef<Eigen::Vector3<T>>,                                    \
+        Eigen::ConstRef<Eigen::Vector3<T>>, T&, T, T, T, long,                 \
+        AdditiveCCDWarnings*);                                                 \
+    template bool additive_edge_edge_ccd<T>(                                   \
+        Eigen::ConstRef<Eigen::Vector3<T>>,                                    \
+        Eigen::ConstRef<Eigen::Vector3<T>>,                                    \
+        Eigen::ConstRef<Eigen::Vector3<T>>,                                    \
+        Eigen::ConstRef<Eigen::Vector3<T>>,                                    \
+        Eigen::ConstRef<Eigen::Vector3<T>>,                                    \
+        Eigen::ConstRef<Eigen::Vector3<T>>,                                    \
+        Eigen::ConstRef<Eigen::Vector3<T>>,                                    \
+        Eigen::ConstRef<Eigen::Vector3<T>>, T&, T, T, T, long,                 \
+        AdditiveCCDWarnings*)
 
 #if IPC_TOOLKIT_INSTANTIATE_DEVICE_SCALARS
-IPC_INSTANTIATE_ADDITIVE_CCD(float);
-IPC_INSTANTIATE_ADDITIVE_CCD(double);
+IPC_INSTANTIATE_ADDITIVE_CCD_DIM(float, 2);
+IPC_INSTANTIATE_ADDITIVE_CCD_DIM(float, 3);
+IPC_INSTANTIATE_ADDITIVE_CCD_DIM(double, 2);
+IPC_INSTANTIATE_ADDITIVE_CCD_DIM(double, 3);
+IPC_INSTANTIATE_ADDITIVE_CCD_3D(float);
+IPC_INSTANTIATE_ADDITIVE_CCD_3D(double);
 #endif
 
 } // namespace ipc::detail
