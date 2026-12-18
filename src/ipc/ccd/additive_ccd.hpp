@@ -12,6 +12,7 @@
 
 #include <ipc/config.hpp>
 #include <ipc/ccd/narrow_phase_ccd.hpp>
+#include <ipc/distance/distance_type.hpp>
 #include <ipc/math/scalar_math.hpp>
 #include <ipc/utils/eigen_ext.hpp>
 
@@ -19,6 +20,7 @@
 
 #include <cassert>
 #include <limits>
+#include <type_traits>
 
 namespace ipc {
 
@@ -212,7 +214,7 @@ namespace detail {
     ///
     /// The fixed-size core of AdditiveCCD::point_point_ccd().
     ///
-    /// @copydetails ipc::additive_point_point_ccd
+    /// Takes the positions of ipc::additive_point_point_ccd(), already in T.
     ///
     /// @tparam T The scalar type (float or double).
     /// @tparam DIM The dimension (2 or 3).
@@ -233,7 +235,7 @@ namespace detail {
     ///
     /// The fixed-size core of AdditiveCCD::point_edge_ccd().
     ///
-    /// @copydetails ipc::additive_point_edge_ccd
+    /// Takes the positions of ipc::additive_point_edge_ccd(), already in T.
     ///
     /// @tparam T The scalar type (float or double).
     /// @tparam DIM The dimension (2 or 3).
@@ -256,7 +258,7 @@ namespace detail {
     ///
     /// The fixed-size core of AdditiveCCD::point_triangle_ccd().
     ///
-    /// @copydetails ipc::additive_point_triangle_ccd
+    /// Takes the positions of ipc::additive_point_triangle_ccd(), already in T.
     ///
     /// @tparam T The scalar type (float or double).
     template <typename T>
@@ -280,7 +282,7 @@ namespace detail {
     ///
     /// The fixed-size core of AdditiveCCD::edge_edge_ccd().
     ///
-    /// @copydetails ipc::additive_edge_edge_ccd
+    /// Takes the positions of ipc::additive_edge_edge_ccd(), already in T.
     ///
     /// @tparam T The scalar type (float or double).
     template <typename T>
@@ -299,6 +301,123 @@ namespace detail {
         T conservative_rescaling,
         long max_iterations,
         AdditiveCCDWarnings* warnings = nullptr);
+
+    /// @brief Cast points to T, shifting them by their mean first if T is
+    /// narrower than their precision S.
+    ///
+    /// The shift happens in S, before the cast. Casting first would round the
+    /// absolute positions to T and lose bits the shift cannot recover. When T
+    /// is not narrower the cast is exact, so we do not shift: it would only add
+    /// rounding. We sum left to right so the host and device get the same bits.
+    ///
+    /// @tparam T The precision to cast to.
+    /// @tparam S The precision of the points.
+    /// @tparam DIM The dimension of each point.
+    /// @tparam K The number of points.
+    /// @param points The points to shift.
+    /// @param[out] out The shifted points, in T.
+    template <typename T, typename S, int DIM, int K>
+    IPC_TOOLKIT_HOST_DEVICE void shift_and_cast(
+        const Eigen::Vector<S, DIM> (&points)[K],
+        Eigen::Vector<T, DIM> (&out)[K])
+    {
+        if constexpr (sizeof(T) < sizeof(S)) {
+            Eigen::Vector<S, DIM> mean = points[0];
+            for (int k = 1; k < K; ++k) {
+                mean += points[k];
+            }
+            mean /= S(K);
+            for (int k = 0; k < K; ++k) {
+                out[k] = (points[k] - mean).template cast<T>();
+            }
+        } else {
+            for (int k = 0; k < K; ++k) {
+                out[k] = points[k].template cast<T>();
+            }
+        }
+    }
+
+    /// @brief The precision a query computes in: Compute, or S if it is void.
+    template <typename Compute, typename S>
+    using compute_t = std::conditional_t<std::is_void_v<Compute>, S, Compute>;
+
+    /// @brief Run a query on points in precision T.
+    ///
+    /// Casts the points to T (shifting them first if that narrows them, see
+    /// shift_and_cast()), converts the scalar parameters, runs the core, and
+    /// converts the time of impact back, when there is one.
+    ///
+    /// @tparam T The precision to compute in.
+    /// @tparam S The precision of the points and the parameters.
+    /// @tparam DIM The dimension of each point.
+    /// @tparam K The number of points.
+    /// @param points The query's points.
+    /// @param[out] toi The time of impact, when one is found.
+    /// @param min_distance The minimum separation.
+    /// @param tmax The latest time of impact to report.
+    /// @param conservative_rescaling The rescaling, in (0, 1].
+    /// @param core Callable taking the points in T, then toi, min_distance,
+    ///     tmax and conservative_rescaling in T, and running the core.
+    /// @return Whether the core found a collision.
+    template <typename T, typename S, int DIM, int K, typename Core>
+    IPC_TOOLKIT_HOST_DEVICE bool run_in(
+        const Eigen::Vector<S, DIM> (&points)[K],
+        S& toi,
+        const S min_distance,
+        const S tmax,
+        const S conservative_rescaling,
+        const Core& core)
+    {
+        Eigen::Vector<T, DIM> x[K];
+        shift_and_cast(points, x);
+        T toi_t = 0;
+        const bool hit =
+            core(x, toi_t, T(min_distance), T(tmax), T(conservative_rescaling));
+        if (hit) {
+            toi = S(toi_t);
+        }
+        return hit;
+    }
+
+    /// @brief Whether T would treat the edges of an edge-edge query as
+    /// parallel at either end of the step where S would not.
+    ///
+    /// The edge-edge distance in a narrower precision treats edges as exactly
+    /// parallel below a larger angle (see edge_edge_parallel_threshold()) and
+    /// ignores the angle between them. Near contact that can misjudge the
+    /// distance by far more than rounding, since the edges' separation along
+    /// their length changes by up to their length times the angle, and the
+    /// distance can be smaller than that. Edges parallel in both precisions
+    /// are fine.
+    ///
+    /// @tparam T The precision a query would compute in.
+    /// @tparam S The precision of the points.
+    /// @param points The first edge's endpoints, then the second's, at t = 0,
+    ///     and then the same at t = 1.
+    /// @return Whether sin²(angle) is in [threshold(S), threshold(T)) at
+    ///     either end.
+    template <typename T, typename S>
+    IPC_TOOLKIT_HOST_DEVICE bool
+    edges_misclassified_as_parallel(const Eigen::Vector3<S> (&points)[8])
+    {
+        const S in_s = S(edge_edge_parallel_threshold<S>());
+        const S in_t = S(edge_edge_parallel_threshold<T>());
+        for (int o = 0; o < 8; o += 4) {
+            const Eigen::Vector3<S> a = points[o + 1] - points[o];
+            const Eigen::Vector3<S> b = points[o + 3] - points[o + 2];
+            const S cx = a[1] * b[2] - a[2] * b[1];
+            const S cy = a[2] * b[0] - a[0] * b[2];
+            const S cz = a[0] * b[1] - a[1] * b[0];
+            // sin² = |a × b|² / (|a|² |b|²), multiplied through so that a
+            // zero-length edge does not count.
+            const S cross_sq = cx * cx + cy * cy + cz * cz;
+            const S scale = a.squaredNorm() * b.squaredNorm();
+            if (cross_sq >= in_s * scale && cross_sq < in_t * scale) {
+                return true;
+            }
+        }
+        return false;
+    }
 } // namespace detail
 
 /// @brief Additive CCD between two points of any dimension, on host or device.
@@ -306,6 +425,12 @@ namespace detail {
 /// On its own it reports toi = 0 for points starting within the minimum
 /// separation, as a standalone query does.
 ///
+/// With a Compute narrower than the positions' precision, we first shift the
+/// points by their mean in the positions' precision and then cast them. Float
+/// positions far from the origin lose the low bits that matter near contact,
+/// and shifting before the cast keeps them.
+///
+/// @tparam Compute The precision to compute in, or void for the positions' own.
 /// @param p0_t0 The initial position of the first point.
 /// @param p1_t0 The initial position of the second point.
 /// @param p0_t1 The final position of the first point.
@@ -318,6 +443,7 @@ namespace detail {
 /// @param[out] warnings Where to record what a host should log, or null.
 /// @return Whether the points come within min_distance by tmax.
 template <
+    typename Compute = void,
     typename DerivedP0A,
     typename DerivedP1A,
     typename DerivedP0B,
@@ -334,11 +460,18 @@ IPC_TOOLKIT_HOST_DEVICE bool additive_point_point_ccd(
     const long max_iterations,
     detail::AdditiveCCDWarnings* warnings = nullptr)
 {
-    using T = typename DerivedP0A::Scalar;
+    using S = typename DerivedP0A::Scalar;
+    using T = detail::compute_t<Compute, S>;
     return with_dim(p0_t0, [&](const auto dim_tag) {
-        return detail::additive_point_point_ccd<T, decltype(dim_tag)::value>(
-            p0_t0, p1_t0, p0_t1, p1_t1, toi, min_distance, tmax,
-            conservative_rescaling, max_iterations, warnings);
+        constexpr int DIM = decltype(dim_tag)::value;
+        const Eigen::Vector<S, DIM> points[4] = { p0_t0, p1_t0, p0_t1, p1_t1 };
+        return detail::run_in<T>(
+            points, toi, min_distance, tmax, conservative_rescaling,
+            [&](const auto& x, T& t, const T md, const T tm, const T rs) {
+                return detail::additive_point_point_ccd<T, DIM>(
+                    x[0], x[1], x[2], x[3], t, md, tm, rs, max_iterations,
+                    warnings);
+            });
     });
 }
 
@@ -348,6 +481,10 @@ IPC_TOOLKIT_HOST_DEVICE bool additive_point_point_ccd(
 /// On its own it reports toi = 0 for a point and an edge starting within the
 /// minimum separation, as a standalone query does.
 ///
+/// As additive_point_point_ccd(), a narrower Compute shifts the points by their
+/// mean before casting them.
+///
+/// @tparam Compute The precision to compute in, or void for the positions' own.
 /// @param p_t0 The initial position of the point.
 /// @param e0_t0 The initial position of the first endpoint of the edge.
 /// @param e1_t0 The initial position of the second endpoint of the edge.
@@ -362,6 +499,7 @@ IPC_TOOLKIT_HOST_DEVICE bool additive_point_point_ccd(
 /// @param[out] warnings Where to record what a host should log, or null.
 /// @return Whether the point and edge come within min_distance by tmax.
 template <
+    typename Compute = void,
     typename DerivedPA,
     typename DerivedE0A,
     typename DerivedE1A,
@@ -382,11 +520,19 @@ IPC_TOOLKIT_HOST_DEVICE bool additive_point_edge_ccd(
     const long max_iterations,
     detail::AdditiveCCDWarnings* warnings = nullptr)
 {
-    using T = typename DerivedPA::Scalar;
+    using S = typename DerivedPA::Scalar;
+    using T = detail::compute_t<Compute, S>;
     return with_dim(p_t0, [&](const auto dim_tag) {
-        return detail::additive_point_edge_ccd<T, decltype(dim_tag)::value>(
-            p_t0, e0_t0, e1_t0, p_t1, e0_t1, e1_t1, toi, min_distance, tmax,
-            conservative_rescaling, max_iterations, warnings);
+        constexpr int DIM = decltype(dim_tag)::value;
+        const Eigen::Vector<S, DIM> points[6] = { p_t0, e0_t0, e1_t0,
+                                                  p_t1, e0_t1, e1_t1 };
+        return detail::run_in<T>(
+            points, toi, min_distance, tmax, conservative_rescaling,
+            [&](const auto& x, T& t, const T md, const T tm, const T rs) {
+                return detail::additive_point_edge_ccd<T, DIM>(
+                    x[0], x[1], x[2], x[3], x[4], x[5], t, md, tm, rs,
+                    max_iterations, warnings);
+            });
     });
 }
 
@@ -395,6 +541,10 @@ IPC_TOOLKIT_HOST_DEVICE bool additive_point_edge_ccd(
 /// On its own it reports toi = 0 for a point and a triangle starting within the
 /// minimum separation, as a standalone query does.
 ///
+/// As additive_point_point_ccd(), a narrower Compute shifts the points by their
+/// mean before casting them.
+///
+/// @tparam Compute The precision to compute in, or void for the positions' own.
 /// @param p_t0 The initial position of the point.
 /// @param t0_t0 The initial position of the first vertex of the triangle.
 /// @param t1_t0 The initial position of the second vertex of the triangle.
@@ -411,6 +561,7 @@ IPC_TOOLKIT_HOST_DEVICE bool additive_point_edge_ccd(
 /// @param[out] warnings Where to record what a host should log, or null.
 /// @return Whether the point and triangle come within min_distance by tmax.
 template <
+    typename Compute = void,
     typename DerivedPA,
     typename DerivedT0A,
     typename DerivedT1A,
@@ -435,9 +586,17 @@ IPC_TOOLKIT_HOST_DEVICE bool additive_point_triangle_ccd(
     const long max_iterations,
     detail::AdditiveCCDWarnings* warnings = nullptr)
 {
-    return detail::additive_point_triangle_ccd<typename DerivedPA::Scalar>(
-        p_t0, t0_t0, t1_t0, t2_t0, p_t1, t0_t1, t1_t1, t2_t1, toi, min_distance,
-        tmax, conservative_rescaling, max_iterations, warnings);
+    using S = typename DerivedPA::Scalar;
+    using T = detail::compute_t<Compute, S>;
+    const Eigen::Vector3<S> points[8] = { p_t0, t0_t0, t1_t0, t2_t0,
+                                          p_t1, t0_t1, t1_t1, t2_t1 };
+    return detail::run_in<T>(
+        points, toi, min_distance, tmax, conservative_rescaling,
+        [&](const auto& x, T& t, const T md, const T tm, const T rs) {
+            return detail::additive_point_triangle_ccd<T>(
+                x[0], x[1], x[2], x[3], x[4], x[5], x[6], x[7], t, md, tm, rs,
+                max_iterations, warnings);
+        });
 }
 
 /// @brief Additive CCD between two edges, on host or device.
@@ -445,6 +604,15 @@ IPC_TOOLKIT_HOST_DEVICE bool additive_point_triangle_ccd(
 /// On its own it reports toi = 0 for edges starting within the minimum
 /// separation, as a standalone query does.
 ///
+/// As additive_point_point_ccd(), a narrower Compute shifts the points by their
+/// mean before casting them. The narrower precision treats edges as parallel
+/// below a larger angle than the positions' precision does, and it misjudges
+/// the distance between edges in that range near contact. We leave it to the
+/// caller to run those pairs in the positions' precision: they are rare, and
+/// routing them inside this function would add the wider core to every kernel
+/// that calls it. See detail::edges_misclassified_as_parallel().
+///
+/// @tparam Compute The precision to compute in, or void for the positions' own.
 /// @param ea0_t0 The initial position of the first endpoint of the first edge.
 /// @param ea1_t0 The initial position of the second endpoint of the first edge.
 /// @param eb0_t0 The initial position of the first endpoint of the second edge.
@@ -461,6 +629,7 @@ IPC_TOOLKIT_HOST_DEVICE bool additive_point_triangle_ccd(
 /// @param[out] warnings Where to record what a host should log, or null.
 /// @return Whether the edges come within min_distance by tmax.
 template <
+    typename Compute = void,
     typename DerivedEA0A,
     typename DerivedEA1A,
     typename DerivedEB0A,
@@ -485,9 +654,17 @@ IPC_TOOLKIT_HOST_DEVICE bool additive_edge_edge_ccd(
     const long max_iterations,
     detail::AdditiveCCDWarnings* warnings = nullptr)
 {
-    return detail::additive_edge_edge_ccd<typename DerivedEA0A::Scalar>(
-        ea0_t0, ea1_t0, eb0_t0, eb1_t0, ea0_t1, ea1_t1, eb0_t1, eb1_t1, toi,
-        min_distance, tmax, conservative_rescaling, max_iterations, warnings);
+    using S = typename DerivedEA0A::Scalar;
+    using T = detail::compute_t<Compute, S>;
+    const Eigen::Vector3<S> points[8] = { ea0_t0, ea1_t0, eb0_t0, eb1_t0,
+                                          ea0_t1, ea1_t1, eb0_t1, eb1_t1 };
+    return detail::run_in<T>(
+        points, toi, min_distance, tmax, conservative_rescaling,
+        [&](const auto& x, T& t, const T md, const T tm, const T rs) {
+            return detail::additive_edge_edge_ccd<T>(
+                x[0], x[1], x[2], x[3], x[4], x[5], x[6], x[7], t, md, tm, rs,
+                max_iterations, warnings);
+        });
 }
 
 /// @brief The additive CCD iteration of [Li et al. 2021].
@@ -541,13 +718,17 @@ IPC_TOOLKIT_HOST_DEVICE bool additive_ccd(
         warnings->small_gap = gap < std::numeric_limits<Scalar>::epsilon();
     }
 
+    const Vector x0 = x;
     toi = 0;
     for (long i = 0; max_iterations < 0 || i < max_iterations; ++i) {
         // tₗ = η ⋅ (d - ξ) / lₚ = η ⋅ (d² - ξ²) / (lₚ ⋅ (d + ξ))
         const Scalar toi_lower_bound = conservative_rescaling * d_func
             / ((d + min_distance) * max_disp_mag);
 
-        x += toi_lower_bound * dx;
+        // We recompute x from the accumulated time instead of adding each step
+        // to it. Near contact the steps are tiny next to x, so every addition
+        // rounds, and in float thousands of them drift x off the trajectory.
+        x = x0 + (toi + toi_lower_bound) * dx;
 
         d_sq = distance_squared(x);
         d = numext::sqrt(d_sq);

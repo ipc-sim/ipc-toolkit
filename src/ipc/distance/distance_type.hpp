@@ -4,6 +4,7 @@
 #include <ipc/utils/eigen_ext.hpp>
 
 #include <cassert>
+#include <limits>
 #include <type_traits>
 
 namespace ipc {
@@ -191,6 +192,30 @@ namespace detail {
         Eigen::ConstRef<Eigen::Vector3<T>> ea1,
         Eigen::ConstRef<Eigen::Vector3<T>> eb0,
         Eigen::ConstRef<Eigen::Vector3<T>> eb1);
+
+    /// @brief The relative sin² below which two edges count as parallel in T.
+    ///
+    /// Two edges are parallel when sin²(θ) < threshold, scaled by the product
+    /// of their squared lengths. A relative threshold handles short, nearly
+    /// collinear segments, which an absolute one could not.
+    ///
+    /// The cross product u×v cancels for nearly parallel edges, leaving an
+    /// absolute error of ≈ε‖u‖‖v‖ per component, so sin²(θ) cannot be
+    /// resolved below ≈ε². The threshold must therefore scale with the
+    /// precision of T: 2.5e-16 is tuned for double (≈1.13ε), but in single
+    /// precision it sits ~57× *below* the noise floor, which would make the
+    /// parallel branch unreachable.
+    ///
+    /// @tparam T The scalar type.
+    /// @return The threshold.
+    template <typename T>
+    IPC_TOOLKIT_HOST_DEVICE constexpr T edge_edge_parallel_threshold()
+    {
+        return static_cast<T>(
+            2.5e-16
+            * (static_cast<double>(std::numeric_limits<T>::epsilon())
+               / std::numeric_limits<double>::epsilon()));
+    }
 } // namespace detail
 
 // --- EigenExpression wrappers ---
