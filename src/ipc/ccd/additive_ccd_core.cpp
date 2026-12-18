@@ -4,40 +4,33 @@
 #include "additive_ccd.hpp"
 
 #include <ipc/distance/edge_edge.hpp>
+#include <ipc/distance/point_edge.hpp>
+#include <ipc/distance/point_point.hpp>
 #include <ipc/distance/point_triangle.hpp>
 
 namespace ipc::detail {
 
 namespace {
-    template <typename T>
-    IPC_TOOLKIT_HOST_DEVICE Eigen::Vector<T, 12> stack(
-        Eigen::ConstRef<Eigen::Vector3<T>> a,
-        Eigen::ConstRef<Eigen::Vector3<T>> b,
-        Eigen::ConstRef<Eigen::Vector3<T>> c,
-        Eigen::ConstRef<Eigen::Vector3<T>> d)
+    /// @brief Stack DIM-vectors into one vector, in argument order.
+    template <typename T, int DIM, typename... Vectors>
+    IPC_TOOLKIT_HOST_DEVICE Eigen::Vector<T, int(sizeof...(Vectors)) * DIM>
+    stack(const Vectors&... vectors)
     {
-        Eigen::Vector<T, 12> x;
-        x.template segment<3>(0) = a;
-        x.template segment<3>(3) = b;
-        x.template segment<3>(6) = c;
-        x.template segment<3>(9) = d;
+        Eigen::Vector<T, int(sizeof...(Vectors)) * DIM> x;
+        int i = 0;
+        ((x.template segment<DIM>(DIM * i++) = vectors), ...);
         return x;
     }
 
-    /// @brief Remove the mean of four displacements, in the order the host
-    /// always summed them, so both give the same bits.
-    template <typename T>
-    IPC_TOOLKIT_HOST_DEVICE void subtract_mean(
-        Eigen::Vector3<T>& a,
-        Eigen::Vector3<T>& b,
-        Eigen::Vector3<T>& c,
-        Eigen::Vector3<T>& d)
+    /// @brief Remove the mean from each displacement. We sum left to right so
+    /// the host and device get the same bits.
+    template <typename Vector, typename... Vectors>
+    IPC_TOOLKIT_HOST_DEVICE void subtract_mean(Vector& first, Vectors&... rest)
     {
-        const Eigen::Vector3<T> mean = (a + b + c + d) / T(4);
-        a -= mean;
-        b -= mean;
-        c -= mean;
-        d -= mean;
+        using T = typename Vector::Scalar;
+        const Vector mean = (first + ... + rest) / T(1 + sizeof...(rest));
+        first -= mean;
+        ((rest -= mean), ...);
     }
 
     template <typename T> IPC_TOOLKIT_HOST_DEVICE T larger(const T a, const T b)
@@ -51,6 +44,89 @@ namespace {
         return b < a ? b : a;
     }
 } // namespace
+
+template <typename T, int DIM>
+IPC_TOOLKIT_HOST_DEVICE bool additive_point_point_ccd(
+    Eigen::ConstRef<Eigen::Vector<T, DIM>> p0_t0,
+    Eigen::ConstRef<Eigen::Vector<T, DIM>> p1_t0,
+    Eigen::ConstRef<Eigen::Vector<T, DIM>> p0_t1,
+    Eigen::ConstRef<Eigen::Vector<T, DIM>> p1_t1,
+    T& toi,
+    const T min_distance,
+    const T tmax,
+    const T conservative_rescaling,
+    const long max_iterations,
+    AdditiveCCDWarnings* warnings)
+{
+    if (point_point_distance<T, DIM>(p0_t0, p1_t0)
+        <= min_distance * min_distance) {
+        toi = 0;
+        return true;
+    }
+
+    Eigen::Vector<T, DIM> dp0 = p0_t1 - p0_t0;
+    Eigen::Vector<T, DIM> dp1 = p1_t1 - p1_t0;
+    subtract_mean(dp0, dp1);
+
+    const T max_disp_mag = dp0.norm() + dp1.norm();
+    if (max_disp_mag == 0) {
+        return false;
+    }
+
+    const auto distance_squared = [](const Eigen::Vector<T, 2 * DIM>& x) {
+        return point_point_distance<T, DIM>(
+            x.template head<DIM>(), x.template tail<DIM>());
+    };
+
+    return additive_ccd(
+        stack<T, DIM>(p0_t0, p1_t0), stack<T, DIM>(dp0, dp1), distance_squared,
+        max_disp_mag, toi, min_distance, tmax, conservative_rescaling,
+        max_iterations, warnings);
+}
+
+template <typename T, int DIM>
+IPC_TOOLKIT_HOST_DEVICE bool additive_point_edge_ccd(
+    Eigen::ConstRef<Eigen::Vector<T, DIM>> p_t0,
+    Eigen::ConstRef<Eigen::Vector<T, DIM>> e0_t0,
+    Eigen::ConstRef<Eigen::Vector<T, DIM>> e1_t0,
+    Eigen::ConstRef<Eigen::Vector<T, DIM>> p_t1,
+    Eigen::ConstRef<Eigen::Vector<T, DIM>> e0_t1,
+    Eigen::ConstRef<Eigen::Vector<T, DIM>> e1_t1,
+    T& toi,
+    const T min_distance,
+    const T tmax,
+    const T conservative_rescaling,
+    const long max_iterations,
+    AdditiveCCDWarnings* warnings)
+{
+    if (point_edge_distance<T, DIM>(p_t0, e0_t0, e1_t0)
+        <= min_distance * min_distance) {
+        toi = 0;
+        return true;
+    }
+
+    Eigen::Vector<T, DIM> dp = p_t1 - p_t0;
+    Eigen::Vector<T, DIM> de0 = e0_t1 - e0_t0;
+    Eigen::Vector<T, DIM> de1 = e1_t1 - e1_t0;
+    subtract_mean(dp, de0, de1);
+
+    const T max_disp_mag =
+        dp.norm() + numext::sqrt(larger(de0.squaredNorm(), de1.squaredNorm()));
+    if (max_disp_mag == 0) {
+        return false;
+    }
+
+    const auto distance_squared = [](const Eigen::Vector<T, 3 * DIM>& x) {
+        return point_edge_distance<T, DIM>(
+            x.template head<DIM>(), x.template segment<DIM>(DIM),
+            x.template tail<DIM>());
+    };
+
+    return additive_ccd(
+        stack<T, DIM>(p_t0, e0_t0, e1_t0), stack<T, DIM>(dp, de0, de1),
+        distance_squared, max_disp_mag, toi, min_distance, tmax,
+        conservative_rescaling, max_iterations, warnings);
+}
 
 template <typename T>
 IPC_TOOLKIT_HOST_DEVICE bool additive_point_triangle_ccd(
@@ -95,7 +171,7 @@ IPC_TOOLKIT_HOST_DEVICE bool additive_point_triangle_ccd(
     };
 
     return additive_ccd(
-        stack<T>(p_t0, t0_t0, t1_t0, t2_t0), stack<T>(dp, dt0, dt1, dt2),
+        stack<T, 3>(p_t0, t0_t0, t1_t0, t2_t0), stack<T, 3>(dp, dt0, dt1, dt2),
         distance_squared, max_disp_mag, toi, min_distance, tmax,
         conservative_rescaling, max_iterations, warnings);
 }
@@ -157,12 +233,29 @@ IPC_TOOLKIT_HOST_DEVICE bool additive_edge_edge_ccd(
     };
 
     return additive_ccd(
-        stack<T>(ea0_t0, ea1_t0, eb0_t0, eb1_t0),
-        stack<T>(dea0, dea1, deb0, deb1), distance_squared, max_disp_mag, toi,
-        min_distance, tmax, conservative_rescaling, max_iterations, warnings);
+        stack<T, 3>(ea0_t0, ea1_t0, eb0_t0, eb1_t0),
+        stack<T, 3>(dea0, dea1, deb0, deb1), distance_squared, max_disp_mag,
+        toi, min_distance, tmax, conservative_rescaling, max_iterations,
+        warnings);
 }
 
-#define IPC_INSTANTIATE_ADDITIVE_CCD(T)                                        \
+#define IPC_INSTANTIATE_ADDITIVE_CCD_DIM(T, DIM)                               \
+    template bool additive_point_point_ccd<T, DIM>(                            \
+        Eigen::ConstRef<Eigen::Vector<T, DIM>>,                                \
+        Eigen::ConstRef<Eigen::Vector<T, DIM>>,                                \
+        Eigen::ConstRef<Eigen::Vector<T, DIM>>,                                \
+        Eigen::ConstRef<Eigen::Vector<T, DIM>>, T&, T, T, T, long,             \
+        AdditiveCCDWarnings*);                                                 \
+    template bool additive_point_edge_ccd<T, DIM>(                             \
+        Eigen::ConstRef<Eigen::Vector<T, DIM>>,                                \
+        Eigen::ConstRef<Eigen::Vector<T, DIM>>,                                \
+        Eigen::ConstRef<Eigen::Vector<T, DIM>>,                                \
+        Eigen::ConstRef<Eigen::Vector<T, DIM>>,                                \
+        Eigen::ConstRef<Eigen::Vector<T, DIM>>,                                \
+        Eigen::ConstRef<Eigen::Vector<T, DIM>>, T&, T, T, T, long,             \
+        AdditiveCCDWarnings*)
+
+#define IPC_INSTANTIATE_ADDITIVE_CCD_3D(T)                                     \
     template bool additive_point_triangle_ccd<T>(                              \
         Eigen::ConstRef<Eigen::Vector3<T>>,                                    \
         Eigen::ConstRef<Eigen::Vector3<T>>,                                    \
@@ -185,8 +278,12 @@ IPC_TOOLKIT_HOST_DEVICE bool additive_edge_edge_ccd(
         AdditiveCCDWarnings*)
 
 #if IPC_TOOLKIT_INSTANTIATE_DEVICE_SCALARS
-IPC_INSTANTIATE_ADDITIVE_CCD(float);
-IPC_INSTANTIATE_ADDITIVE_CCD(double);
+IPC_INSTANTIATE_ADDITIVE_CCD_DIM(float, 2);
+IPC_INSTANTIATE_ADDITIVE_CCD_DIM(float, 3);
+IPC_INSTANTIATE_ADDITIVE_CCD_DIM(double, 2);
+IPC_INSTANTIATE_ADDITIVE_CCD_DIM(double, 3);
+IPC_INSTANTIATE_ADDITIVE_CCD_3D(float);
+IPC_INSTANTIATE_ADDITIVE_CCD_3D(double);
 #endif
 
 } // namespace ipc::detail

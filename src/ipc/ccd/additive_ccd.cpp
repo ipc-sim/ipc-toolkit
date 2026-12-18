@@ -28,28 +28,11 @@
 #include <ipc/distance/point_point.hpp>
 #include <ipc/distance/point_triangle.hpp>
 
+#include <type_traits>
+
 namespace ipc {
 
 namespace {
-    template <typename... Args> void subtract_mean(Args&... args)
-    {
-        constexpr double n = sizeof...(args);
-        static_assert(n > 0, "At least one argument is required");
-
-        using T = typename std::tuple_element<0, std::tuple<Args...>>::type;
-        const int dim = std::get<0>(std::tuple<const Args&...>(args...)).size();
-
-        T mean = T::Zero(dim);
-        for (const T& value : { args... }) {
-            mean += value;
-        }
-        mean /= n;
-
-        for (T* value : { &args... }) {
-            (*value) -= mean;
-        }
-    }
-
     /// @brief Log what an additive CCD query recorded.
     void log_warnings(const detail::AdditiveCCDWarnings& warnings)
     {
@@ -65,17 +48,6 @@ namespace {
                 "small (gap={:g})?",
                 warnings.gap);
         }
-    }
-
-    VectorMax12d stack(Eigen::ConstRef<VectorMax3d> x) { return x; }
-
-    template <typename... Args>
-    VectorMax12d stack(Eigen::ConstRef<VectorMax3d> x0, const Args&... args)
-    {
-        VectorMax12d x(x0.size() * (1 + sizeof...(args)));
-        x.head(x0.size()) = x0;
-        x.tail(x0.size() * sizeof...(args)) = stack(args...);
-        return x;
     }
 } // namespace
 
@@ -141,28 +113,17 @@ bool AdditiveCCD::point_point_ccd(
         return true;
     }
 
-    VectorMax3d dp0 = p0_t1 - p0_t0;
-    VectorMax3d dp1 = p1_t1 - p1_t0;
-    subtract_mean(dp0, dp1);
-
-    const double max_disp_mag = dp0.norm() + dp1.norm();
-    if (max_disp_mag == 0) {
-        return false;
-    }
-
-    auto distance_squared = [dim](Eigen::ConstRef<VectorMax12d> x) {
-        return point_point_distance(x.head(dim), x.tail(dim));
+    const auto run = [&](const auto dim_tag) {
+        constexpr int DIM = decltype(dim_tag)::value;
+        detail::AdditiveCCDWarnings warnings;
+        const bool hit = detail::additive_point_point_ccd<double, DIM>(
+            p0_t0, p1_t0, p0_t1, p1_t1, toi, adj_min_distance, tmax,
+            rescaling_for(mode), max_iterations, &warnings);
+        log_warnings(warnings);
+        return hit;
     };
-
-    const VectorMax12d x = stack(p0_t0, p1_t0);
-    const VectorMax12d dx = stack(dp0, dp1);
-
-    detail::AdditiveCCDWarnings warnings;
-    const bool hit = detail::additive_ccd(
-        x, dx, distance_squared, max_disp_mag, toi, adj_min_distance, tmax,
-        rescaling_for(mode), max_iterations, &warnings);
-    log_warnings(warnings);
-    return hit;
+    return dim == 2 ? run(std::integral_constant<int, 2>())
+                    : run(std::integral_constant<int, 3>());
 }
 
 bool AdditiveCCD::point_edge_ccd(
@@ -188,31 +149,17 @@ bool AdditiveCCD::point_edge_ccd(
         return true;
     }
 
-    VectorMax3d dp = p_t1 - p_t0;
-    VectorMax3d de0 = e0_t1 - e0_t0;
-    VectorMax3d de1 = e1_t1 - e1_t0;
-    subtract_mean(dp, de0, de1);
-
-    const double max_disp_mag =
-        dp.norm() + std::sqrt(std::max(de0.squaredNorm(), de1.squaredNorm()));
-    if (max_disp_mag == 0) {
-        return false;
-    }
-
-    auto distance_squared = [dim](Eigen::ConstRef<VectorMax12d> x) {
-        return point_edge_distance(
-            x.head(dim), x.segment(dim, dim), x.tail(dim));
+    const auto run = [&](const auto dim_tag) {
+        constexpr int DIM = decltype(dim_tag)::value;
+        detail::AdditiveCCDWarnings warnings;
+        const bool hit = detail::additive_point_edge_ccd<double, DIM>(
+            p_t0, e0_t0, e1_t0, p_t1, e0_t1, e1_t1, toi, adj_min_distance, tmax,
+            rescaling_for(mode), max_iterations, &warnings);
+        log_warnings(warnings);
+        return hit;
     };
-
-    const VectorMax12d x = stack(p_t0, e0_t0, e1_t0);
-    const VectorMax12d dx = stack(dp, de0, de1);
-
-    detail::AdditiveCCDWarnings warnings;
-    const bool hit = detail::additive_ccd(
-        x, dx, distance_squared, max_disp_mag, toi, adj_min_distance, tmax,
-        rescaling_for(mode), max_iterations, &warnings);
-    log_warnings(warnings);
-    return hit;
+    return dim == 2 ? run(std::integral_constant<int, 2>())
+                    : run(std::integral_constant<int, 3>());
 }
 
 bool AdditiveCCD::point_triangle_ccd(
