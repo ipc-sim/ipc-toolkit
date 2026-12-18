@@ -19,3 +19,5 @@ set(SOURCES
 )
 
 target_sources(ipc_toolkit PRIVATE ${SOURCES})
+
+add_subdirectory(details)

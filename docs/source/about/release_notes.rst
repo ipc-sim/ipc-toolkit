@@ -31,6 +31,7 @@ New Features |:rocket:|
   - ``detect_*_candidates_device()`` return a view of the candidate pairs left on the device for a GPU-native pipeline.
 
 - Add two-tree queries to :cpp:class:`ipc::cuda::LBVH`: another LBVH's leaves descend its BVHs, for every pair of primitive types, as :cpp:class:`ipc::LBVH`'s queries against ``LBVH::Leaves`` do (`#321 <https://github.com/ipc-sim/ipc-toolkit/pull/321>`_). ``VertexOffsets`` places both LBVHs' vertices in the numbering the vertex filter sees. :cpp:class:`ipc::LBVH` gains the edge-face, face-edge, and face-face queries against ``Leaves``.
+- Run additive CCD in CUDA device code: ``detail::additive_point_triangle_ccd`` and ``detail::additive_edge_edge_ccd`` are host/device and instantiated for ``float`` and ``double``, and :cpp:class:`ipc::AdditiveCCD` calls them, so the host and device share one implementation (`#324 <https://github.com/ipc-sim/ipc-toolkit/pull/324>`_).
 
 API Changes |:wrench:|
 ~~~~~~~~~~~~~~~~~~~~~~
