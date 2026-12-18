@@ -210,22 +210,12 @@ namespace detail {
 
     /// @brief Additive CCD between two points, on host or device.
     ///
-    /// The fixed-size core of AdditiveCCD::point_point_ccd(); see
-    /// additive_point_triangle_ccd().
+    /// The fixed-size core of AdditiveCCD::point_point_ccd().
+    ///
+    /// @copydetails ipc::additive_point_point_ccd
     ///
     /// @tparam T The scalar type (float or double).
     /// @tparam DIM The dimension (2 or 3).
-    /// @param p0_t0 The initial position of the first point.
-    /// @param p1_t0 The initial position of the second point.
-    /// @param p0_t1 The final position of the first point.
-    /// @param p1_t1 The final position of the second point.
-    /// @param[out] toi The time of impact, when one is found.
-    /// @param min_distance The minimum separation.
-    /// @param tmax The latest time of impact to report.
-    /// @param conservative_rescaling The rescaling, in (0, 1].
-    /// @param max_iterations The iteration cap, or a negative value for none.
-    /// @param[out] warnings Where to record what a host should log, or null.
-    /// @return Whether the points come within min_distance by tmax.
     template <typename T, int DIM>
     IPC_TOOLKIT_HOST_DEVICE bool additive_point_point_ccd(
         Eigen::ConstRef<Eigen::Vector<T, DIM>> p0_t0,
@@ -241,24 +231,12 @@ namespace detail {
 
     /// @brief Additive CCD between a point and an edge, on host or device.
     ///
-    /// The fixed-size core of AdditiveCCD::point_edge_ccd(); see
-    /// additive_point_triangle_ccd().
+    /// The fixed-size core of AdditiveCCD::point_edge_ccd().
+    ///
+    /// @copydetails ipc::additive_point_edge_ccd
     ///
     /// @tparam T The scalar type (float or double).
     /// @tparam DIM The dimension (2 or 3).
-    /// @param p_t0 The initial position of the point.
-    /// @param e0_t0 The initial position of the first endpoint of the edge.
-    /// @param e1_t0 The initial position of the second endpoint of the edge.
-    /// @param p_t1 The final position of the point.
-    /// @param e0_t1 The final position of the first endpoint of the edge.
-    /// @param e1_t1 The final position of the second endpoint of the edge.
-    /// @param[out] toi The time of impact, when one is found.
-    /// @param min_distance The minimum separation.
-    /// @param tmax The latest time of impact to report.
-    /// @param conservative_rescaling The rescaling, in (0, 1].
-    /// @param max_iterations The iteration cap, or a negative value for none.
-    /// @param[out] warnings Where to record what a host should log, or null.
-    /// @return Whether the point and edge come within min_distance by tmax.
     template <typename T, int DIM>
     IPC_TOOLKIT_HOST_DEVICE bool additive_point_edge_ccd(
         Eigen::ConstRef<Eigen::Vector<T, DIM>> p_t0,
@@ -276,27 +254,11 @@ namespace detail {
 
     /// @brief Additive CCD between a point and a triangle, on host or device.
     ///
-    /// The fixed-size core of AdditiveCCD::point_triangle_ccd(), which calls
-    /// it after handling its query mode. On its own it reports toi = 0 for
-    /// objects starting within the minimum separation, as a standalone query
-    /// does.
+    /// The fixed-size core of AdditiveCCD::point_triangle_ccd().
+    ///
+    /// @copydetails ipc::additive_point_triangle_ccd
     ///
     /// @tparam T The scalar type (float or double).
-    /// @param p_t0 The initial position of the point.
-    /// @param t0_t0 The initial position of the first vertex of the triangle.
-    /// @param t1_t0 The initial position of the second vertex of the triangle.
-    /// @param t2_t0 The initial position of the third vertex of the triangle.
-    /// @param p_t1 The final position of the point.
-    /// @param t0_t1 The final position of the first vertex of the triangle.
-    /// @param t1_t1 The final position of the second vertex of the triangle.
-    /// @param t2_t1 The final position of the third vertex of the triangle.
-    /// @param[out] toi The time of impact, when one is found.
-    /// @param min_distance The minimum separation.
-    /// @param tmax The latest time of impact to report.
-    /// @param conservative_rescaling The rescaling, in (0, 1].
-    /// @param max_iterations The iteration cap, or a negative value for none.
-    /// @param[out] warnings Where to record what a host should log, or null.
-    /// @return Whether the point and triangle come within min_distance by tmax.
     template <typename T>
     IPC_TOOLKIT_HOST_DEVICE bool additive_point_triangle_ccd(
         Eigen::ConstRef<Eigen::Vector3<T>> p_t0,
@@ -316,25 +278,11 @@ namespace detail {
 
     /// @brief Additive CCD between two edges, on host or device.
     ///
-    /// The fixed-size core of AdditiveCCD::edge_edge_ccd(); see
-    /// additive_point_triangle_ccd().
+    /// The fixed-size core of AdditiveCCD::edge_edge_ccd().
+    ///
+    /// @copydetails ipc::additive_edge_edge_ccd
     ///
     /// @tparam T The scalar type (float or double).
-    /// @param ea0_t0 The initial position of the first endpoint of the first edge.
-    /// @param ea1_t0 The initial position of the second endpoint of the first edge.
-    /// @param eb0_t0 The initial position of the first endpoint of the second edge.
-    /// @param eb1_t0 The initial position of the second endpoint of the second edge.
-    /// @param ea0_t1 The final position of the first endpoint of the first edge.
-    /// @param ea1_t1 The final position of the second endpoint of the first edge.
-    /// @param eb0_t1 The final position of the first endpoint of the second edge.
-    /// @param eb1_t1 The final position of the second endpoint of the second edge.
-    /// @param[out] toi The time of impact, when one is found.
-    /// @param min_distance The minimum separation.
-    /// @param tmax The latest time of impact to report.
-    /// @param conservative_rescaling The rescaling, in (0, 1].
-    /// @param max_iterations The iteration cap, or a negative value for none.
-    /// @param[out] warnings Where to record what a host should log, or null.
-    /// @return Whether the edges come within min_distance by tmax.
     template <typename T>
     IPC_TOOLKIT_HOST_DEVICE bool additive_edge_edge_ccd(
         Eigen::ConstRef<Eigen::Vector3<T>> ea0_t0,
@@ -355,8 +303,8 @@ namespace detail {
 
 /// @brief Additive CCD between two points of any dimension, on host or device.
 ///
-/// Dispatches to the fixed-size core detail::additive_point_point_ccd() on the
-/// points' dimension, which is read at run time when the types leave it open.
+/// On its own it reports toi = 0 for points starting within the minimum
+/// separation, as a standalone query does.
 ///
 /// @param p0_t0 The initial position of the first point.
 /// @param p1_t0 The initial position of the second point.
@@ -387,32 +335,18 @@ IPC_TOOLKIT_HOST_DEVICE bool additive_point_point_ccd(
     detail::AdditiveCCDWarnings* warnings = nullptr)
 {
     using T = typename DerivedP0A::Scalar;
-
-    if constexpr (dim_v<DerivedP0A> == 2) {
-        return detail::additive_point_point_ccd<T, 2>(
+    return with_dim(p0_t0, [&](const auto dim_tag) {
+        return detail::additive_point_point_ccd<T, decltype(dim_tag)::value>(
             p0_t0, p1_t0, p0_t1, p1_t1, toi, min_distance, tmax,
             conservative_rescaling, max_iterations, warnings);
-    } else if constexpr (dim_v<DerivedP0A> == 3) {
-        return detail::additive_point_point_ccd<T, 3>(
-            p0_t0, p1_t0, p0_t1, p1_t1, toi, min_distance, tmax,
-            conservative_rescaling, max_iterations, warnings);
-    } else if (p0_t0.size() == 2) {
-        return detail::additive_point_point_ccd<T, 2>(
-            p0_t0, p1_t0, p0_t1, p1_t1, toi, min_distance, tmax,
-            conservative_rescaling, max_iterations, warnings);
-    } else {
-        assert(p0_t0.size() == 3);
-        return detail::additive_point_point_ccd<T, 3>(
-            p0_t0, p1_t0, p0_t1, p1_t1, toi, min_distance, tmax,
-            conservative_rescaling, max_iterations, warnings);
-    }
+    });
 }
 
 /// @brief Additive CCD between a point and an edge of any dimension, on host
 /// or device.
 ///
-/// Dispatches to the fixed-size core detail::additive_point_edge_ccd() on the
-/// points' dimension, which is read at run time when the types leave it open.
+/// On its own it reports toi = 0 for a point and an edge starting within the
+/// minimum separation, as a standalone query does.
 ///
 /// @param p_t0 The initial position of the point.
 /// @param e0_t0 The initial position of the first endpoint of the edge.
@@ -449,31 +383,17 @@ IPC_TOOLKIT_HOST_DEVICE bool additive_point_edge_ccd(
     detail::AdditiveCCDWarnings* warnings = nullptr)
 {
     using T = typename DerivedPA::Scalar;
-
-    if constexpr (dim_v<DerivedPA> == 2) {
-        return detail::additive_point_edge_ccd<T, 2>(
+    return with_dim(p_t0, [&](const auto dim_tag) {
+        return detail::additive_point_edge_ccd<T, decltype(dim_tag)::value>(
             p_t0, e0_t0, e1_t0, p_t1, e0_t1, e1_t1, toi, min_distance, tmax,
             conservative_rescaling, max_iterations, warnings);
-    } else if constexpr (dim_v<DerivedPA> == 3) {
-        return detail::additive_point_edge_ccd<T, 3>(
-            p_t0, e0_t0, e1_t0, p_t1, e0_t1, e1_t1, toi, min_distance, tmax,
-            conservative_rescaling, max_iterations, warnings);
-    } else if (p_t0.size() == 2) {
-        return detail::additive_point_edge_ccd<T, 2>(
-            p_t0, e0_t0, e1_t0, p_t1, e0_t1, e1_t1, toi, min_distance, tmax,
-            conservative_rescaling, max_iterations, warnings);
-    } else {
-        assert(p_t0.size() == 3);
-        return detail::additive_point_edge_ccd<T, 3>(
-            p_t0, e0_t0, e1_t0, p_t1, e0_t1, e1_t1, toi, min_distance, tmax,
-            conservative_rescaling, max_iterations, warnings);
-    }
+    });
 }
 
 /// @brief Additive CCD between a point and a triangle, on host or device.
 ///
-/// Deduces the scalar type from the arguments and forwards to the fixed-size
-/// core detail::additive_point_triangle_ccd().
+/// On its own it reports toi = 0 for a point and a triangle starting within the
+/// minimum separation, as a standalone query does.
 ///
 /// @param p_t0 The initial position of the point.
 /// @param t0_t0 The initial position of the first vertex of the triangle.
@@ -522,8 +442,8 @@ IPC_TOOLKIT_HOST_DEVICE bool additive_point_triangle_ccd(
 
 /// @brief Additive CCD between two edges, on host or device.
 ///
-/// Deduces the scalar type from the arguments and forwards to the fixed-size
-/// core detail::additive_edge_edge_ccd().
+/// On its own it reports toi = 0 for edges starting within the minimum
+/// separation, as a standalone query does.
 ///
 /// @param ea0_t0 The initial position of the first endpoint of the first edge.
 /// @param ea1_t0 The initial position of the second endpoint of the first edge.

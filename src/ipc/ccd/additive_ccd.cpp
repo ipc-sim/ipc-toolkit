@@ -28,8 +28,6 @@
 #include <ipc/distance/point_point.hpp>
 #include <ipc/distance/point_triangle.hpp>
 
-#include <type_traits>
-
 namespace ipc {
 
 namespace {
@@ -48,6 +46,15 @@ namespace {
                 "small (gap={:g})?",
                 warnings.gap);
         }
+    }
+
+    /// @brief Run a query, giving it somewhere to record warnings, and log them.
+    template <typename Query> bool run_and_log(Query&& query)
+    {
+        detail::AdditiveCCDWarnings warnings;
+        const bool hit = query(&warnings);
+        log_warnings(warnings);
+        return hit;
     }
 } // namespace
 
@@ -103,7 +110,7 @@ bool AdditiveCCD::point_point_ccd(
     const double tmax,
     const NarrowPhaseCCD::Mode mode) const
 {
-    const int dim = p0_t0.size();
+    [[maybe_unused]] const int dim = p0_t0.size();
     assert(dim == p1_t0.size() && dim == p0_t1.size() && dim == p1_t1.size());
 
     const double initial_distance = point_point_distance(p0_t0, p1_t0);
@@ -113,17 +120,14 @@ bool AdditiveCCD::point_point_ccd(
         return true;
     }
 
-    const auto run = [&](const auto dim_tag) {
-        constexpr int DIM = decltype(dim_tag)::value;
-        detail::AdditiveCCDWarnings warnings;
-        const bool hit = detail::additive_point_point_ccd<double, DIM>(
-            p0_t0, p1_t0, p0_t1, p1_t1, toi, adj_min_distance, tmax,
-            rescaling_for(mode), max_iterations, &warnings);
-        log_warnings(warnings);
-        return hit;
-    };
-    return dim == 2 ? run(std::integral_constant<int, 2>())
-                    : run(std::integral_constant<int, 3>());
+    return run_and_log([&](detail::AdditiveCCDWarnings* warnings) {
+        return with_dim(p0_t0, [&](const auto dim_tag) {
+            return detail::additive_point_point_ccd<
+                double, decltype(dim_tag)::value>(
+                p0_t0, p1_t0, p0_t1, p1_t1, toi, adj_min_distance, tmax,
+                rescaling_for(mode), max_iterations, warnings);
+        });
+    });
 }
 
 bool AdditiveCCD::point_edge_ccd(
@@ -138,7 +142,7 @@ bool AdditiveCCD::point_edge_ccd(
     const double tmax,
     const NarrowPhaseCCD::Mode mode) const
 {
-    const int dim = p_t0.size();
+    [[maybe_unused]] const int dim = p_t0.size();
     assert(dim == e0_t0.size() && dim == e1_t0.size());
     assert(dim == p_t1.size() && dim == e0_t1.size() && dim == e1_t1.size());
 
@@ -149,17 +153,14 @@ bool AdditiveCCD::point_edge_ccd(
         return true;
     }
 
-    const auto run = [&](const auto dim_tag) {
-        constexpr int DIM = decltype(dim_tag)::value;
-        detail::AdditiveCCDWarnings warnings;
-        const bool hit = detail::additive_point_edge_ccd<double, DIM>(
-            p_t0, e0_t0, e1_t0, p_t1, e0_t1, e1_t1, toi, adj_min_distance, tmax,
-            rescaling_for(mode), max_iterations, &warnings);
-        log_warnings(warnings);
-        return hit;
-    };
-    return dim == 2 ? run(std::integral_constant<int, 2>())
-                    : run(std::integral_constant<int, 3>());
+    return run_and_log([&](detail::AdditiveCCDWarnings* warnings) {
+        return with_dim(p_t0, [&](const auto dim_tag) {
+            return detail::additive_point_edge_ccd<
+                double, decltype(dim_tag)::value>(
+                p_t0, e0_t0, e1_t0, p_t1, e0_t1, e1_t1, toi, adj_min_distance,
+                tmax, rescaling_for(mode), max_iterations, warnings);
+        });
+    });
 }
 
 bool AdditiveCCD::point_triangle_ccd(
@@ -184,12 +185,12 @@ bool AdditiveCCD::point_triangle_ccd(
         return true;
     }
 
-    detail::AdditiveCCDWarnings warnings;
-    const bool hit = detail::additive_point_triangle_ccd<double>(
-        p_t0, t0_t0, t1_t0, t2_t0, p_t1, t0_t1, t1_t1, t2_t1, toi,
-        adj_min_distance, tmax, rescaling_for(mode), max_iterations, &warnings);
-    log_warnings(warnings);
-    return hit;
+    return run_and_log([&](detail::AdditiveCCDWarnings* warnings) {
+        return detail::additive_point_triangle_ccd<double>(
+            p_t0, t0_t0, t1_t0, t2_t0, p_t1, t0_t1, t1_t1, t2_t1, toi,
+            adj_min_distance, tmax, rescaling_for(mode), max_iterations,
+            warnings);
+    });
 }
 
 bool AdditiveCCD::edge_edge_ccd(
@@ -214,12 +215,12 @@ bool AdditiveCCD::edge_edge_ccd(
         return true;
     }
 
-    detail::AdditiveCCDWarnings warnings;
-    const bool hit = detail::additive_edge_edge_ccd<double>(
-        ea0_t0, ea1_t0, eb0_t0, eb1_t0, ea0_t1, ea1_t1, eb0_t1, eb1_t1, toi,
-        adj_min_distance, tmax, rescaling_for(mode), max_iterations, &warnings);
-    log_warnings(warnings);
-    return hit;
+    return run_and_log([&](detail::AdditiveCCDWarnings* warnings) {
+        return detail::additive_edge_edge_ccd<double>(
+            ea0_t0, ea1_t0, eb0_t0, eb1_t0, ea0_t1, ea1_t1, eb0_t1, eb1_t1, toi,
+            adj_min_distance, tmax, rescaling_for(mode), max_iterations,
+            warnings);
+    });
 }
 
 } // namespace ipc
