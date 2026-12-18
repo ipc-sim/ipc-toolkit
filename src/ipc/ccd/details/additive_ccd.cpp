@@ -1,8 +1,7 @@
 // The fixed-size additive CCD queries, shared by AdditiveCCD on the host and by
 // device code. See additive_ccd.cpp for the algorithm's provenance.
 
-#include "additive_ccd.hpp"
-
+#include <ipc/ccd/additive_ccd.hpp>
 #include <ipc/distance/edge_edge.hpp>
 #include <ipc/distance/point_edge.hpp>
 #include <ipc/distance/point_point.hpp>
