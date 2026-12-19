@@ -73,6 +73,9 @@ TEST_CASE(
 
     const AdditiveCCD ccd;
     const double expected = cpu_stepsize(*s, ccd);
+    // nvcc fuses multiply-adds on the device, so double results match the CPU
+    // only up to rounding accumulated over the additive iterations.
+    const auto double_match = Catch::Approx(expected).epsilon(1e-9);
 
     cuda::LBVH lbvh;
     cuda::AdditiveCCDStepsizeOptions options;
@@ -83,7 +86,7 @@ TEST_CASE(
         const double toi = cuda::compute_collision_free_stepsize(
             s->mesh, s->V0, s->V1, std::nullopt, &lbvh, ccd, options, &stats);
         CHECK(stats.on_device);
-        CHECK(toi == Catch::Approx(expected).epsilon(1e-12).margin(1e-15));
+        CHECK(toi == double_match);
     }
 
     SECTION("Double, with every query finished on the CPU")
@@ -93,7 +96,7 @@ TEST_CASE(
             s->mesh, s->V0, s->V1, std::nullopt, &lbvh, ccd, options, &stats);
         CHECK(stats.on_device);
         CHECK(stats.num_unsettled > 0);
-        CHECK(toi == Catch::Approx(expected).epsilon(1e-12).margin(1e-15));
+        CHECK(toi == double_match);
     }
 
     SECTION("Double, with every query finished on the device")
@@ -103,7 +106,7 @@ TEST_CASE(
             s->mesh, s->V0, s->V1, std::nullopt, &lbvh, ccd, options, &stats);
         CHECK(stats.on_device);
         CHECK(stats.num_unsettled == 0);
-        CHECK(toi == Catch::Approx(expected).epsilon(1e-12).margin(1e-15));
+        CHECK(toi == double_match);
     }
 
     SECTION("Float")
@@ -121,7 +124,7 @@ TEST_CASE(
         // ipc::cuda overload for a cuda::LBVH and skip the dispatch.
         const double toi = ipc::compute_collision_free_stepsize(
             s->mesh, s->V0, s->V1, std::nullopt, &lbvh, ccd);
-        CHECK(toi == Catch::Approx(expected).epsilon(1e-12).margin(1e-15));
+        CHECK(toi == double_match);
     }
 }
 

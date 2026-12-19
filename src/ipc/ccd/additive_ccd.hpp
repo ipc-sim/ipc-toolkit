@@ -473,7 +473,11 @@ IPC_TOOLKIT_HOST_DEVICE bool additive_point_point_ccd(
         return detail::run_in<T>(
             points, toi, min_distance, tmax, conservative_rescaling,
             [&](const auto& x, T& t, const T md, const T tm, const T rs) {
-                return detail::additive_point_point_ccd<T, DIM>(
+                // MSVC rejects the enclosing lambda's DIM as a template
+                // argument here, so we take it from x's type instead.
+                using X = std::decay_t<decltype(x[0])>;
+                return detail::additive_point_point_ccd<
+                    T, X::RowsAtCompileTime>(
                     x[0], x[1], x[2], x[3], t, md, tm, rs, max_iterations,
                     warnings);
             });
@@ -534,7 +538,10 @@ IPC_TOOLKIT_HOST_DEVICE bool additive_point_edge_ccd(
         return detail::run_in<T>(
             points, toi, min_distance, tmax, conservative_rescaling,
             [&](const auto& x, T& t, const T md, const T tm, const T rs) {
-                return detail::additive_point_edge_ccd<T, DIM>(
+                // MSVC rejects the enclosing lambda's DIM as a template
+                // argument here, so we take it from x's type instead.
+                using X = std::decay_t<decltype(x[0])>;
+                return detail::additive_point_edge_ccd<T, X::RowsAtCompileTime>(
                     x[0], x[1], x[2], x[3], x[4], x[5], t, md, tm, rs,
                     max_iterations, warnings);
             });

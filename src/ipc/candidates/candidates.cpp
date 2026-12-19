@@ -433,7 +433,7 @@ double Candidates::compute_collision_free_stepsize(
     const NarrowPhaseCCD& narrow_phase_ccd,
     const double initial_earliest_toi) const
 {
-    assert(initial_toi >= 0 && initial_toi <= 1);
+    assert(initial_earliest_toi >= 0 && initial_earliest_toi <= 1);
     assert(vertices_t0.rows() == mesh.num_vertices());
     assert(vertices_t1.rows() == mesh.num_vertices());
     IPC_TOOLKIT_PROFILE_BLOCK("Candidates::compute_collision_free_stepsize");
