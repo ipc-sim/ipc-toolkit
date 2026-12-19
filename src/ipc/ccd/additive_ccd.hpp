@@ -204,10 +204,15 @@ namespace detail {
     struct AdditiveCCDWarnings {
         /// @brief The termination gap, (1 - η)(d - ξ) at the start.
         double gap = 0;
+        /// @brief The number of iterations the query ran.
+        long iterations = 0;
         /// @brief The gap was below machine epsilon, which can miss collisions.
         bool small_gap = false;
         /// @brief An unlimited query ran past AdditiveCCD::DEFAULT_MAX_ITERATIONS.
         bool slow_convergence = false;
+        /// @brief The query stopped because it reached its iteration limit, not
+        /// because it settled, so its time of impact is only a lower bound.
+        bool reached_max_iterations = false;
     };
 
     /// @brief Additive CCD between two points, on host or device.
@@ -720,7 +725,8 @@ IPC_TOOLKIT_HOST_DEVICE bool additive_ccd(
 
     const Vector x0 = x;
     toi = 0;
-    for (long i = 0; max_iterations < 0 || i < max_iterations; ++i) {
+    long i;
+    for (i = 0; max_iterations < 0 || i < max_iterations; ++i) {
         // tₗ = η ⋅ (d - ξ) / lₚ = η ⋅ (d² - ξ²) / (lₚ ⋅ (d + ξ))
         const Scalar toi_lower_bound = conservative_rescaling * d_func
             / ((d + min_distance) * max_disp_mag);
@@ -741,6 +747,9 @@ IPC_TOOLKIT_HOST_DEVICE bool additive_ccd(
 
         toi += toi_lower_bound;
         if (toi > tmax) {
+            if (warnings != nullptr) {
+                warnings->iterations = i + 1;
+            }
             return false; // collision occurs after tmax
         }
 
@@ -750,6 +759,13 @@ IPC_TOOLKIT_HOST_DEVICE bool additive_ccd(
         }
     }
 
+    if (warnings != nullptr) {
+        // A break leaves i at the iteration that settled; running out of
+        // iterations leaves it at max_iterations.
+        const bool ran_out = max_iterations >= 0 && i == max_iterations;
+        warnings->iterations = ran_out ? i : i + 1;
+        warnings->reached_max_iterations = ran_out;
+    }
     return true;
 }
 

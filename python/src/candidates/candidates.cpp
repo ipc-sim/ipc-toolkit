@@ -104,13 +104,15 @@ void define_candidates(py::module_& m)
                 vertices_t1: Surface vertex ending positions (rowwise).
                 min_distance: Deprecated: give the mesh a thickness (CollisionMesh.set_thickness) instead. If given, every pair keeps this distance and the mesh's thickness is ignored; otherwise each pair keeps its two primitives' thicknesses (zero without a thickness).
                 narrow_phase_ccd: The narrow phase CCD algorithm to use.
+                initial_earliest_toi: An earliest time of impact already known, e.g. from candidates checked elsewhere. The result is at most this, and queries that cannot beat it stop early.
 
             Returns:
                 A step-size :math:`\in [0, 1]` that is collision free. A value of 1.0 if a full step and 0.0 is no step.
             )ipc_Qu8mg5v7",
             "mesh"_a, "vertices_t0"_a, "vertices_t1"_a,
             "min_distance"_a = py::none(),
-            "narrow_phase_ccd"_a = DEFAULT_NARROW_PHASE_CCD)
+            "narrow_phase_ccd"_a = DEFAULT_NARROW_PHASE_CCD,
+            "initial_earliest_toi"_a = 1.0)
         .def(
             "compute_noncandidate_conservative_stepsize",
             &Candidates::compute_noncandidate_conservative_stepsize,

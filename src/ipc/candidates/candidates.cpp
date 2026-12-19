@@ -430,8 +430,10 @@ double Candidates::compute_collision_free_stepsize(
     Eigen::ConstRef<Eigen::MatrixXd> vertices_t0,
     Eigen::ConstRef<Eigen::MatrixXd> vertices_t1,
     const std::optional<double> min_distance,
-    const NarrowPhaseCCD& narrow_phase_ccd) const
+    const NarrowPhaseCCD& narrow_phase_ccd,
+    const double initial_earliest_toi) const
 {
+    assert(initial_toi >= 0 && initial_toi <= 1);
     assert(vertices_t0.rows() == mesh.num_vertices());
     assert(vertices_t1.rows() == mesh.num_vertices());
     IPC_TOOLKIT_PROFILE_BLOCK("Candidates::compute_collision_free_stepsize");
@@ -440,10 +442,11 @@ double Candidates::compute_collision_free_stepsize(
     }
 
     if (empty()) {
-        return 1; // No possible collisions, so can take full step.
+        // No possible collisions among these candidates.
+        return initial_earliest_toi;
     }
 
-    std::atomic<double> earliest_toi(1.0);
+    std::atomic<double> earliest_toi(initial_earliest_toi);
 
     tbb::parallel_for(size_t(0), size(), [&](size_t i) {
         double tmax = earliest_toi.load(std::memory_order_relaxed);

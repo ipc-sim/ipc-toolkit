@@ -21,6 +21,8 @@ set(SOURCES
 if(IPC_TOOLKIT_WITH_CUDA)
   list(APPEND SOURCES
     test_gpu_additive_ccd.cu
+    test_gpu_stepsize.cpp
+    benchmark_gpu_stepsize.cpp
   )
 endif()
 
