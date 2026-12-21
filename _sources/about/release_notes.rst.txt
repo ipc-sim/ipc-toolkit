@@ -31,6 +31,15 @@ New Features |:rocket:|
   - ``detect_*_candidates_device()`` return a view of the candidate pairs left on the device for a GPU-native pipeline.
 
 - Add two-tree queries to :cpp:class:`ipc::cuda::LBVH`: another LBVH's leaves descend its BVHs, for every pair of primitive types, as :cpp:class:`ipc::LBVH`'s queries against ``LBVH::Leaves`` do (`#321 <https://github.com/ipc-sim/ipc-toolkit/pull/321>`_). ``VertexOffsets`` places both LBVHs' vertices in the numbering the vertex filter sees. :cpp:class:`ipc::LBVH` gains the edge-face, face-edge, and face-face queries against ``Leaves``.
+- Run additive CCD in CUDA device code: ``ipc::additive_point_point_ccd``, ``additive_point_edge_ccd``, ``additive_point_triangle_ccd``, and ``additive_edge_edge_ccd`` are host/device templates instantiated for ``float`` and ``double``, and :cpp:class:`ipc::AdditiveCCD` calls them, so the host and device share one implementation (`#324 <https://github.com/ipc-sim/ipc-toolkit/pull/324>`_).
+
+  - An optional ``Compute`` template parameter runs a query in a narrower precision. The points are shifted by their mean before the cast, so positions far from the origin keep the bits that matter near contact.
+
+- Add ``ipc::cuda::compute_collision_free_stepsize``, which pairs :cpp:class:`ipc::cuda::LBVH` with device additive CCD so the candidates never leave the GPU (`#324 <https://github.com/ipc-sim/ipc-toolkit/pull/324>`_). :cpp:func:`ipc::compute_collision_free_stepsize` uses it for a ``cuda::LBVH`` with :cpp:class:`ipc::AdditiveCCD`. Requires ``IPC_TOOLKIT_WITH_CUDA``.
+
+  - Every query stops at the running earliest time of impact. Queries that reach an iteration cap, or edge pairs ``float`` would misjudge as parallel, are rerun on the CPU in ``double``.
+  - It runs in ``double`` by default and matches the CPU's result; ``AdditiveCCDStepsizeOptions`` selects ``float``.
+  - Meshes the device pipeline doesn't handle (2D, codimensional vertices, per-primitive thickness, or a collision filter the LBVH can't apply on the device) run the CPU pipeline with the same broad phase.
 
 API Changes |:wrench:|
 ~~~~~~~~~~~~~~~~~~~~~~
@@ -81,7 +90,12 @@ API Changes |:wrench:|
 - Add ``ipc::numext`` namespace containing an override for ``sqrt``, ``abs``, ``log``, ``fma``, and ``atan2``. For ``float`` and ``double`` they call ``std::``; for ``xsimd::batch<T>`` they call the corresponding ``xsimd`` function. This allows the templated distance and barrier functions to call ``numext::sqrt`` and friends without knowing whether they are operating on scalars or batches.
 - 💥 **[Breaking]** ``xsimd`` and ``SIMD_CXX_FLAGS`` are now linked/applied ``PUBLIC`` rather than ``PRIVATE``. ``xsimd::default_arch`` is selected from each translation unit's own compiler flags, so a consumer built without the library's SIMD flags would name a *different* batch type than the one instantiated and fail to link. This means consumers are now compiled with the detected SIMD flags (typically ``-march=native``); disable ``IPC_TOOLKIT_WITH_SIMD`` if that is not wanted.
 - Add the ``IPC_TOOLKIT_WITH_SCALABLE_CCD`` CMake option (default ``ON``) so Scalable CCD can be left out. Without it, :cpp:class:`ipc::SweepAndPrune` and :cpp:class:`ipc::SweepAndTiniestQueue` are not built, and ``create_broad_phase`` throws for ``SWEEP_AND_PRUNE`` and ``SWEEP_AND_TINIEST_QUEUE`` (`#328 <https://github.com/ipc-sim/ipc-toolkit/pull/328>`_).
+- Add an optional ``initial_earliest_toi`` to :cpp:func:`ipc::Candidates::compute_collision_free_stepsize`, also in Python: the result is at most this value, and queries that cannot beat it stop early (`#324 <https://github.com/ipc-sim/ipc-toolkit/pull/324>`_).
+- Move the ``SweepAndTiniestQueue`` stepsize into ``ipc::cuda::compute_scalable_ccd_collision_free_stepsize`` (`#324 <https://github.com/ipc-sim/ipc-toolkit/pull/324>`_). Its behavior changes:
 
+  - Meshes Scalable CCD doesn't handle (2D, codimensional vertices, a collision filter, or per-primitive thickness) now run the CPU pipeline. Before, 2D threw, and codimensional vertices and collision filters were silently ignored.
+  - The deprecated ``min_distance`` now reaches Scalable CCD.
+  - The step is rescaled by the narrow phase's ``conservative_rescaling`` instead of a fixed 0.8, which is unchanged for the default :cpp:class:`ipc::TightInclusionCCD`.
 
 Performance |:zap:|
 ~~~~~~~~~~~~~~~~~~~
@@ -176,6 +190,8 @@ Performance |:zap:|
 
 - Branch once on the dimension in ``EdgeVertexCandidate::compute_distance_gradient``/``_hessian`` so the statically sized kernels are selected (3.1× on the gradient).
 - Move all cold ``throw`` bodies in the distance dispatch functions out of line behind ``[[noreturn]]`` helpers; constructing the exception inline consumed the caller's inlining budget (the single largest lever found: up to 2× by itself).
+- Additive CCD recomputes each step's positions from the time of impact instead of accumulating them, which removes the drift and the long iteration tails it caused (`#324 <https://github.com/ipc-sim/ipc-toolkit/pull/324>`_).
+- ``ipc::compute_collision_free_stepsize`` with :cpp:class:`ipc::cuda::LBVH` and :cpp:class:`ipc::AdditiveCCD` is 2.1–2.8× faster than the CPU pipeline for a full step on 24K–1.06M faces in ``double``, and up to 9× in ``float``, on an RTX 5080 (`#324 <https://github.com/ipc-sim/ipc-toolkit/pull/324>`_).
 
 Bug Fixes |:bug:|
 ~~~~~~~~~~~~~~~~~
