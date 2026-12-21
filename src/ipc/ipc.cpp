@@ -10,7 +10,7 @@
 #include <ipc/utils/logger.hpp>
 #include <ipc/utils/world_bbox_diagonal_length.hpp>
 
-#ifdef IPC_TOOLKIT_WITH_CUDA
+#if defined(IPC_TOOLKIT_WITH_CUDA) && defined(IPC_TOOLKIT_WITH_SCALABLE_CCD)
 #include <scalable_ccd/cuda/ipc_ccd_strategy.hpp>
 #endif
 
@@ -63,7 +63,7 @@ double compute_collision_free_stepsize(
         broad_phase = default_broad_phase.get();
     }
 
-#ifdef IPC_TOOLKIT_WITH_CUDA
+#if defined(IPC_TOOLKIT_WITH_CUDA) && defined(IPC_TOOLKIT_WITH_SCALABLE_CCD)
     // The GPU pipeline has no per-primitive thickness, so a mesh with one
     // takes the general path below, which still uses this broad phase.
     if (broad_phase->name() == "SweepAndTiniestQueue"
@@ -94,7 +94,7 @@ double compute_collision_free_stepsize(
     }
 #else
     // This should not be possible because SweepAndTiniestQueue is only
-    // available when IPC_TOOLKIT_WITH_CUDA is defined.
+    // available with both CUDA and Scalable CCD.
     assert(broad_phase->name() != "SweepAndTiniestQueue");
 #endif
 

@@ -12,6 +12,7 @@
 
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/generators/catch_generators.hpp>
+#include <catch2/generators/catch_generators_range.hpp>
 
 #include <igl/edges.h>
 #include <igl/readCSV.h>
@@ -602,14 +603,20 @@ TEST_CASE("Create broad phase", "[broad_phase]")
     for (uint8_t i = 0; i < NUM_METHODS; i++) {
         const auto method = static_cast<BroadPhaseMethod>(i);
         CAPTURE(i);
+        bool available = true;
 #ifndef IPC_TOOLKIT_WITH_CUDA
-        if (method == BroadPhaseMethod::SWEEP_AND_TINIEST_QUEUE
-            || method == BroadPhaseMethod::LBVH_CUDA) {
-            CHECK_THROWS(create_broad_phase(method));
-            continue;
-        }
+        available &= method != BroadPhaseMethod::SWEEP_AND_TINIEST_QUEUE
+            && method != BroadPhaseMethod::LBVH_CUDA;
 #endif
-        CHECK(create_broad_phase(method));
+#ifndef IPC_TOOLKIT_WITH_SCALABLE_CCD
+        available &= method != BroadPhaseMethod::SWEEP_AND_PRUNE
+            && method != BroadPhaseMethod::SWEEP_AND_TINIEST_QUEUE;
+#endif
+        if (available) {
+            CHECK(create_broad_phase(method));
+        } else {
+            CHECK_THROWS(create_broad_phase(method));
+        }
     }
 
     // The sentinel is not a method.
@@ -620,11 +627,16 @@ TEST_CASE(
     "Broad phases without distance culling reject a distance filter",
     "[broad_phase][distance_filter]")
 {
-    const std::shared_ptr<BroadPhase> broad_phase = GENERATE(
-        std::shared_ptr<BroadPhase>(std::make_shared<BruteForce>()),
-        std::shared_ptr<BroadPhase>(std::make_shared<HashGrid>()),
-        std::shared_ptr<BroadPhase>(std::make_shared<SpatialHash>()),
-        std::shared_ptr<BroadPhase>(std::make_shared<SweepAndPrune>()));
+    std::vector<std::shared_ptr<BroadPhase>> broad_phases {
+        std::make_shared<BruteForce>(),
+        std::make_shared<HashGrid>(),
+        std::make_shared<SpatialHash>(),
+    };
+#ifdef IPC_TOOLKIT_WITH_SCALABLE_CCD
+    broad_phases.push_back(std::make_shared<SweepAndPrune>());
+#endif
+    const std::shared_ptr<BroadPhase> broad_phase =
+        GENERATE_COPY(from_range(broad_phases));
     CAPTURE(broad_phase->name());
 
     // Two parallel triangles 0.05 apart.

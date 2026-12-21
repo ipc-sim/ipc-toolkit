@@ -23,13 +23,18 @@ create_broad_phase(const BroadPhaseMethod& broad_phase_method)
     case BroadPhaseMethod::LBVH:
         return std::make_shared<LBVH>();
     case BroadPhaseMethod::SWEEP_AND_PRUNE:
+#ifdef IPC_TOOLKIT_WITH_SCALABLE_CCD
         return std::make_shared<SweepAndPrune>();
+#else
+        log_and_throw_error(
+            "Sweep and Prune broad phase requires Scalable CCD! Enable it through CMake option IPC_TOOLKIT_WITH_SCALABLE_CCD.");
+#endif
     case BroadPhaseMethod::SWEEP_AND_TINIEST_QUEUE:
-#ifdef IPC_TOOLKIT_WITH_CUDA
+#if defined(IPC_TOOLKIT_WITH_CUDA) && defined(IPC_TOOLKIT_WITH_SCALABLE_CCD)
         return std::make_shared<SweepAndTiniestQueue>();
 #else
         log_and_throw_error(
-            "Sweep and Tiniest Queue broad phase requires CUDA! Enable it through CMake option IPC_TOOLKIT_WITH_CUDA.");
+            "Sweep and Tiniest Queue broad phase requires CUDA and Scalable CCD! Enable them through CMake options IPC_TOOLKIT_WITH_CUDA and IPC_TOOLKIT_WITH_SCALABLE_CCD.");
 #endif
     case BroadPhaseMethod::LBVH_CUDA:
 #ifdef IPC_TOOLKIT_WITH_CUDA

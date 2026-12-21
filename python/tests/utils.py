@@ -44,7 +44,8 @@ def broad_phases():
     yield ipctk.HashGrid()
     yield ipctk.SpatialHash()
     yield ipctk.LBVH()
-    yield ipctk.SweepAndPrune()
+    if hasattr(ipctk, "SweepAndPrune"):  # only with Scalable CCD
+        yield ipctk.SweepAndPrune()
     if hasattr(ipctk.cuda, "LBVH"):  # only in CUDA builds
         yield ipctk.cuda.LBVH()
 
