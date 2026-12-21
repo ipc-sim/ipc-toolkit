@@ -1,5 +1,9 @@
 #pragma once
 
+#include <ipc/config.hpp>
+
+#ifdef IPC_TOOLKIT_WITH_SCALABLE_CCD
+
 #include <ipc/broad_phase/broad_phase.hpp>
 #include <ipc/candidates/candidate_vector.hpp>
 
@@ -117,3 +121,5 @@ protected:
 };
 
 } // namespace ipc
+
+#endif

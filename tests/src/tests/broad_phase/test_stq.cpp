@@ -9,6 +9,8 @@
 
 using namespace ipc;
 
+#ifdef IPC_TOOLKIT_WITH_SCALABLE_CCD
+
 TEST_CASE("STQ All Cases", "[broad_phase][stq][cuda]")
 {
 #ifndef NDEBUG
@@ -23,7 +25,7 @@ TEST_CASE("STQ All Cases", "[broad_phase][stq][cuda]")
 
     double inflation_radius = 0;
 
-#ifdef IPC_TOOLKIT_WITH_CUDA
+#if defined(IPC_TOOLKIT_WITH_CUDA) && defined(IPC_TOOLKIT_WITH_SCALABLE_CCD)
     const std::shared_ptr<BroadPhase> broad_phase = GENERATE(
         std::static_pointer_cast<BroadPhase>(std::make_shared<SweepAndPrune>()),
         std::static_pointer_cast<BroadPhase>(
@@ -63,7 +65,7 @@ TEST_CASE("STQ All Cases", "[broad_phase][stq][cuda]")
     broad_phase->clear();
 }
 
-#ifdef IPC_TOOLKIT_WITH_CUDA
+#if defined(IPC_TOOLKIT_WITH_CUDA) && defined(IPC_TOOLKIT_WITH_SCALABLE_CCD)
 TEST_CASE("Puffer-Ball", "[ccd][broad_phase][stq][cuda]")
 {
     Eigen::MatrixXd V0, V1;
@@ -87,4 +89,6 @@ TEST_CASE("Puffer-Ball", "[ccd][broad_phase][stq][cuda]")
     CHECK(candidates.ee_candidates.size() == 178'227'707);
     CHECK(candidates.fv_candidates.size() == 71'577'718);
 }
+#endif
+
 #endif

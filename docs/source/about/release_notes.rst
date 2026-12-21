@@ -80,6 +80,7 @@ API Changes |:wrench:|
 
 - Add ``ipc::numext`` namespace containing an override for ``sqrt``, ``abs``, ``log``, ``fma``, and ``atan2``. For ``float`` and ``double`` they call ``std::``; for ``xsimd::batch<T>`` they call the corresponding ``xsimd`` function. This allows the templated distance and barrier functions to call ``numext::sqrt`` and friends without knowing whether they are operating on scalars or batches.
 - 💥 **[Breaking]** ``xsimd`` and ``SIMD_CXX_FLAGS`` are now linked/applied ``PUBLIC`` rather than ``PRIVATE``. ``xsimd::default_arch`` is selected from each translation unit's own compiler flags, so a consumer built without the library's SIMD flags would name a *different* batch type than the one instantiated and fail to link. This means consumers are now compiled with the detected SIMD flags (typically ``-march=native``); disable ``IPC_TOOLKIT_WITH_SIMD`` if that is not wanted.
+- Add the ``IPC_TOOLKIT_WITH_SCALABLE_CCD`` CMake option (default ``ON``) so Scalable CCD can be left out. Without it, :cpp:class:`ipc::SweepAndPrune` and :cpp:class:`ipc::SweepAndTiniestQueue` are not built, and ``create_broad_phase`` throws for ``SWEEP_AND_PRUNE`` and ``SWEEP_AND_TINIEST_QUEUE`` (`#328 <https://github.com/ipc-sim/ipc-toolkit/pull/328>`_).
 
 
 Performance |:zap:|
