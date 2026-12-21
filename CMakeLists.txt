@@ -454,15 +454,12 @@ endif()
 if(IPC_TOOLKIT_WITH_CODE_COVERAGE AND CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
   # Add required flags (GCC & LLVM/Clang)
   # NOTE: tests/CMakeLists.txt repeats these for the test target; keep in sync.
-  target_compile_options(ipc_toolkit PRIVATE
-    -g         # generate debug info
-    --coverage # sets all required flags
-    -fprofile-update=atomic
-  )
-  target_link_options(ipc_toolkit PUBLIC
-    --coverage
-    -fprofile-update=atomic
-  )
+  # gcov reads its own notes files, so we skip -g, which made the coverage
+  # ccache several times larger. We also skip -fprofile-update=atomic: atomic
+  # counters made the multithreaded tests twice as slow, and a race only
+  # miscounts how often a line ran, never whether it ran.
+  target_compile_options(ipc_toolkit PRIVATE --coverage)
+  target_link_options(ipc_toolkit PUBLIC --coverage)
 endif()
 
 ################################################################################
