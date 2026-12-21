@@ -197,24 +197,10 @@ jobs:
           key: cuda-${{ runner.os }}-${{ matrix.config }}-ccache-${{ github.run_id }}
 
       # The GPU unit tests, minus the CCD and STQ ones on the cloth and puffer
-      # ball meshes, which take several minutes each on a simulated GPU.
-      #
-      # The simulator runs each process's kernels on one core, so we run every
-      # test case in its own process, one per core, instead of one process
-      # that leaves the other cores idle.
+      # ball meshes, which take several minutes each on a simulated GPU. The
+      # LBVH tests switch to a small mesh when IPC_TOOLKIT_SIMULATED_GPU is set.
       - name: Tests
         if: runner.os == 'Linux'
-        run: |
-          mkdir -p test-logs
-          build/tests/ipc_toolkit_tests "[gpu]~[ccd]~[.],[cuda]~[stq]~[.]" \
-            --list-tests --verbosity quiet > test-logs/names.txt
-          echo "$(wc -l < test-logs/names.txt) test cases on $(nproc) cores"
-          # Catch2 reads [ ] , \ in a test spec as syntax, so we escape them.
-          TIMEFORMAT='wall %R s, user %U s, sys %S s'
-          time sed 's/[][,\\]/\\&/g' test-logs/names.txt | tr '\n' '\0' |
-            xargs -0 -P "$(nproc)" -I{} bash -c '
-              log="test-logs/$(printf %s "$1" | tr -c "A-Za-z0-9" _).log"
-              build/tests/ipc_toolkit_tests "$1" --durations yes > "$log" 2>&1 ||
-                { cat "$log"; exit 1; }' _ {}
-          echo "Slowest test cases:"
-          grep -h -E '^[0-9.]+ s: ' test-logs/*.log | sort -rn | head -40
+        env:
+          IPC_TOOLKIT_SIMULATED_GPU: 1
+        run: build/tests/ipc_toolkit_tests "[gpu]~[ccd]~[.],[cuda]~[stq]~[.]" --durations yes
