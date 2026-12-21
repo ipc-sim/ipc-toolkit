@@ -61,6 +61,8 @@ jobs:
         uses: ilammy/msvc-dev-cmd@v1
         with:
           arch: x64
+          # The runner's clang-cl is older than the default STL (14.52) accepts.
+          toolset: ${{ matrix.compiler == 'clang-cl' && '14.44' || '' }}
 
       - name: Get number of CPU cores
         uses: SimenB/github-actions-cpu-cores@v2
