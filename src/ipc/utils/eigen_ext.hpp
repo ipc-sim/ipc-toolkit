@@ -272,6 +272,24 @@ enum class PSDProjectionMethod : uint8_t {
     ABS    ///< Flip negative eigenvalues to positive
 };
 
+/// @brief Check whether a symmetric matrix is positive definite.
+/// @note Only the lower triangle of A is read.
+/// @param A Symmetric matrix to check
+/// @return True if A is positive definite
+template <typename Derived>
+IPC_TOOLKIT_HOST_DEVICE bool
+is_positive_definite(const Eigen::MatrixBase<Derived>& A);
+
+/// @brief Matrix projection onto positive semi-definite cone, in place
+/// @note Callable from device code for fixed-size matrices.
+/// @param[in,out] A Symmetric matrix to project
+/// @param[in] method PSD projection method
+/// @return True if A had a negative eigenvalue and was modified
+template <typename Derived>
+IPC_TOOLKIT_HOST_DEVICE bool project_to_psd_in_place(
+    Eigen::MatrixBase<Derived>& A,
+    const PSDProjectionMethod method = PSDProjectionMethod::CLAMP);
+
 /// @brief Matrix projection onto positive semi-definite cone
 /// @param A Symmetric matrix to project
 /// @param method PSD projection method
