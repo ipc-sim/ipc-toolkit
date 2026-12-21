@@ -122,7 +122,10 @@ target_compile_definitions(ipc_toolkit_tests PRIVATE CATCH_CONFIG_ENABLE_BENCHMA
 # have no counters anywhere and read as untested. The linker flags do come from
 # ipc::toolkit, which applies them PUBLIC.
 if(IPC_TOOLKIT_WITH_CODE_COVERAGE AND CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
-  target_compile_options(ipc_toolkit_tests PRIVATE --coverage)
+  target_compile_options(ipc_toolkit_tests PRIVATE
+    --coverage
+    -fprofile-update=atomic
+  )
 endif()
 
 if (FILIB_BUILD_SHARED_LIB AND WIN32)
