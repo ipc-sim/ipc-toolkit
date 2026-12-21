@@ -12,10 +12,12 @@
 
 #ifdef IPC_TOOLKIT_WITH_CUDA
 #include <ipc/broad_phase/cuda/lbvh.hpp>
-#include <ipc/broad_phase/sweep_and_tiniest_queue.hpp>
 #include <ipc/ccd/additive_ccd.hpp>
 #include <ipc/ccd/cuda/additive_ccd_stepsize.hpp>
+#ifdef IPC_TOOLKIT_WITH_SCALABLE_CCD
+#include <ipc/broad_phase/sweep_and_tiniest_queue.hpp>
 #include <ipc/ccd/cuda/scalable_ccd_stepsize.hpp>
+#endif
 #endif
 
 #include <ipc/utils/profiler.hpp>
@@ -68,12 +70,14 @@ double compute_collision_free_stepsize(
     }
 
 #ifdef IPC_TOOLKIT_WITH_CUDA
+#ifdef IPC_TOOLKIT_WITH_SCALABLE_CCD
     if (auto* const sweep_and_tiniest_queue =
             dynamic_cast<SweepAndTiniestQueue*>(broad_phase)) {
         return cuda::compute_scalable_ccd_collision_free_stepsize(
             mesh, vertices_t0, vertices_t1, min_distance,
             sweep_and_tiniest_queue, narrow_phase_ccd);
     }
+#endif
 
     // With the CUDA LBVH and additive CCD, the candidates stay on the device.
     auto* const lbvh = dynamic_cast<cuda::LBVH*>(broad_phase);

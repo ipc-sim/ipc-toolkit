@@ -249,6 +249,7 @@ TEST_CASE("Degenerate tolerance", "[ccd]")
     CHECK(t0 == 1.0);
 }
 
+#ifdef IPC_TOOLKIT_WITH_SCALABLE_CCD
 TEST_CASE("Thick Cloth CCD", "[CCD][!benchmark]")
 {
     Eigen::MatrixXd V0, V1;
@@ -288,3 +289,4 @@ TEST_CASE("Thick Cloth CCD", "[CCD][!benchmark]")
         candidates.compute_collision_free_stepsize(
             mesh, V0, V1, min_distance, AdditiveCCD()));
 }
+#endif

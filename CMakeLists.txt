@@ -97,6 +97,7 @@ option(IPC_TOOLKIT_WITH_INEXACT_CCD           "Use the original inexact CCD meth
 option(IPC_TOOLKIT_WITH_PROFILER              "Enable performance profiler"                   OFF)
 option(IPC_TOOLKIT_WITH_TRACY                 "Enable Tracy frame profiler"                   OFF)
 option(IPC_TOOLKIT_WITH_MESHFEM_SPARSE        "Use MeshFEMSparse for block-accelerated assembly" ON)
+option(IPC_TOOLKIT_WITH_SCALABLE_CCD          "Use Scalable CCD for the sweep and prune broad phases" ON)
 
 # Advanced options
 option(IPC_TOOLKIT_WITH_CODE_COVERAGE         "Enable coverage reporting"                     OFF)
@@ -300,9 +301,11 @@ target_link_libraries(ipc_toolkit PRIVATE TBB::tbb)
 include(tight_inclusion)
 target_link_libraries(ipc_toolkit PRIVATE tight_inclusion::tight_inclusion)
 
-# Scalable CCD (STQ broad phase and GPU Tight Inclusion)
-include(scalable_ccd)
-target_link_libraries(ipc_toolkit PRIVATE scalable_ccd::scalable_ccd)
+# Scalable CCD (sweep and prune, STQ broad phase and GPU Tight Inclusion)
+if(IPC_TOOLKIT_WITH_SCALABLE_CCD)
+  include(scalable_ccd)
+  target_link_libraries(ipc_toolkit PRIVATE scalable_ccd::scalable_ccd)
+endif()
 
 # TinyAD
 include(tinyad)

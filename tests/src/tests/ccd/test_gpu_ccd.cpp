@@ -13,7 +13,7 @@
 
 using namespace ipc;
 
-#ifdef IPC_TOOLKIT_WITH_CUDA
+#if defined(IPC_TOOLKIT_WITH_CUDA) && defined(IPC_TOOLKIT_WITH_SCALABLE_CCD)
 
 TEST_CASE("GPU CCD", "[ccd][gpu]")
 {

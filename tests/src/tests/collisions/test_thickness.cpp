@@ -274,7 +274,12 @@ TEST_CASE("CCD stops at the thickness", "[ccd][thickness]")
     // Contact at a gap of 0.2, so z = 0.2 at t = 0.4.
     CHECK(step <= 0.4);
     CHECK(step > 0.3);
-    CHECK(step < plain_step);
+    // Without thickness, contact is at t = 0.5. The GPU path (taken by
+    // SweepAndTiniestQueue only when the mesh has no thickness) scales its step
+    // by 0.8, so its plain_step also lands at 0.4 and cannot be compared.
+    if (broad_phase->name() != "SweepAndTiniestQueue") {
+        CHECK(step < plain_step);
+    }
 
     // A min_distance (deprecated) overrides the thickness.
     CHECK(

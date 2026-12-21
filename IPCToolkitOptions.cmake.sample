@@ -37,6 +37,7 @@
 # option(IPC_TOOLKIT_WITH_ABSEIL                "Use Abseil's hash functions"                    ON)
 # option(IPC_TOOLKIT_WITH_FILIB                 "Use filib for interval arithmetic"              ON)
 # option(IPC_TOOLKIT_WITH_INEXACT_CCD           "Use the original inexact CCD method of IPC"    OFF)
+# option(IPC_TOOLKIT_WITH_SCALABLE_CCD          "Use Scalable CCD for the sweep and prune broad phases" ON)
 # option(IPC_TOOLKIT_WITH_CODE_COVERAGE         "Enable coverage reporting"                     OFF)
 # option(IPC_TOOLKIT_TESTS_CCD_BENCHMARK        "Enable CCD benchmark test"                      ON)
 # set(IPC_TOOLKIT_TESTS_CCD_BENCHMARK_DIR     "" CACHE PATH "Path to the CCD benchmark directory")

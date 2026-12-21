@@ -68,8 +68,8 @@ digraph "IPC Toolkit Dependencies" {
     "node9" [label = "tbb\n(TBB::tbb)";shape = box;style = "rounded,filled";fillcolor = "#D5E8D4";color = "#8FB976";];
     "node7" -> "node9" [color = "#BE6562";];
     // scalable_ccd -> tbb
-    "node5" -> "node7" [color = "#BE6562";];
-    // ipc_toolkit -> scalable_ccd
+    "node5" -> "node7" [color = "#BE6562"; style = "dashed";];
+    // ipc_toolkit -> scalable_ccd (IPC_TOOLKIT_WITH_SCALABLE_CCD)
     "node5" -> "node8" [color = "#8FB976";];
     // ipc_toolkit -> spdlog
     "node5" -> "node9" [color = "#BE6562";];

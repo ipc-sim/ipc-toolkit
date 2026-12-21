@@ -3,7 +3,7 @@
 #include <ipc/config.hpp>
 #include <ipc/candidates/candidate_vector.hpp>
 
-#ifdef IPC_TOOLKIT_WITH_CUDA
+#if defined(IPC_TOOLKIT_WITH_CUDA) && defined(IPC_TOOLKIT_WITH_SCALABLE_CCD)
 
 #include <ipc/broad_phase/broad_phase.hpp>
 
