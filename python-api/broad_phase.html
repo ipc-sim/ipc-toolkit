@@ -4917,6 +4917,7 @@ vertex_inflation: Extra inflation of each vertex’s box, or empty for none.</p>
 </dd></dl>
 
 <h2 id="sweep-and-prune">Sweep and Prune<a class="headerlink" href="#sweep-and-prune" title="Link to this heading">¶</a></h2>
+<p>Requires Scalable CCD (<code class="docutils literal notranslate"><span class="pre">IPC_TOOLKIT_WITH_SCALABLE_CCD</span></code>, on by default).</p>
 <dl class="py class objdesc">
 <dt class="sig sig-object highlight py" id="ipctk.SweepAndPrune">
 <em class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">ipctk.</span></span><span class="sig-name descname"><span class="pre">SweepAndPrune</span></span><a class="headerlink" href="#ipctk.SweepAndPrune" title="Link to this definition">¶</a></dt>
@@ -5005,7 +5006,8 @@ vertex_inflation: Extra inflation of each vertex’s box, or empty for none.</p>
 
 <h2 id="sweep-and-tiniest-queue">Sweep and Tiniest Queue<a class="headerlink" href="#sweep-and-tiniest-queue" title="Link to this heading">¶</a></h2>
 <p><code class="docutils literal notranslate"><span class="pre">ipctk.SweepAndTiniestQueue</span></code> is available only when <code class="docutils literal notranslate"><span class="pre">ipctk</span></code> is built with
-CUDA (<code class="docutils literal notranslate"><span class="pre">IPC_TOOLKIT_WITH_CUDA</span></code>), which the documentation build is not.</p>
+CUDA (<code class="docutils literal notranslate"><span class="pre">IPC_TOOLKIT_WITH_CUDA</span></code>) and Scalable CCD
+(<code class="docutils literal notranslate"><span class="pre">IPC_TOOLKIT_WITH_SCALABLE_CCD</span></code>), which the documentation build is not.</p>
 <h2 id="lbvh-cuda">LBVH (CUDA)<a class="headerlink" href="#lbvh-cuda" title="Link to this heading">¶</a></h2>
 <p><code class="docutils literal notranslate"><span class="pre">ipctk.cuda.LBVH</span></code> is the GPU counterpart of <code class="docutils literal notranslate"><span class="pre">ipctk.LBVH</span></code> (C++:
 <code class="docutils literal notranslate"><span class="pre">ipc::cuda::LBVH</span></code>). The <code class="docutils literal notranslate"><span class="pre">ipctk.cuda</span></code> submodule mirrors the C++ <code class="docutils literal notranslate"><span class="pre">ipc::cuda</span></code>
@@ -5187,7 +5189,7 @@ inflation_radius: Radius of a capsule around the temporal edge which the AABB en
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    Dec 17, 2026
+    Dec 21, 2026
   </span>
 
     

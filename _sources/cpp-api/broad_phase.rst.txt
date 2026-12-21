@@ -34,13 +34,16 @@ LBVH
 Sweep and Prune
 -----------------------
 
+Requires Scalable CCD (``IPC_TOOLKIT_WITH_SCALABLE_CCD``, on by default).
+
 .. doxygenclass:: ipc::SweepAndPrune
     :allow-dot-graphs:
 
 Sweep and Tiniest Queue
 -----------------------
 
-Requires CUDA (``IPC_TOOLKIT_WITH_CUDA``).
+Requires CUDA (``IPC_TOOLKIT_WITH_CUDA``) and Scalable CCD
+(``IPC_TOOLKIT_WITH_SCALABLE_CCD``).
 
 .. doxygenclass:: ipc::SweepAndTiniestQueue
     :allow-dot-graphs:
