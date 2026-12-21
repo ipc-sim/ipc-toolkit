@@ -10,44 +10,28 @@
 
 namespace ipc {
 
-// Matrix Projection onto Positive Definite Cone
-template <
-    typename Scalar,
-    int ROWS,
-    int COLS,
-    int OPTIONS,
-    int MAX_ROWS,
-    int MAX_COLS>
-Eigen::Matrix<Scalar, ROWS, COLS, OPTIONS, MAX_ROWS, MAX_COLS> project_to_pd(
-    const Eigen::Matrix<Scalar, ROWS, COLS, OPTIONS, MAX_ROWS, MAX_COLS>& A,
-    double eps)
+template <typename Derived>
+typename Derived::PlainObject
+project_to_pd(const Eigen::MatrixBase<Derived>& A, double eps)
 {
     assert(eps > 0);
     assert(A.isApprox(A.transpose()) && "A must be symmetric");
 
     // https://math.stackexchange.com/q/2776803
-    Eigen::SelfAdjointEigenSolver<
-        Eigen::Matrix<Scalar, ROWS, COLS, OPTIONS, MAX_ROWS, MAX_COLS>>
-        eigensolver(A);
+    Eigen::SelfAdjointEigenSolver<typename Derived::PlainObject> eigensolver(A);
     if (eigensolver.info() != Eigen::Success) {
         log_and_throw_error(
             "unable to project matrix onto positive definite cone");
     }
-    // Check if all eigen values are positive.
     // The eigenvalues are sorted in increasing order.
-    if (eigensolver.eigenvalues()[0] > 0.0) {
+    auto D = eigensolver.eigenvalues().eval();
+    if (D[0] > 0) {
         return A;
     }
-    Eigen::DiagonalMatrix<double, Eigen::Dynamic> D(eigensolver.eigenvalues());
-    // Save a little time and only project the negative or zero values
-    for (int i = 0; i < A.rows(); i++) {
-        if (D.diagonal()[i] <= 0.0) {
-            D.diagonal()[i] = eps;
-        } else {
-            break;
-        }
+    for (int i = 0; i < D.size() && D[i] <= 0; i++) {
+        D[i] = eps;
     }
-    return eigensolver.eigenvectors() * D
+    return eigensolver.eigenvectors() * D.asDiagonal()
         * eigensolver.eigenvectors().transpose();
 }
 
@@ -119,18 +103,11 @@ IPC_TOOLKIT_HOST_DEVICE bool project_to_psd_in_place(
     return true;
 }
 
-template <
-    typename Scalar,
-    int ROWS,
-    int COLS,
-    int OPTIONS,
-    int MAX_ROWS,
-    int MAX_COLS>
-Eigen::Matrix<Scalar, ROWS, COLS, OPTIONS, MAX_ROWS, MAX_COLS> project_to_psd(
-    const Eigen::Matrix<Scalar, ROWS, COLS, OPTIONS, MAX_ROWS, MAX_COLS>& A,
-    const PSDProjectionMethod method)
+template <typename Derived>
+typename Derived::PlainObject project_to_psd(
+    const Eigen::MatrixBase<Derived>& A, const PSDProjectionMethod method)
 {
-    Eigen::Matrix<Scalar, ROWS, COLS, OPTIONS, MAX_ROWS, MAX_COLS> A_psd = A;
+    typename Derived::PlainObject A_psd = A;
     project_to_psd_in_place(A_psd, method);
     return A_psd;
 }

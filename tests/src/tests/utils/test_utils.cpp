@@ -113,6 +113,36 @@ TEST_CASE("Project to PSD in place", "[utils][project_to_psd]")
     }
 }
 
+TEST_CASE(
+    "PSD projection accepts Eigen expressions",
+    "[utils][project_to_psd][project_to_pd]")
+{
+    Eigen::Matrix3d A;
+    A << 1, 2, 0, //
+        2, 1, 0,  //
+        0, 0, 3;
+    const Eigen::Matrix2d expected_psd { { 1.5, 1.5 }, { 1.5, 1.5 } };
+
+    // A block, the indefinite 2x2 [[1, 2], [2, 1]] with eigenvalues -1 and 3
+    const Eigen::Matrix2d block_psd =
+        ipc::project_to_psd(A.topLeftCorner<2, 2>());
+    CHECK(block_psd.isApprox(expected_psd));
+
+    // An unevaluated expression
+    const Eigen::Matrix3d expression_psd =
+        ipc::project_to_psd(0.5 * (A + A.transpose()));
+    CHECK(expression_psd.topLeftCorner<2, 2>().isApprox(expected_psd));
+
+    const Eigen::Matrix2d block_pd =
+        ipc::project_to_pd(A.topLeftCorner<2, 2>());
+    CHECK(ipc::is_positive_definite(block_pd));
+
+    // Another scalar type
+    const Eigen::Matrix2f float_psd =
+        ipc::project_to_psd(A.topLeftCorner<2, 2>().cast<float>().eval());
+    CHECK(float_psd.isApprox(expected_psd.cast<float>()));
+}
+
 TEST_CASE("Project to PD", "[utils][project_to_pd]")
 {
     Eigen::MatrixXd A, A_pd;

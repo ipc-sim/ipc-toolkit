@@ -254,16 +254,9 @@ with_dim(const Eigen::MatrixBase<Derived>& p, F&& f)
 /// @param A Symmetric matrix to project
 /// @param eps Minimum eigenvalue threshold
 /// @return Projected matrix
-template <
-    typename Scalar,
-    int ROWS,
-    int COLS,
-    int OPTIONS,
-    int MAX_ROWS,
-    int MAX_COLS>
-Eigen::Matrix<Scalar, ROWS, COLS, OPTIONS, MAX_ROWS, MAX_COLS> project_to_pd(
-    const Eigen::Matrix<Scalar, ROWS, COLS, OPTIONS, MAX_ROWS, MAX_COLS>& A,
-    double eps = 1e-8);
+template <typename Derived>
+typename Derived::PlainObject
+project_to_pd(const Eigen::MatrixBase<Derived>& A, double eps = 1e-8);
 
 /// @brief Enumeration of implemented PSD projection methods
 enum class PSDProjectionMethod : uint8_t {
@@ -294,15 +287,9 @@ IPC_TOOLKIT_HOST_DEVICE bool project_to_psd_in_place(
 /// @param A Symmetric matrix to project
 /// @param method PSD projection method
 /// @return Projected matrix
-template <
-    typename Scalar,
-    int ROWS,
-    int COLS,
-    int OPTIONS,
-    int MAX_ROWS,
-    int MAX_COLS>
-Eigen::Matrix<Scalar, ROWS, COLS, OPTIONS, MAX_ROWS, MAX_COLS> project_to_psd(
-    const Eigen::Matrix<Scalar, ROWS, COLS, OPTIONS, MAX_ROWS, MAX_COLS>& A,
+template <typename Derived>
+typename Derived::PlainObject project_to_psd(
+    const Eigen::MatrixBase<Derived>& A,
     const PSDProjectionMethod method = PSDProjectionMethod::CLAMP);
 
 /// @brief Convert a 2D or 3D vector to a 3D vector.
