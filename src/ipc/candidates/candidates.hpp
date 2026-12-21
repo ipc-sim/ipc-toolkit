@@ -186,14 +186,15 @@ public:
     /// @param vertices_t1 Surface vertex ending positions (rowwise).
     /// @param min_distance Deprecated: give the mesh a thickness (CollisionMesh::set_thickness()) instead. If given, every pair keeps this distance and the mesh's thickness is ignored; otherwise each pair keeps its two primitives' thicknesses (zero without a thickness).
     /// @param narrow_phase_ccd The narrow phase CCD algorithm to use.
+    /// @param initial_earliest_toi An earliest time of impact already known, e.g. from candidates checked elsewhere. The result is at most this, and queries that cannot beat it stop early.
     /// @returns A step-size \f$\in [0, 1]\f$ that is collision free. A value of 1.0 if a full step and 0.0 is no step.
     double compute_collision_free_stepsize(
         const CollisionMesh& mesh,
         Eigen::ConstRef<Eigen::MatrixXd> vertices_t0,
         Eigen::ConstRef<Eigen::MatrixXd> vertices_t1,
         const std::optional<double> min_distance = std::nullopt,
-        const NarrowPhaseCCD& narrow_phase_ccd =
-            DEFAULT_NARROW_PHASE_CCD) const;
+        const NarrowPhaseCCD& narrow_phase_ccd = DEFAULT_NARROW_PHASE_CCD,
+        const double initial_earliest_toi = 1.0) const;
 
     /// @brief Computes a conservative bound on the largest-feasible step size for surface primitives not in collision.
     /// @param mesh The collision mesh.

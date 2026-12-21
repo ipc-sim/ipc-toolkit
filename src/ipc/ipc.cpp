@@ -10,8 +10,14 @@
 #include <ipc/utils/logger.hpp>
 #include <ipc/utils/world_bbox_diagonal_length.hpp>
 
-#if defined(IPC_TOOLKIT_WITH_CUDA) && defined(IPC_TOOLKIT_WITH_SCALABLE_CCD)
-#include <scalable_ccd/cuda/ipc_ccd_strategy.hpp>
+#ifdef IPC_TOOLKIT_WITH_CUDA
+#include <ipc/broad_phase/cuda/lbvh.hpp>
+#include <ipc/ccd/additive_ccd.hpp>
+#include <ipc/ccd/cuda/additive_ccd_stepsize.hpp>
+#ifdef IPC_TOOLKIT_WITH_SCALABLE_CCD
+#include <ipc/broad_phase/sweep_and_tiniest_queue.hpp>
+#include <ipc/ccd/cuda/scalable_ccd_stepsize.hpp>
+#endif
 #endif
 
 #include <ipc/utils/profiler.hpp>
@@ -63,39 +69,24 @@ double compute_collision_free_stepsize(
         broad_phase = default_broad_phase.get();
     }
 
-#if defined(IPC_TOOLKIT_WITH_CUDA) && defined(IPC_TOOLKIT_WITH_SCALABLE_CCD)
-    // The GPU pipeline has no per-primitive thickness, so a mesh with one
-    // takes the general path below, which still uses this broad phase.
-    if (broad_phase->name() == "SweepAndTiniestQueue"
-        && (min_distance.has_value() || !mesh.has_thickness())) {
-        if (min_distance.has_value()) {
-            warn_min_distance_deprecated();
-        }
-        if (vertices_t0.cols() != 3) {
-            log_and_throw_error(
-                "Sweep and Tiniest Queue is only supported in 3D!");
-        }
-        // Extract tolerance and max_iterations from narrow_phase_ccd if it's
-        // TightInclusionCCD
-        double tolerance = TightInclusionCCD::DEFAULT_TOLERANCE;
-        long max_iterations = TightInclusionCCD::DEFAULT_MAX_ITERATIONS;
-        if (const TightInclusionCCD* ti_ccd =
-                dynamic_cast<const TightInclusionCCD*>(&narrow_phase_ccd)) {
-            tolerance = ti_ccd->tolerance;
-            max_iterations = ti_ccd->max_iterations;
-        }
-        const double step_size = scalable_ccd::cuda::ipc_ccd_strategy(
-            vertices_t0, vertices_t1, mesh.edges(), mesh.faces(),
-            /*min_distance=*/0.0, max_iterations, tolerance);
-        if (step_size < 1.0) {
-            return 0.8 * step_size;
-        }
-        return 1.0;
+#ifdef IPC_TOOLKIT_WITH_CUDA
+#ifdef IPC_TOOLKIT_WITH_SCALABLE_CCD
+    if (auto* const sweep_and_tiniest_queue =
+            dynamic_cast<SweepAndTiniestQueue*>(broad_phase)) {
+        return cuda::compute_scalable_ccd_collision_free_stepsize(
+            mesh, vertices_t0, vertices_t1, min_distance,
+            sweep_and_tiniest_queue, narrow_phase_ccd);
     }
-#else
-    // This should not be possible because SweepAndTiniestQueue is only
-    // available with both CUDA and Scalable CCD.
-    assert(broad_phase->name() != "SweepAndTiniestQueue");
+#endif
+
+    // With the CUDA LBVH and additive CCD, the candidates stay on the device.
+    auto* const lbvh = dynamic_cast<cuda::LBVH*>(broad_phase);
+    const auto* const additive_ccd =
+        dynamic_cast<const AdditiveCCD*>(&narrow_phase_ccd);
+    if (lbvh != nullptr && additive_ccd != nullptr) {
+        return cuda::compute_collision_free_stepsize(
+            mesh, vertices_t0, vertices_t1, min_distance, lbvh, *additive_ccd);
+    }
 #endif
 
     // Broad phase

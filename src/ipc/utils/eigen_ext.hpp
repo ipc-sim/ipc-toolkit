@@ -1,9 +1,12 @@
 #pragma once
 
+#include <ipc/config.hpp>
+
 #include <Eigen/Core>
 #include <Eigen/Sparse>
 
 #include <cassert>
+#include <type_traits>
 
 namespace Eigen {
 template <typename T> using RowRef = Ref<T, 0, Eigen::InnerStride<>>;
@@ -223,6 +226,29 @@ template <typename Derived>
 inline constexpr int dim_v =
     Derived::RowsAtCompileTime == 1 ? int(Derived::ColsAtCompileTime)
                                     : int(Derived::RowsAtCompileTime);
+
+/// @brief Call `f` with the dimension of a vector as a compile-time constant.
+///
+/// Calls `f(std::integral_constant<int, DIM>())` with DIM equal to 2 or 3. The
+/// dimension comes from the type when it is known, and from `p.size()` at run
+/// time otherwise, so `f` is instantiated for both dimensions in that case.
+///
+/// @param p A vector (or row) whose dimension selects DIM.
+/// @param f Callable taking a `std::integral_constant<int, DIM>`.
+/// @return What `f` returns, which must be the same type for both dimensions.
+template <typename Derived, typename F>
+IPC_TOOLKIT_HOST_DEVICE auto
+with_dim(const Eigen::MatrixBase<Derived>& p, F&& f)
+{
+    if constexpr (dim_v<Derived> == 2 || dim_v<Derived> == 3) {
+        return f(std::integral_constant<int, dim_v<Derived>>());
+    } else if (p.size() == 2) {
+        return f(std::integral_constant<int, 2>());
+    } else {
+        assert(p.size() == 3);
+        return f(std::integral_constant<int, 3>());
+    }
+}
 
 /// @brief Matrix projection onto positive definite cone
 /// @param A Symmetric matrix to project
