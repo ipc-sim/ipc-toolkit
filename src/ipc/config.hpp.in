@@ -3,6 +3,7 @@
 #include <cstdint>
 
 // WARNING: Do not modify config.hpp directly. Instead, modify config.hpp.in.
+// (CI prototype: this line invalidates every cached object.)
 
 #define IPC_TOOLKIT_NAME "@PROJECT_NAME@"
 #define IPC_TOOLKIT_VER "@PROJECT_VERSION@"

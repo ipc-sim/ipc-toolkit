@@ -2,7 +2,7 @@ name: Build
 
 on:
   push:
-    branches: [main]
+    branches: [main, chore/ci-clang-cl]
   pull_request:
     paths:
       - '.github/workflows/continuous.yml'
@@ -21,18 +21,15 @@ env:
 
 jobs:
   Build:
-    name: ${{ matrix.name }} (${{ matrix.config }})
+    name: ${{ matrix.name }} (${{ matrix.config }}, ${{ matrix.compiler }})
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
-        config: [Debug, Release]
+        os: [windows-latest]
+        config: [Debug]
+        compiler: [cl, clang-cl]
         include:
-          - os: macos-latest
-            name: macOS
-          - os: ubuntu-latest
-            name: Linux
           - os: windows-latest
             name: Windows
     steps:
@@ -132,6 +129,9 @@ jobs:
             -DCMAKE_C_FLAGS_DEBUG="/O2 /Ob1" ^
             -DCMAKE_CXX_FLAGS_DEBUG="/O2 /Ob1" ^
             -DCMAKE_BUILD_TYPE=${{ matrix.config }} ^
+            -DCMAKE_C_COMPILER=${{ matrix.compiler }} ^
+            -DCMAKE_CXX_COMPILER=${{ matrix.compiler }} ^
+            ${{ matrix.compiler == 'clang-cl' && '-DSIMD_CXX_FLAGS=/arch:AVX2' || '' }} ^
             -B build ^
             -S .
 
@@ -146,6 +146,17 @@ jobs:
         shell: cmd
         run: |
           cmake --build build -j ${{ steps.cpu-cores.outputs.count }} && ccache --show-stats
+
+      - name: Slowest compile steps
+        if: ${{ !cancelled() && runner.os == 'Windows' }}
+        shell: python
+        run: |
+          rows = [l.rstrip("\n").split("\t") for l in open("build/.ninja_log")
+                  if not l.startswith("#")]
+          last = {r[3]: (int(r[1]) - int(r[0])) / 1000 for r in rows}
+          print(f"{len(last)} edges, {sum(last.values()) / 60:.1f} min of compile time")
+          for o, t in sorted(last.items(), key=lambda x: -x[1])[:30]:
+              print(f"{t:7.1f}s {o}")
 
       # We save after a failed build too, so the next run reuses what did
       # compile.
