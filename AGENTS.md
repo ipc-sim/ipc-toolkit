@@ -76,6 +76,10 @@ cd build/test && ctest --verbose -R "test_name_pattern"
 ./build/test/ipc_toolkit_tests "[tag]"
 ```
 
+The CUDA CI runs the GPU tests on PantheonSim, a GPU simulated on the CPU,
+and sets `IPC_TOOLKIT_SIMULATED_GPU=1` there so the GPU LBVH tests use small
+meshes instead of the cloth-ball ones. Leave it unset on a real GPU.
+
 ### Python Tests
 
 Python binding tests live in `python/tests/` and use **nose2** (listed in `python/tests/requirements.txt`). They are plain `test_*` functions with bare `assert`s, not pytest fixtures or `unittest` classes. `find_ipctk` locates a built `ipctk` module, so build the bindings first (`cmake --build --preset=python`).
