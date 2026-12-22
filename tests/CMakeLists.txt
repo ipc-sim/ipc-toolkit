@@ -123,7 +123,8 @@ target_compile_definitions(ipc_toolkit_tests PRIVATE CATCH_CONFIG_ENABLE_BENCHMA
 # ipc::toolkit, which applies them PUBLIC.
 if(IPC_TOOLKIT_WITH_CODE_COVERAGE AND CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
   target_compile_options(ipc_toolkit_tests PRIVATE
-    --coverage
+    -g         # generate debug info
+    --coverage # sets all required flags
     -fprofile-update=atomic
   )
 endif()
