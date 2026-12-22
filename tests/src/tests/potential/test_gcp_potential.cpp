@@ -212,27 +212,19 @@ static std::string tagsopt = "[gcp_potential]";
 static std::string tagsopt = "[.][gcp_potential]";
 #endif
 
-TEST_CASE("Smooth barrier potential full gradient and hessian 3D", tagsopt)
+namespace {
+
+// Checks the 3D smooth barrier's gradient and Hessian against finite
+// differences. Each mesh gets its own test case so ctest can run them in
+// parallel: the finite differences make each one take minutes under coverage.
+void check_smooth_barrier_3D(
+    const std::string& mesh_name,
+    const double dhat,
+    const bool all_vertices_on_surface)
 {
     const auto method = make_default_broad_phase();
     const bool adaptive_dhat = GENERATE(true, false);
     const bool orientable = GENERATE(true, false);
-    double dhat = -1;
-    std::string mesh_name;
-    bool all_vertices_on_surface = true;
-
-    SECTION("two cubes far")
-    {
-        dhat = 1;
-        mesh_name = "two-cubes-far.ply";
-        all_vertices_on_surface = false;
-    }
-    SECTION("two cubes close")
-    {
-        dhat = 1e-1;
-        mesh_name = "two-cubes-close.ply";
-        all_vertices_on_surface = false;
-    }
 
     double min_dist_ratio = 1.5;
     Eigen::MatrixXd vertices;
@@ -328,6 +320,22 @@ TEST_CASE("Smooth barrier potential full gradient and hessian 3D", tagsopt)
               << (hess_b - fhess_b).norm() / hess_b.norm() << ", norms "
               << hess_b.norm() << " " << fhess_b.norm() << "\n";
     CHECK((hess_b - fhess_b).norm() / hess_b.norm() < 1e-5);
+}
+
+} // namespace
+
+TEST_CASE(
+    "Smooth barrier potential full gradient and hessian 3D (two cubes far)",
+    tagsopt)
+{
+    check_smooth_barrier_3D("two-cubes-far.ply", 1, false);
+}
+
+TEST_CASE(
+    "Smooth barrier potential full gradient and hessian 3D (two cubes close)",
+    tagsopt)
+{
+    check_smooth_barrier_3D("two-cubes-close.ply", 1e-1, false);
 }
 
 TEST_CASE("Smooth barrier potential real sim 2D C^2", "[gcp_potential]")
