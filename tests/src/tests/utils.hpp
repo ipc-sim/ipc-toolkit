@@ -45,6 +45,13 @@ bool load_mesh(
     Eigen::MatrixXi& E,
     Eigen::MatrixXi& F);
 
+/// @brief Whether the GPU tests run on a simulated GPU.
+///
+/// CI's PantheonSim runs kernels on the CPU, where the large test meshes take
+/// minutes per test, so CI sets IPC_TOOLKIT_SIMULATED_GPU and the GPU tests
+/// swap in smaller meshes. Real GPUs keep the full meshes.
+bool is_simulated_gpu();
+
 // ============================================================================
 
 void mmcvids_to_collisions(

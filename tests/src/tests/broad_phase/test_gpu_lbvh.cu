@@ -36,7 +36,6 @@
 #include <algorithm>
 #include <chrono>
 #include <cstdio>
-#include <cstdlib>
 #include <array>
 #include <functional>
 #include <iterator>
@@ -50,16 +49,10 @@ using namespace ipc;
 
 namespace {
 
-// On a simulated GPU (CI's PantheonSim runs kernels on the CPU) the cloth-ball
-// meshes take minutes per test, so CI sets IPC_TOOLKIT_SIMULATED_GPU and we
-// swap in smaller meshes. Real GPUs keep the full meshes. The single-mesh
-// tests need a dense curved surface to find any pairs within dhat, which the
-// two-cubes pair is too coarse for.
-bool is_simulated_gpu()
-{
-    return std::getenv("IPC_TOOLKIT_SIMULATED_GPU") != nullptr;
-}
+using tests::is_simulated_gpu;
 
+// The single-mesh tests need a dense curved surface to find any pairs within
+// dhat, which the two-cubes pair is too coarse for.
 std::string large_mesh()
 {
     return is_simulated_gpu() ? "bunny.ply" : "cloth_ball92.ply";
