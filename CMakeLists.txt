@@ -64,6 +64,20 @@ project(IPCToolkit
         LANGUAGES CXX
         VERSION "2.0.0")
 
+# With Ninja, CMake asks clang-cl for GCC-style depfiles through
+# -clang:-MD/-MF/-MT, which ccache rejects as unsupported, so it would cache
+# nothing. We switch clang-cl to /showIncludes, as for MSVC. This must follow
+# project(), which sets the defaults we override.
+if(IPC_TOOLKIT_WITH_CCACHE AND CCACHE_PROGRAM AND CMAKE_GENERATOR MATCHES "Ninja")
+  foreach(lang IN ITEMS C CXX)
+    if(CMAKE_${lang}_COMPILER_ID STREQUAL "Clang"
+        AND CMAKE_${lang}_COMPILER_FRONTEND_VARIANT STREQUAL "MSVC")
+      set(CMAKE_DEPFILE_FLAGS_${lang} "/showIncludes")
+      set(CMAKE_${lang}_DEPFILE_FORMAT msvc)
+    endif()
+  endforeach()
+endif()
+
 if(IPC_TOOLKIT_TOPLEVEL_PROJECT)
   # Generate a compile_commands.json file
   set(CMAKE_EXPORT_COMPILE_COMMANDS ${IPC_TOOLKIT_TOPLEVEL_PROJECT})
