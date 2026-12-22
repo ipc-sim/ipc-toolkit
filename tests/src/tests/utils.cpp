@@ -71,6 +71,15 @@ bool is_simulated_gpu()
     return std::getenv("IPC_TOOLKIT_SIMULATED_GPU") != nullptr;
 }
 
+bool use_small_test_inputs()
+{
+#ifdef NDEBUG
+    return std::getenv("IPC_TOOLKIT_SMALL_TEST_INPUTS") != nullptr;
+#else
+    return true;
+#endif
+}
+
 bool load_mesh(
     const std::string& mesh_name,
     Eigen::MatrixXd& V,

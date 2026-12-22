@@ -52,6 +52,13 @@ bool load_mesh(
 /// swap in smaller meshes. Real GPUs keep the full meshes.
 bool is_simulated_gpu();
 
+/// @brief Whether the slowest tests should run only their small inputs.
+///
+/// Debug builds always do. Release builds do when IPC_TOOLKIT_SMALL_TEST_INPUTS
+/// is set, which CI's coverage job does: coverage instrumentation makes the
+/// large inputs several times slower and they reach no extra lines.
+bool use_small_test_inputs();
+
 // ============================================================================
 
 void mmcvids_to_collisions(

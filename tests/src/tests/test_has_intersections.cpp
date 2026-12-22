@@ -2,10 +2,14 @@
 
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/generators/catch_generators_adapters.hpp>
+#include <catch2/generators/catch_generators_range.hpp>
 
 #include <ipc/ipc.hpp>
 
 #include <igl/edges.h>
+
+#include <string>
+#include <vector>
 
 using namespace ipc;
 
@@ -76,13 +80,11 @@ TEST_CASE("Has intersections", "[intersection]")
 {
     int dim = GENERATE(2, 3);
 
-#ifdef NDEBUG
-    std::string mesh1_name = GENERATE("cube.ply", "bunny.ply");
-    std::string mesh2_name = GENERATE("cube.ply", "bunny.ply");
-#else
-    std::string mesh1_name = "cube.ply";
-    std::string mesh2_name = "cube.ply";
-#endif
+    const std::vector<std::string> meshes = tests::use_small_test_inputs()
+        ? std::vector<std::string> { "cube.ply" }
+        : std::vector<std::string> { "cube.ply", "bunny.ply" };
+    std::string mesh1_name = GENERATE_COPY(from_range(meshes));
+    std::string mesh2_name = GENERATE_COPY(from_range(meshes));
 
     Eigen::Matrix3d R1 = GENERATE(take(2, tests::RotationGenerator::create()));
     Eigen::Matrix3d R2 = GENERATE(take(2, tests::RotationGenerator::create()));
