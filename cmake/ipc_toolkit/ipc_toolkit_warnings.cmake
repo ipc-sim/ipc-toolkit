@@ -27,9 +27,12 @@ if(MSVC)
     /W4 # High warning level (MSVC equivalent of -Wall -Wextra; /Wall is
         # unusably noisy, enabling off-by-default warnings like C4711/C4710/
         # C4514/C4820/C5045)
-    /MP # Multi-processor compilation
     ${IPC_TOOLKIT_MSVC_DISABLED_WARNINGS}
   )
+  # clang-cl ignores /MP and warns about it once per file.
+  if(CMAKE_CXX_COMPILER_ID STREQUAL "MSVC")
+    list(APPEND IPC_TOOLKIT_WARNING_FLAGS /MP) # Multi-processor compilation
+  endif()
 else()
   set(IPC_TOOLKIT_WARNING_FLAGS
     -Wall

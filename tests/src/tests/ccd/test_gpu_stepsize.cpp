@@ -14,8 +14,11 @@
 #include <catch2/catch_approx.hpp>
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/generators/catch_generators.hpp>
+#include <catch2/generators/catch_generators_range.hpp>
 
 #include <string>
+#include <utility>
+#include <vector>
 
 using namespace ipc;
 
@@ -57,14 +60,24 @@ TEST_CASE(
         SKIP("No CUDA device available");
     }
 
-    const auto [t0, t1] = GENERATE(
-        std::pair<std::string, std::string> { "cloth_ball92.ply",
-                                              "cloth_ball93.ply" },
-        std::pair<std::string, std::string> { "cloth-funnel/227.ply",
-                                              "cloth-funnel/228.ply" });
+    using ScenePair = std::pair<std::string, std::string>;
+    const std::vector<ScenePair> scenes = tests::is_simulated_gpu()
+        ? std::vector<ScenePair> { { "two-cubes-far.ply",
+                                     "two-cubes-intersecting.ply" },
+                                   { "thick-cloth/t0.ply",
+                                     "thick-cloth/t1.ply" } }
+        : std::vector<ScenePair> { { "cloth_ball92.ply", "cloth_ball93.ply" },
+                                   { "cloth-funnel/227.ply",
+                                     "cloth-funnel/228.ply" } };
+    const auto [t0, t1] = GENERATE_COPY(from_range(scenes));
     // The full step collides early; a hundredth of it collides late or not
-    // at all, so the running minimum prunes little.
-    const double step_scale = GENERATE(1.0, 0.01);
+    // at all, so the running minimum prunes little. The simulator's small
+    // scenes have nothing left to settle at a hundredth of the step, so they
+    // only run the full step.
+    const std::vector<double> step_scales = tests::is_simulated_gpu()
+        ? std::vector<double> { 1.0 }
+        : std::vector<double> { 1.0, 0.01 };
+    const double step_scale = GENERATE_COPY(from_range(step_scales));
     CAPTURE(t0, step_scale);
     const std::optional<Scene> s = load_scene(t0, t1, step_scale);
     if (!s) {

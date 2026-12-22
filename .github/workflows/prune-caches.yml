@@ -26,6 +26,7 @@ on:
 
 permissions:
   actions: write
+  pull-requests: read # to see which PRs are closed
 
 # Every run prunes the whole repository, so we never need two at once. A burst
 # of triggers collapses into one running and one pending run.
@@ -57,4 +58,23 @@ jobs:
           while IFS=$'\t' read -r id ref key; do
             echo "Deleting $key ($ref)"
             gh cache delete "$id" --repo "$REPO" || true
+          done
+
+      # Some workflows also save caches from PRs, scoped to refs/pull/<N>/merge.
+      # Nothing reads them once the PR is closed, so we delete them instead of
+      # letting them hold storage until GitHub expires them after 7 days.
+      - name: Delete the caches of closed PRs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          gh cache list --repo "$REPO" --limit 1000 --json ref \
+            --jq '[.[].ref | select(test("^refs/pull/[0-9]+/merge$"))] | unique | .[]' |
+          while read -r ref; do
+            pr=${ref#refs/pull/}; pr=${pr%/merge}
+            state=$(gh pr view "$pr" --repo "$REPO" --json state --jq .state || echo UNKNOWN)
+            if [ "$state" = CLOSED ] || [ "$state" = MERGED ]; then
+              echo "Deleting the caches of #$pr ($state)"
+              gh cache delete --all --ref "$ref" --repo "$REPO" || true
+            fi
           done

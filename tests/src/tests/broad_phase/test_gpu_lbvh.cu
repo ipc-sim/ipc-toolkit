@@ -49,6 +49,26 @@ using namespace ipc;
 
 namespace {
 
+using tests::is_simulated_gpu;
+
+// The single-mesh tests need a dense curved surface to find any pairs within
+// dhat, which the two-cubes pair is too coarse for.
+std::string large_mesh()
+{
+    return is_simulated_gpu() ? "bunny.ply" : "cloth_ball92.ply";
+}
+
+std::string large_mesh_t0()
+{
+    return is_simulated_gpu() ? "two-cubes-far.ply" : "cloth_ball92.ply";
+}
+
+std::string large_mesh_t1()
+{
+    return is_simulated_gpu() ? "two-cubes-intersecting.ply"
+                              : "cloth_ball93.ply";
+}
+
 // The GPU and CPU candidate sets are determined by the (bit-identical) box
 // overlaps + the same can_*_collide predicate, independent of tree structure,
 // so they must be exactly equal as sets.
@@ -121,8 +141,8 @@ TEST_CASE(
 
     Eigen::MatrixXd vertices_t0, vertices_t1;
     Eigen::MatrixXi edges, faces;
-    REQUIRE(tests::load_mesh("cloth_ball92.ply", vertices_t0, edges, faces));
-    REQUIRE(tests::load_mesh("cloth_ball93.ply", vertices_t1, edges, faces));
+    REQUIRE(tests::load_mesh(large_mesh_t0(), vertices_t0, edges, faces));
+    REQUIRE(tests::load_mesh(large_mesh_t1(), vertices_t1, edges, faces));
 
     constexpr double inflation_radius = 1e-3;
     Eigen::VectorXd vertex_inflation(vertices_t0.rows());
@@ -175,8 +195,8 @@ TEST_CASE("GPU LBVH detect candidates", "[broad_phase][lbvh][cuda][gpu]")
     }
     SECTION("Cloth-Ball")
     {
-        mesh_t0 = "cloth_ball92.ply";
-        mesh_t1 = "cloth_ball93.ply";
+        mesh_t0 = large_mesh_t0();
+        mesh_t1 = large_mesh_t1();
     }
 
     Eigen::MatrixXd vertices_t0, vertices_t1;
@@ -503,7 +523,7 @@ TEST_CASE(
 
     Eigen::MatrixXd vertices;
     Eigen::MatrixXi edges, faces;
-    REQUIRE(tests::load_mesh("cloth_ball92.ply", vertices, edges, faces));
+    REQUIRE(tests::load_mesh(large_mesh(), vertices, edges, faces));
     const index_t n = static_cast<index_t>(vertices.rows());
 
     // The other mesh is a shifted copy, so the two overlap throughout.
@@ -770,8 +790,8 @@ TEST_CASE(
 
     Eigen::MatrixXd vertices_t0, vertices_t1;
     Eigen::MatrixXi edges, faces;
-    REQUIRE(tests::load_mesh("cloth_ball92.ply", vertices_t0, edges, faces));
-    REQUIRE(tests::load_mesh("cloth_ball93.ply", vertices_t1, edges, faces));
+    REQUIRE(tests::load_mesh(large_mesh_t0(), vertices_t0, edges, faces));
+    REQUIRE(tests::load_mesh(large_mesh_t1(), vertices_t1, edges, faces));
     const index_t n = static_cast<index_t>(vertices_t0.rows());
 
     const auto labels = [&](int modulus) {
@@ -1006,7 +1026,7 @@ TEST_CASE(
 
     Eigen::MatrixXd vertices;
     Eigen::MatrixXi edges, faces;
-    REQUIRE(tests::load_mesh("cloth_ball92.ply", vertices, edges, faces));
+    REQUIRE(tests::load_mesh(large_mesh(), vertices, edges, faces));
 
     const double diag =
         (vertices.colwise().maxCoeff() - vertices.colwise().minCoeff()).norm();
@@ -1227,7 +1247,7 @@ TEST_CASE(
 
     Eigen::MatrixXd vertices;
     Eigen::MatrixXi edges, faces;
-    REQUIRE(tests::load_mesh("cloth_ball92.ply", vertices, edges, faces));
+    REQUIRE(tests::load_mesh(large_mesh(), vertices, edges, faces));
 
     const double dhat = 1e-3
         * (vertices.colwise().maxCoeff() - vertices.colwise().minCoeff())
@@ -1261,7 +1281,7 @@ TEST_CASE(
 
     Eigen::MatrixXd vertices;
     Eigen::MatrixXi edges, faces;
-    REQUIRE(tests::load_mesh("cloth_ball92.ply", vertices, edges, faces));
+    REQUIRE(tests::load_mesh(large_mesh(), vertices, edges, faces));
 
     const double dhat = 1e-3
         * (vertices.colwise().maxCoeff() - vertices.colwise().minCoeff())

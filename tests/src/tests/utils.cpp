@@ -19,6 +19,8 @@
 #include <igl/read_triangle_mesh.h>
 #include <igl/edges.h>
 
+#include <cstdlib>
+
 namespace ipc::tests {
 
 std::vector<std::shared_ptr<BroadPhase>> broad_phases()
@@ -63,6 +65,11 @@ BroadPhaseGenerator::create()
 }
 
 // ============================================================================
+
+bool is_simulated_gpu()
+{
+    return std::getenv("IPC_TOOLKIT_SIMULATED_GPU") != nullptr;
+}
 
 bool load_mesh(
     const std::string& mesh_name,
