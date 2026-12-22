@@ -25,6 +25,7 @@ New Features |:rocket:|
 
 - Expose the intersection coordinates of an edge–triangle intersection through a new :cpp:func:`ipc::edge_triangle_intersection` overload, which reports the barycentric coordinates :math:`(u, v)` on the triangle and the parameter :math:`t` along the edge (`#245 <https://github.com/ipc-sim/ipc-toolkit/pull/245>`_).
 - Add :cpp:func:`ipc::CollisionMesh::face_normals`, computing the unit normal of each face for a given set of vertex positions (3D only) (`#245 <https://github.com/ipc-sim/ipc-toolkit/pull/245>`_).
+- Add :cpp:func:`ipc::project_to_psd_in_place` and :cpp:func:`ipc::is_positive_definite`, both callable from CUDA device code for fixed-size matrices. :cpp:func:`ipc::project_to_psd` now runs through them, so a positive definite matrix skips the eigensolve.
 - Add :cpp:class:`ipc::cuda::LBVH`, a GPU broad phase that builds the vertex/edge/face AABBs and BVHs and runs the traversal and shared-vertex filtering on the device, producing the same candidates as :cpp:class:`ipc::LBVH` for any vertex filter (`#260 <https://github.com/ipc-sim/ipc-toolkit/pull/260>`_). Requires ``IPC_TOOLKIT_WITH_CUDA``; selectable through ``BroadPhaseMethod::LBVH_CUDA``.
 
   - The Apetrei :cite:p:`Apetrei2014FastAS` bottom-up build, the BVH descent, and the shared-vertex exclusion are one ``ipc::details`` implementation shared by the CPU and CUDA broad phases; each platform supplies only its parallel launch, its sort, and its atomics.
@@ -49,6 +50,7 @@ API Changes |:wrench:|
 - Add ``BroadPhaseMethod::NUM_BROAD_PHASE_METHODS`` as a sentinel for the number of methods (`#260 <https://github.com/ipc-sim/ipc-toolkit/pull/260>`_).
 - Add ``CollisionFilter::terms()``: the built-in filters, and intersections of them, keep what they test as data, so :cpp:class:`ipc::cuda::LBVH` applies them on the device instead of filtering every candidate on the host (`#321 <https://github.com/ipc-sim/ipc-toolkit/pull/321>`_). Copying a patches or connected-components filter no longer copies its labels.
 - Add :cpp:func:`ipc::BroadPhase::build` overloads that take a per-vertex inflation on top of the inflation radius (`#320 <https://github.com/ipc-sim/ipc-toolkit/pull/320>`_). ``Candidates::build`` passes per-vertex thickness through them, so :cpp:class:`ipc::cuda::LBVH` now builds thickness-inflated boxes on the device; every other broad phase gives the same candidates as before.
+- :cpp:func:`ipc::project_to_psd` and :cpp:func:`ipc::project_to_pd` take any dense Eigen expression (``const Eigen::MatrixBase<Derived>&``) and return its ``PlainObject``. Calls that let the arguments deduce are unchanged; code that named the six ``Eigen::Matrix`` template arguments explicitly, such as taking the function's address, must name ``Derived`` instead. They also work in ``float`` now.
 - Update Tight Inclusion from ``1.0.6`` to ``1.1.0`` (`#248 <https://github.com/ipc-sim/ipc-toolkit/pull/248>`_).
 
   - Adds a ``BUCKET_DEPTH_FIRST_SEARCH`` root-finding method, which upstream makes the default for ``edgeEdgeCCD`` and ``vertexFaceCCD``.
