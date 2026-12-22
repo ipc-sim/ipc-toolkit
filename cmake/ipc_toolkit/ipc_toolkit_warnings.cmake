@@ -226,6 +226,7 @@ if(IPC_TOOLKIT_WITH_CUDA AND NOT MSVC)
     -Wno-unused-parameter
     -Wno-sign-compare
     -Wno-unknown-pragmas # nvcc's own pragmas (unroll) reach the host pass
+    -Wno-maybe-uninitialized # as for C++: GCC false positives in Eigen code
   )
   ipc_toolkit_filter_nvcc_flags(IPC_TOOLKIT_NVCC_HOST_WARNING_FLAGS)
   target_compile_options(ipc_toolkit_warnings INTERFACE ${IPC_TOOLKIT_NVCC_HOST_WARNING_FLAGS})
