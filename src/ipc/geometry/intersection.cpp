@@ -4,7 +4,8 @@
 #include <ipc/utils/eigen_ext.hpp>
 
 #include <Eigen/Geometry>
-#include <igl/predicates/predicates.h>
+#include <igl/predicates/exactinit.h>
+#include <igl/predicates/orient3d.h>
 
 #include <limits>
 
@@ -167,8 +168,8 @@ bool edge_triangle_intersection(
     const auto ori1 = igl::predicates::orient3d(t0, t1, t2, e0);
     const auto ori2 = igl::predicates::orient3d(t0, t1, t2, e1);
 
-    if (ori1 != igl::predicates::Orientation::COPLANAR
-        && ori2 != igl::predicates::Orientation::COPLANAR && ori1 == ori2) {
+    if (ori1 != igl::Orientation::COPLANAR && ori2 != igl::Orientation::COPLANAR
+        && ori1 == ori2) {
         // edge is completely on one side of the plane that triangle is in
         return false;
     }
