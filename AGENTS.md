@@ -77,8 +77,10 @@ cd build/test && ctest --verbose -R "test_name_pattern"
 ```
 
 The CUDA CI runs the GPU tests on PantheonSim, a GPU simulated on the CPU,
-and sets `IPC_TOOLKIT_SIMULATED_GPU=1` there so the GPU LBVH tests use small
-meshes instead of the cloth-ball ones. Leave it unset on a real GPU.
+and sets `IPC_TOOLKIT_SMALL_TEST_INPUTS=1` there so the GPU LBVH tests use
+small meshes instead of the cloth-ball ones. The coverage job sets it too.
+Debug builds always use the small inputs; leave it unset for a Release run on
+a real GPU.
 
 ### Python Tests
 

@@ -125,28 +125,28 @@ TEST_CASE("LBVH::detect_*_candidates", "[broad_phase][lbvh]")
         mesh_t0 = "cloth_ball92.ply";
         mesh_t1 = "cloth_ball93.ply";
     }
-#ifdef NDEBUG
-    SECTION("Armadillo-Rollers")
-    {
-        mesh_t0 = "armadillo-rollers/326.ply";
-        mesh_t1 = "armadillo-rollers/327.ply";
+    if (!tests::use_small_test_inputs()) {
+        SECTION("Armadillo-Rollers")
+        {
+            mesh_t0 = "armadillo-rollers/326.ply";
+            mesh_t1 = "armadillo-rollers/327.ply";
+        }
+        SECTION("Cloth-Funnel")
+        {
+            mesh_t0 = "cloth-funnel/227.ply";
+            mesh_t1 = "cloth-funnel/228.ply";
+        }
+        SECTION("N-Body-Simulation")
+        {
+            mesh_t0 = "n-body-simulation/balls16_18.ply";
+            mesh_t1 = "n-body-simulation/balls16_19.ply";
+        }
+        SECTION("Rod-Twist")
+        {
+            mesh_t0 = "rod-twist/3036.ply";
+            mesh_t1 = "rod-twist/3037.ply";
+        }
     }
-    SECTION("Cloth-Funnel")
-    {
-        mesh_t0 = "cloth-funnel/227.ply";
-        mesh_t1 = "cloth-funnel/228.ply";
-    }
-    SECTION("N-Body-Simulation")
-    {
-        mesh_t0 = "n-body-simulation/balls16_18.ply";
-        mesh_t1 = "n-body-simulation/balls16_19.ply";
-    }
-    SECTION("Rod-Twist")
-    {
-        mesh_t0 = "rod-twist/3036.ply";
-        mesh_t1 = "rod-twist/3037.ply";
-    }
-#endif
     // SECTION("Puffer-Ball")
     // {
     //     mesh_t0 = "puffer-ball/20.ply";

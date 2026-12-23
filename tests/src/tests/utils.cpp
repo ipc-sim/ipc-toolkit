@@ -66,9 +66,13 @@ BroadPhaseGenerator::create()
 
 // ============================================================================
 
-bool is_simulated_gpu()
+bool use_small_test_inputs()
 {
-    return std::getenv("IPC_TOOLKIT_SIMULATED_GPU") != nullptr;
+#ifdef NDEBUG
+    return std::getenv("IPC_TOOLKIT_SMALL_TEST_INPUTS") != nullptr;
+#else
+    return true;
+#endif
 }
 
 bool load_mesh(

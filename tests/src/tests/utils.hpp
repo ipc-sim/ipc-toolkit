@@ -45,12 +45,14 @@ bool load_mesh(
     Eigen::MatrixXi& E,
     Eigen::MatrixXi& F);
 
-/// @brief Whether the GPU tests run on a simulated GPU.
+/// @brief Whether the slowest tests should run only their small inputs.
 ///
-/// CI's PantheonSim runs kernels on the CPU, where the large test meshes take
-/// minutes per test, so CI sets IPC_TOOLKIT_SIMULATED_GPU and the GPU tests
-/// swap in smaller meshes. Real GPUs keep the full meshes.
-bool is_simulated_gpu();
+/// Debug builds always do. Release builds do when IPC_TOOLKIT_SMALL_TEST_INPUTS
+/// is set, which CI sets in two places where the large inputs take minutes per
+/// test: the coverage job, whose instrumentation slows them several times over
+/// while they reach no extra lines, and the CUDA job, whose simulated GPU runs
+/// on the CPU.
+bool use_small_test_inputs();
 
 // ============================================================================
 

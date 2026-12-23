@@ -148,10 +148,20 @@ include(Catch)
 
 # Register tests
 set(PARSE_CATCH_TESTS_ADD_TO_CONFIGURE_DEPENDS ON)
+set(IPC_TOOLKIT_TEST_EXTRA_ARGS)
+if(IPC_TOOLKIT_WITH_CODE_COVERAGE)
+  # Under coverage, threads contend for the same atomic line counters, so a
+  # multithreaded test runs slower than a single-threaded one (2.5x slower
+  # wall time for the smooth barrier test). ctest -j already keeps every core
+  # busy with separate tests.
+  list(APPEND IPC_TOOLKIT_TEST_EXTRA_ARGS --nthreads 1)
+endif()
 if(CMAKE_GENERATOR STREQUAL "Xcode")
   # https://github.com/catchorg/Catch2/issues/2411
   # Requires adding `-C Release` to `ctest` command
-  catch_discover_tests(ipc_toolkit_tests DISCOVERY_MODE PRE_TEST)
+  catch_discover_tests(ipc_toolkit_tests DISCOVERY_MODE PRE_TEST
+    EXTRA_ARGS ${IPC_TOOLKIT_TEST_EXTRA_ARGS})
 else()
-  catch_discover_tests(ipc_toolkit_tests)
+  catch_discover_tests(ipc_toolkit_tests
+    EXTRA_ARGS ${IPC_TOOLKIT_TEST_EXTRA_ARGS})
 endif()
