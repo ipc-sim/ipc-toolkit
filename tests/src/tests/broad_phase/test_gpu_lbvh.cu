@@ -49,24 +49,24 @@ using namespace ipc;
 
 namespace {
 
-using tests::is_simulated_gpu;
+using tests::use_small_test_inputs;
 
 // The single-mesh tests need a dense curved surface to find any pairs within
 // dhat, which the two-cubes pair is too coarse for.
 std::string large_mesh()
 {
-    return is_simulated_gpu() ? "bunny.ply" : "cloth_ball92.ply";
+    return use_small_test_inputs() ? "bunny.ply" : "cloth_ball92.ply";
 }
 
 std::string large_mesh_t0()
 {
-    return is_simulated_gpu() ? "two-cubes-far.ply" : "cloth_ball92.ply";
+    return use_small_test_inputs() ? "two-cubes-far.ply" : "cloth_ball92.ply";
 }
 
 std::string large_mesh_t1()
 {
-    return is_simulated_gpu() ? "two-cubes-intersecting.ply"
-                              : "cloth_ball93.ply";
+    return use_small_test_inputs() ? "two-cubes-intersecting.ply"
+                                   : "cloth_ball93.ply";
 }
 
 // The GPU and CPU candidate sets are determined by the (bit-identical) box

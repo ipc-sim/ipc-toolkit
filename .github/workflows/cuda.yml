@@ -203,10 +203,10 @@ jobs:
 
       # The GPU unit tests, minus the CCD and STQ ones on the cloth and puffer
       # ball meshes, which take several minutes each on a simulated GPU.
-      # IPC_TOOLKIT_SIMULATED_GPU swaps the LBVH tests' cloth-ball meshes for
-      # small ones, which cuts this step from ~40 minutes to under one.
+      # IPC_TOOLKIT_SMALL_TEST_INPUTS swaps the LBVH tests' cloth-ball meshes
+      # for small ones, which cuts this step from ~40 minutes to under one.
       - name: Tests
         if: runner.os == 'Linux'
         env:
-          IPC_TOOLKIT_SIMULATED_GPU: 1
+          IPC_TOOLKIT_SMALL_TEST_INPUTS: 1
         run: build/tests/ipc_toolkit_tests "[gpu]~[ccd]~[.],[cuda]~[stq]~[.]"
