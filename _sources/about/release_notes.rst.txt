@@ -248,6 +248,7 @@ Miscellaneous
 - Add ``MeshFEMCore`` and ``MeshFEMSparse`` :cite:p:`Mohammadian2026MeshFEM` as dependencies, fetched with CPM (`#246 <https://github.com/ipc-sim/ipc-toolkit/pull/246>`_). Both are MIT licensed and build as small static targets — matrix data structures and assembly routines, without sparse direct solvers.
 - Take the ``distance_squared`` functor of the private ``AdditiveCCD::additive_ccd`` helper as a template parameter rather than a ``std::function`` (`#247 <https://github.com/ipc-sim/ipc-toolkit/pull/247>`_).
 - Fix stale ``IPC_TOOLKIT_CCD_BENCHMARK_DIR`` and ``IPC_TOOLKIT_CCD_NEW_BENCHMARK_DIR`` references in the CMake status messages; the cache variables are ``IPC_TOOLKIT_TESTS_CCD_BENCHMARK_DIR`` and ``IPC_TOOLKIT_TESTS_NEW_CCD_BENCHMARK_DIR`` (`#248 <https://github.com/ipc-sim/ipc-toolkit/pull/248>`_).
+- Bump libigl from ``v2.6.0`` to ``v2.6.4`` (`#333 <https://github.com/ipc-sim/ipc-toolkit/pull/333>`_).
 
 v1.6.2 (December 15, 2026)
 --------------------------
