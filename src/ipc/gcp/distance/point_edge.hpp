@@ -9,9 +9,9 @@
 #include <ipc/utils/autodiff_types.hpp>
 
 namespace ipc {
-template <typename T, int dim> class PointEdgeDistance {
+template <typename T, int DIM> class PointEdgeDistance {
 public:
-    using VectorNT = Eigen::Vector<T, dim>;
+    using VectorNT = Eigen::Vector<T, DIM>;
 
     PointEdgeDistance() = delete;
     PointEdgeDistance(const PointEdgeDistance&) = delete;
@@ -35,15 +35,15 @@ public:
         const PointEdgeDistanceType dtype = PointEdgeDistanceType::AUTO);
 };
 
-template <int dim> class PointEdgeDistanceDerivatives {
+template <int DIM> class PointEdgeDistanceDerivatives {
 public:
-    using VectorNd = Eigen::Vector<double, dim>;
+    using VectorNd = Eigen::Vector<double, DIM>;
     using JacobianType =
-        std::tuple<VectorNd, Eigen::Matrix<double, dim, 3 * dim>>;
+        std::tuple<VectorNd, Eigen::Matrix<double, DIM, 3 * DIM>>;
     using HessianType = std::tuple<
         VectorNd,
-        Eigen::Matrix<double, dim, 3 * dim>,
-        std::array<Eigen::Matrix<double, 3 * dim, 3 * dim>, dim>>;
+        Eigen::Matrix<double, DIM, 3 * DIM>,
+        std::array<Eigen::Matrix<double, 3 * DIM, 3 * DIM>, DIM>>;
 
     PointEdgeDistanceDerivatives() = delete;
     PointEdgeDistanceDerivatives(const PointEdgeDistanceDerivatives&) = delete;

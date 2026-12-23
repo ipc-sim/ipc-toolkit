@@ -4,6 +4,7 @@
 #include <ipc/utils/eigen_ext.hpp>
 
 #include <cassert>
+#include <limits>
 #include <type_traits>
 
 namespace ipc {
@@ -119,21 +120,21 @@ namespace detail {
     /// @brief Determine the closest pair between a point and edge.
     /// @note Prefer the ipc::point_edge_distance_type front end below, which deduces both the scalar type and the dimension.
     /// @tparam T The scalar type.
-    /// @tparam dim The dimension (2 or 3).
+    /// @tparam DIM The dimension (2 or 3).
     /// @param p The point.
     /// @param e0 The first vertex of the edge.
     /// @param e1 The second vertex of the edge.
     /// @return The distance type of the point-edge pair.
-    template <typename T, int dim>
+    template <typename T, int DIM>
     IPC_TOOLKIT_HOST_DEVICE inline PointEdgeDistanceType
     point_edge_distance_type(
-        const Eigen::Vector<T, dim>& p,
-        const Eigen::Vector<T, dim>& e0,
-        const Eigen::Vector<T, dim>& e1)
+        const Eigen::Vector<T, DIM>& p,
+        const Eigen::Vector<T, DIM>& e0,
+        const Eigen::Vector<T, DIM>& e1)
     {
-        static_assert(dim == 2 || dim == 3, "point-edge is only 2D or 3D");
+        static_assert(DIM == 2 || DIM == 3, "point-edge is only 2D or 3D");
 
-        const Eigen::Vector<T, dim> e = e1 - e0;
+        const Eigen::Vector<T, DIM> e = e1 - e0;
         const T e_length_sqr = e.squaredNorm();
         if (e_length_sqr == 0) {
             warn_degenerate_point_edge();
@@ -191,6 +192,30 @@ namespace detail {
         Eigen::ConstRef<Eigen::Vector3<T>> ea1,
         Eigen::ConstRef<Eigen::Vector3<T>> eb0,
         Eigen::ConstRef<Eigen::Vector3<T>> eb1);
+
+    /// @brief The relative sin² below which two edges count as parallel in T.
+    ///
+    /// Two edges are parallel when sin²(θ) < threshold, scaled by the product
+    /// of their squared lengths. A relative threshold handles short, nearly
+    /// collinear segments, which an absolute one could not.
+    ///
+    /// The cross product u×v cancels for nearly parallel edges, leaving an
+    /// absolute error of ≈ε‖u‖‖v‖ per component, so sin²(θ) cannot be
+    /// resolved below ≈ε². The threshold must therefore scale with the
+    /// precision of T: 2.5e-16 is tuned for double (≈1.13ε), but in single
+    /// precision it sits ~57× *below* the noise floor, which would make the
+    /// parallel branch unreachable.
+    ///
+    /// @tparam T The scalar type.
+    /// @return The threshold.
+    template <typename T>
+    IPC_TOOLKIT_HOST_DEVICE constexpr T edge_edge_parallel_threshold()
+    {
+        return static_cast<T>(
+            2.5e-16
+            * (static_cast<double>(std::numeric_limits<T>::epsilon())
+               / std::numeric_limits<double>::epsilon()));
+    }
 } // namespace detail
 
 // --- EigenExpression wrappers ---

@@ -13,19 +13,23 @@ void define_candidates(py::module_& m)
             "build",
             py::overload_cast<
                 const CollisionMesh&, Eigen::ConstRef<Eigen::MatrixXd>,
-                const double, BroadPhase*, const bool>(&Candidates::build),
+                const double, BroadPhase*, const bool,
+                const std::optional<BroadPhase::DistanceFilter>&>(
+                &Candidates::build),
             R"ipc_Qu8mg5v7(
             Initialize the set of discrete collision detection candidates.
 
             Parameters:
                 mesh: The surface of the collision mesh.
                 vertices: Surface vertex positions (rowwise).
-                inflation_radius: Amount to inflate the bounding boxes.
+                inflation_radius: Amount to inflate the bounding boxes. With a distance filter it is raised to at least half the filter's threshold.
                 broad_phase: Broad phase to use.
                 all_types: Also detect the candidate types only ESP needs.
+                distance_filter: Optional exact-distance candidate culling (see BroadPhase.DistanceFilter). Raises if the broad phase cannot apply it. Ignored, with a warning, for meshes with per-primitive thicknesses.
             )ipc_Qu8mg5v7",
             "mesh"_a, "vertices"_a, "inflation_radius"_a = 0,
-            "broad_phase"_a = nullptr, "all_types"_a = false)
+            "broad_phase"_a = nullptr, "all_types"_a = false,
+            "distance_filter"_a = py::none())
         .def(
             "build",
             py::overload_cast<
@@ -100,13 +104,15 @@ void define_candidates(py::module_& m)
                 vertices_t1: Surface vertex ending positions (rowwise).
                 min_distance: Deprecated: give the mesh a thickness (CollisionMesh.set_thickness) instead. If given, every pair keeps this distance and the mesh's thickness is ignored; otherwise each pair keeps its two primitives' thicknesses (zero without a thickness).
                 narrow_phase_ccd: The narrow phase CCD algorithm to use.
+                initial_earliest_toi: An earliest time of impact already known, e.g. from candidates checked elsewhere. The result is at most this, and queries that cannot beat it stop early.
 
             Returns:
                 A step-size :math:`\in [0, 1]` that is collision free. A value of 1.0 if a full step and 0.0 is no step.
             )ipc_Qu8mg5v7",
             "mesh"_a, "vertices_t0"_a, "vertices_t1"_a,
             "min_distance"_a = py::none(),
-            "narrow_phase_ccd"_a = DEFAULT_NARROW_PHASE_CCD)
+            "narrow_phase_ccd"_a = DEFAULT_NARROW_PHASE_CCD,
+            "initial_earliest_toi"_a = 1.0)
         .def(
             "compute_noncandidate_conservative_stepsize",
             &Candidates::compute_noncandidate_conservative_stepsize,

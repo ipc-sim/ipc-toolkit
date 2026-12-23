@@ -25,19 +25,19 @@ namespace detail {
     /// @brief Compute the distance between a point and line in 2D or 3D.
     /// @note The distance is actually squared distance.
     /// @tparam T The scalar type.
-    /// @tparam dim The dimension (2 or 3).
+    /// @tparam DIM The dimension (2 or 3).
     /// @param p The point.
     /// @param e0 The first vertex of the edge defining the line.
     /// @param e1 The second vertex of the edge defining the line.
     /// @return The distance between the point and line.
-    template <typename T, int dim>
+    template <typename T, int DIM>
     IPC_TOOLKIT_HOST_DEVICE inline T point_line_distance(
-        Eigen::ConstRef<Eigen::Vector<T, dim>> p,
-        Eigen::ConstRef<Eigen::Vector<T, dim>> e0,
-        Eigen::ConstRef<Eigen::Vector<T, dim>> e1)
+        Eigen::ConstRef<Eigen::Vector<T, DIM>> p,
+        Eigen::ConstRef<Eigen::Vector<T, DIM>> e0,
+        Eigen::ConstRef<Eigen::Vector<T, DIM>> e1)
     {
-        static_assert(dim == 2 || dim == 3, "point-line is only 2D or 3D");
-        if constexpr (dim == 2) {
+        static_assert(DIM == 2 || DIM == 3, "point-line is only 2D or 3D");
+        if constexpr (DIM == 2) {
             const Eigen::Vector2<T> e = e1 - e0;
             const T numerator =
                 (e[1] * p[0] - e[0] * p[1] + e1[0] * e0[1] - e1[1] * e0[0]);
@@ -53,21 +53,21 @@ namespace detail {
     /// @brief Compute the gradient of the distance between a point and line.
     /// @note The distance is actually squared distance.
     /// @tparam T The scalar type.
-    /// @tparam dim The dimension (2 or 3).
+    /// @tparam DIM The dimension (2 or 3).
     /// @param p The point.
     /// @param e0 The first vertex of the edge defining the line.
     /// @param e1 The second vertex of the edge defining the line.
     /// @return The gradient of the distance wrt p, e0, and e1.
-    template <typename T, int dim>
-    IPC_TOOLKIT_HOST_DEVICE inline Eigen::Vector<T, 3 * dim>
+    template <typename T, int DIM>
+    IPC_TOOLKIT_HOST_DEVICE inline Eigen::Vector<T, 3 * DIM>
     point_line_distance_gradient(
-        Eigen::ConstRef<Eigen::Vector<T, dim>> p,
-        Eigen::ConstRef<Eigen::Vector<T, dim>> e0,
-        Eigen::ConstRef<Eigen::Vector<T, dim>> e1)
+        Eigen::ConstRef<Eigen::Vector<T, DIM>> p,
+        Eigen::ConstRef<Eigen::Vector<T, DIM>> e0,
+        Eigen::ConstRef<Eigen::Vector<T, DIM>> e1)
     {
-        static_assert(dim == 2 || dim == 3, "point-line is only 2D or 3D");
-        Eigen::Vector<T, 3 * dim> grad;
-        if constexpr (dim == 2) {
+        static_assert(DIM == 2 || DIM == 3, "point-line is only 2D or 3D");
+        Eigen::Vector<T, 3 * DIM> grad;
+        if constexpr (DIM == 2) {
             autogen::point_line_distance_gradient_2D(
                 p[0], p[1], e0[0], e0[1], e1[0], e1[1], grad.data());
         } else {
@@ -81,21 +81,21 @@ namespace detail {
     /// @brief Compute the hessian of the distance between a point and line.
     /// @note The distance is actually squared distance.
     /// @tparam T The scalar type.
-    /// @tparam dim The dimension (2 or 3).
+    /// @tparam DIM The dimension (2 or 3).
     /// @param p The point.
     /// @param e0 The first vertex of the edge defining the line.
     /// @param e1 The second vertex of the edge defining the line.
     /// @return The hessian of the distance wrt p, e0, and e1.
-    template <typename T, int dim>
-    IPC_TOOLKIT_HOST_DEVICE inline Eigen::Matrix<T, 3 * dim, 3 * dim>
+    template <typename T, int DIM>
+    IPC_TOOLKIT_HOST_DEVICE inline Eigen::Matrix<T, 3 * DIM, 3 * DIM>
     point_line_distance_hessian(
-        Eigen::ConstRef<Eigen::Vector<T, dim>> p,
-        Eigen::ConstRef<Eigen::Vector<T, dim>> e0,
-        Eigen::ConstRef<Eigen::Vector<T, dim>> e1)
+        Eigen::ConstRef<Eigen::Vector<T, DIM>> p,
+        Eigen::ConstRef<Eigen::Vector<T, DIM>> e0,
+        Eigen::ConstRef<Eigen::Vector<T, DIM>> e1)
     {
-        static_assert(dim == 2 || dim == 3, "point-line is only 2D or 3D");
-        Eigen::Matrix<T, 3 * dim, 3 * dim> hess;
-        if constexpr (dim == 2) {
+        static_assert(DIM == 2 || DIM == 3, "point-line is only 2D or 3D");
+        Eigen::Matrix<T, 3 * DIM, 3 * DIM> hess;
+        if constexpr (DIM == 2) {
             autogen::point_line_distance_hessian_2D(
                 p[0], p[1], e0[0], e0[1], e1[0], e1[1], hess.data());
         } else {

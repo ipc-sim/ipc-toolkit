@@ -140,7 +140,7 @@ public:
 
 private:
     struct ImplBase;
-    template <int dim> struct Impl;
+    template <int DIM> struct Impl;
     std::unique_ptr<ImplBase> m_impl;
 
     size_t m_stale_block_tolerance = 0;

@@ -1,9 +1,12 @@
 #pragma once
 
+#include <ipc/config.hpp>
+
 #include <Eigen/Core>
 #include <Eigen/Sparse>
 
 #include <cassert>
+#include <type_traits>
 
 namespace Eigen {
 template <typename T> using RowRef = Ref<T, 0, Eigen::InnerStride<>>;
@@ -30,17 +33,17 @@ using MatrixXb = Eigen::Matrix<bool, Eigen::Dynamic, Eigen::Dynamic>;
 
 /// @brief A dynamic size vector with a fixed maximum size.
 /// @tparam T The type of the vector elements.
-/// @tparam max_dim The maximum size of the vector.
-template <typename T, int max_dim>
+/// @tparam MAX_DIM The maximum size of the vector.
+template <typename T, int MAX_DIM>
 using VectorMax =
-    Eigen::Matrix<T, Eigen::Dynamic, 1, Eigen::ColMajor, max_dim, 1>;
+    Eigen::Matrix<T, Eigen::Dynamic, 1, Eigen::ColMajor, MAX_DIM, 1>;
 
 /// @brief A dynamic size row vector with a fixed maximum size.
 /// @tparam T The type of the vector elements.
-/// @tparam max_dim The maximum size of the vector.
-template <typename T, int max_dim>
+/// @tparam MAX_DIM The maximum size of the vector.
+template <typename T, int MAX_DIM>
 using RowVectorMax =
-    Eigen::Matrix<T, 1, Eigen::Dynamic, Eigen::RowMajor, 1, max_dim>;
+    Eigen::Matrix<T, 1, Eigen::Dynamic, Eigen::RowMajor, 1, MAX_DIM>;
 
 /// @brief A static size matrix of size of 1×1
 using Vector1f = Eigen::Vector<float, 1>;
@@ -140,14 +143,14 @@ using RowVectorMax9d = RowVectorMax<double, 9>;
 /// @brief A dynamic size matrix with a fixed maximum size of 12×1
 using RowVectorMax12d = RowVectorMax<double, 12>;
 
-template <typename T, int max_rows, int max_cols>
+template <typename T, int MAX_ROWS, int MAX_COLS>
 using MatrixMax = Eigen::Matrix<
     T,
     Eigen::Dynamic,
     Eigen::Dynamic,
     Eigen::ColMajor,
-    max_rows,
-    max_cols>;
+    MAX_ROWS,
+    MAX_COLS>;
 
 /// @brief A dynamic size matrix with a fixed maximum size of 3×3
 template <typename T> using MatrixMax2 = MatrixMax<T, 2, 2>;
@@ -207,11 +210,11 @@ using ArrayMax4d = ArrayMax4<double>;
 /// @brief A dynamic size array with a fixed maximum size of 4×1
 using ArrayMax4i = ArrayMax4<int>;
 
-template <int dim>
-using GradientType = std::tuple<double, Eigen::Vector<double, dim>>;
-template <int dim>
+template <int DIM>
+using GradientType = std::tuple<double, Eigen::Vector<double, DIM>>;
+template <int DIM>
 using HessianType = std::
-    tuple<double, Eigen::Vector<double, dim>, Eigen::Matrix<double, dim, dim>>;
+    tuple<double, Eigen::Vector<double, DIM>, Eigen::Matrix<double, DIM, DIM>>;
 
 /**@}*/
 
@@ -224,21 +227,36 @@ inline constexpr int dim_v =
     Derived::RowsAtCompileTime == 1 ? int(Derived::ColsAtCompileTime)
                                     : int(Derived::RowsAtCompileTime);
 
+/// @brief Call `f` with the dimension of a vector as a compile-time constant.
+///
+/// Calls `f(std::integral_constant<int, DIM>())` with DIM equal to 2 or 3. The
+/// dimension comes from the type when it is known, and from `p.size()` at run
+/// time otherwise, so `f` is instantiated for both dimensions in that case.
+///
+/// @param p A vector (or row) whose dimension selects DIM.
+/// @param f Callable taking a `std::integral_constant<int, DIM>`.
+/// @return What `f` returns, which must be the same type for both dimensions.
+template <typename Derived, typename F>
+IPC_TOOLKIT_HOST_DEVICE auto
+with_dim(const Eigen::MatrixBase<Derived>& p, F&& f)
+{
+    if constexpr (dim_v<Derived> == 2 || dim_v<Derived> == 3) {
+        return f(std::integral_constant<int, dim_v<Derived>>());
+    } else if (p.size() == 2) {
+        return f(std::integral_constant<int, 2>());
+    } else {
+        assert(p.size() == 3);
+        return f(std::integral_constant<int, 3>());
+    }
+}
+
 /// @brief Matrix projection onto positive definite cone
 /// @param A Symmetric matrix to project
 /// @param eps Minimum eigenvalue threshold
 /// @return Projected matrix
-template <
-    typename _Scalar,
-    int _Rows,
-    int _Cols,
-    int _Options,
-    int _MaxRows,
-    int _MaxCols>
-Eigen::Matrix<_Scalar, _Rows, _Cols, _Options, _MaxRows, _MaxCols>
-project_to_pd(
-    const Eigen::Matrix<_Scalar, _Rows, _Cols, _Options, _MaxRows, _MaxCols>& A,
-    double eps = 1e-8);
+template <typename Derived>
+typename Derived::PlainObject
+project_to_pd(const Eigen::MatrixBase<Derived>& A, double eps = 1e-8);
 
 /// @brief Enumeration of implemented PSD projection methods
 enum class PSDProjectionMethod : uint8_t {
@@ -247,20 +265,31 @@ enum class PSDProjectionMethod : uint8_t {
     ABS    ///< Flip negative eigenvalues to positive
 };
 
+/// @brief Check whether a symmetric matrix is positive definite.
+/// @note Only the lower triangle of A is read.
+/// @param A Symmetric matrix to check
+/// @return True if A is positive definite
+template <typename Derived>
+IPC_TOOLKIT_HOST_DEVICE bool
+is_positive_definite(const Eigen::MatrixBase<Derived>& A);
+
+/// @brief Matrix projection onto positive semi-definite cone, in place
+/// @note Callable from device code for fixed-size matrices.
+/// @param[in,out] A Symmetric matrix to project
+/// @param[in] method PSD projection method
+/// @return True if A had a negative eigenvalue and was modified
+template <typename Derived>
+IPC_TOOLKIT_HOST_DEVICE bool project_to_psd_in_place(
+    Eigen::MatrixBase<Derived>& A,
+    const PSDProjectionMethod method = PSDProjectionMethod::CLAMP);
+
 /// @brief Matrix projection onto positive semi-definite cone
 /// @param A Symmetric matrix to project
 /// @param method PSD projection method
 /// @return Projected matrix
-template <
-    typename _Scalar,
-    int _Rows,
-    int _Cols,
-    int _Options,
-    int _MaxRows,
-    int _MaxCols>
-Eigen::Matrix<_Scalar, _Rows, _Cols, _Options, _MaxRows, _MaxCols>
-project_to_psd(
-    const Eigen::Matrix<_Scalar, _Rows, _Cols, _Options, _MaxRows, _MaxCols>& A,
+template <typename Derived>
+typename Derived::PlainObject project_to_psd(
+    const Eigen::MatrixBase<Derived>& A,
     const PSDProjectionMethod method = PSDProjectionMethod::CLAMP);
 
 /// @brief Convert a 2D or 3D vector to a 3D vector.

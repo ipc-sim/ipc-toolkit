@@ -12,7 +12,7 @@
 
 namespace ipc {
 
-template <int dim> class ESPCollisionsBuilder;
+template <int DIM> class ESPCollisionsBuilder;
 class PointPotential;
 class QuadratureCollisionsBuilder;
 

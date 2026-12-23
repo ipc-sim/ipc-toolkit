@@ -1,10 +1,7 @@
 #include "sweep_and_tiniest_queue.hpp"
 
-#include <ipc/candidates/candidate_vector.hpp>
-
-#ifdef IPC_TOOLKIT_WITH_CUDA
-
 #include <ipc/broad_phase/details/connectivity_filters.hpp>
+#include <ipc/candidates/candidate_vector.hpp>
 
 #include <scalable_ccd/cuda/broad_phase/broad_phase.cuh>
 
@@ -123,8 +120,10 @@ void SweepAndTiniestQueue::clear()
 }
 
 void SweepAndTiniestQueue::detect_vertex_vertex_candidates(
-    CandidateVector<VertexVertexCandidate>& candidates) const
+    CandidateVector<VertexVertexCandidate>& candidates,
+    const std::optional<DistanceFilter>& distance_filter) const
 {
+    reject_distance_filter(distance_filter, name());
     candidates.clear();
     scalable_ccd::cuda::BroadPhase broad_phase;
     // TODO: Precompute d_vertex_boxes
@@ -139,8 +138,10 @@ void SweepAndTiniestQueue::detect_vertex_vertex_candidates(
 }
 
 void SweepAndTiniestQueue::detect_edge_vertex_candidates(
-    CandidateVector<EdgeVertexCandidate>& candidates) const
+    CandidateVector<EdgeVertexCandidate>& candidates,
+    const std::optional<DistanceFilter>& distance_filter) const
 {
+    reject_distance_filter(distance_filter, name());
     candidates.clear();
     scalable_ccd::cuda::BroadPhase broad_phase;
     // TODO: Precompute d_vertex_boxes and d_edge_boxes
@@ -156,8 +157,10 @@ void SweepAndTiniestQueue::detect_edge_vertex_candidates(
 }
 
 void SweepAndTiniestQueue::detect_edge_edge_candidates(
-    CandidateVector<EdgeEdgeCandidate>& candidates) const
+    CandidateVector<EdgeEdgeCandidate>& candidates,
+    const std::optional<DistanceFilter>& distance_filter) const
 {
+    reject_distance_filter(distance_filter, name());
     candidates.clear();
     scalable_ccd::cuda::BroadPhase broad_phase;
     // TODO: Precompute d_edge_boxes
@@ -172,8 +175,10 @@ void SweepAndTiniestQueue::detect_edge_edge_candidates(
 }
 
 void SweepAndTiniestQueue::detect_face_vertex_candidates(
-    CandidateVector<FaceVertexCandidate>& candidates) const
+    CandidateVector<FaceVertexCandidate>& candidates,
+    const std::optional<DistanceFilter>& distance_filter) const
 {
+    reject_distance_filter(distance_filter, name());
     candidates.clear();
     scalable_ccd::cuda::BroadPhase broad_phase;
     // TODO: Precompute d_vertex_boxes and d_face_boxes
@@ -286,5 +291,3 @@ bool SweepAndTiniestQueue::can_faces_collide(size_t fai, size_t fbi) const
 }
 
 } // namespace ipc
-
-#endif

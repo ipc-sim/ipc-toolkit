@@ -13,7 +13,7 @@ using namespace std::placeholders;
 
 namespace ipc {
 
-template <typename Candidate, bool triangular>
+template <typename Candidate, bool TRIANGULAR>
 void BruteForce::detect_candidates(
     const AABBs& boxes0,
     const AABBs& boxes1,
@@ -28,7 +28,7 @@ void BruteForce::detect_candidates(
             auto& local_candidates = storage.local();
 
             size_t i_end;
-            if constexpr (triangular) {
+            if constexpr (TRIANGULAR) {
                 i_end = std::min(r.rows().end(), r.cols().end()); // i < j
             } else {
                 i_end = r.rows().end();
@@ -38,7 +38,7 @@ void BruteForce::detect_candidates(
                 const AABB& box0 = boxes0[i];
 
                 size_t j_begin;
-                if constexpr (triangular) {
+                if constexpr (TRIANGULAR) {
                     // i < r.cols().end() → i + 1 <= r.cols().end()
                     j_begin = std::max(i + 1, r.cols().begin());
                 } else {
@@ -62,16 +62,20 @@ void BruteForce::detect_candidates(
 }
 
 void BruteForce::detect_vertex_vertex_candidates(
-    CandidateVector<VertexVertexCandidate>& candidates) const
+    CandidateVector<VertexVertexCandidate>& candidates,
+    const std::optional<DistanceFilter>& distance_filter) const
 {
+    reject_distance_filter(distance_filter, name());
     candidates.clear();
     detect_candidates<VertexVertexCandidate, true>(
         vertex_boxes, vertex_boxes, can_vertices_collide, candidates);
 }
 
 void BruteForce::detect_edge_vertex_candidates(
-    CandidateVector<EdgeVertexCandidate>& candidates) const
+    CandidateVector<EdgeVertexCandidate>& candidates,
+    const std::optional<DistanceFilter>& distance_filter) const
 {
+    reject_distance_filter(distance_filter, name());
     candidates.clear();
     detect_candidates(
         edge_boxes, vertex_boxes,
@@ -80,8 +84,10 @@ void BruteForce::detect_edge_vertex_candidates(
 }
 
 void BruteForce::detect_edge_edge_candidates(
-    CandidateVector<EdgeEdgeCandidate>& candidates) const
+    CandidateVector<EdgeEdgeCandidate>& candidates,
+    const std::optional<DistanceFilter>& distance_filter) const
 {
+    reject_distance_filter(distance_filter, name());
     candidates.clear();
     detect_candidates<EdgeEdgeCandidate, true>(
         edge_boxes, edge_boxes,
@@ -89,8 +95,10 @@ void BruteForce::detect_edge_edge_candidates(
 }
 
 void BruteForce::detect_face_vertex_candidates(
-    CandidateVector<FaceVertexCandidate>& candidates) const
+    CandidateVector<FaceVertexCandidate>& candidates,
+    const std::optional<DistanceFilter>& distance_filter) const
 {
+    reject_distance_filter(distance_filter, name());
     candidates.clear();
     detect_candidates(
         face_boxes, vertex_boxes,

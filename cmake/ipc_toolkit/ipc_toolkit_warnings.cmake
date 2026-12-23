@@ -27,9 +27,12 @@ if(MSVC)
     /W4 # High warning level (MSVC equivalent of -Wall -Wextra; /Wall is
         # unusably noisy, enabling off-by-default warnings like C4711/C4710/
         # C4514/C4820/C5045)
-    /MP # Multi-processor compilation
     ${IPC_TOOLKIT_MSVC_DISABLED_WARNINGS}
   )
+  # clang-cl ignores /MP and warns about it once per file.
+  if(CMAKE_CXX_COMPILER_ID STREQUAL "MSVC")
+    list(APPEND IPC_TOOLKIT_WARNING_FLAGS /MP) # Multi-processor compilation
+  endif()
 else()
   set(IPC_TOOLKIT_WARNING_FLAGS
     -Wall
@@ -226,6 +229,7 @@ if(IPC_TOOLKIT_WITH_CUDA AND NOT MSVC)
     -Wno-unused-parameter
     -Wno-sign-compare
     -Wno-unknown-pragmas # nvcc's own pragmas (unroll) reach the host pass
+    -Wno-maybe-uninitialized # as for C++: GCC false positives in Eigen code
   )
   ipc_toolkit_filter_nvcc_flags(IPC_TOOLKIT_NVCC_HOST_WARNING_FLAGS)
   target_compile_options(ipc_toolkit_warnings INTERFACE ${IPC_TOOLKIT_NVCC_HOST_WARNING_FLAGS})
@@ -234,7 +238,18 @@ elseif(IPC_TOOLKIT_WITH_CUDA)
   # `-Werror all-warnings` (below) also makes the host compiler treat its
   # warnings as errors, so without these the host pass fails on things the C++
   # build already silences, like C4068 for our `#pragma GCC` directives.
-  set(IPC_TOOLKIT_NVCC_HOST_WARNING_FLAGS ${IPC_TOOLKIT_MSVC_DISABLED_WARNINGS})
+  #
+  # The Visual Studio generator also gives the host pass the C++ warning level
+  # (/W4), where the CUDA headers themselves warn, so we silence those too:
+  #  * C4505: crt/host_runtime.h's unused static __cudaUnregisterBinaryUtil,
+  #    included by every .cu file.
+  #  * C4324: Thrust's aligned_type structs are padded to their alignment.
+  # Ninja builds pass no warning level to the host pass and never see them.
+  set(IPC_TOOLKIT_NVCC_HOST_WARNING_FLAGS
+    ${IPC_TOOLKIT_MSVC_DISABLED_WARNINGS}
+    /wd4505
+    /wd4324
+  )
   ipc_toolkit_filter_nvcc_flags(IPC_TOOLKIT_NVCC_HOST_WARNING_FLAGS)
   target_compile_options(ipc_toolkit_warnings INTERFACE ${IPC_TOOLKIT_NVCC_HOST_WARNING_FLAGS})
 endif()

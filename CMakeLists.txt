@@ -64,6 +64,20 @@ project(IPCToolkit
         LANGUAGES CXX
         VERSION "2.0.0")
 
+# With Ninja, CMake asks clang-cl for GCC-style depfiles through
+# -clang:-MD/-MF/-MT, which ccache rejects as unsupported, so it would cache
+# nothing. We switch clang-cl to /showIncludes, as for MSVC. This must follow
+# project(), which sets the defaults we override.
+if(IPC_TOOLKIT_WITH_CCACHE AND CCACHE_PROGRAM AND CMAKE_GENERATOR MATCHES "Ninja")
+  foreach(lang IN ITEMS C CXX)
+    if(CMAKE_${lang}_COMPILER_ID STREQUAL "Clang"
+        AND CMAKE_${lang}_COMPILER_FRONTEND_VARIANT STREQUAL "MSVC")
+      set(CMAKE_DEPFILE_FLAGS_${lang} "/showIncludes")
+      set(CMAKE_${lang}_DEPFILE_FORMAT msvc)
+    endif()
+  endforeach()
+endif()
+
 if(IPC_TOOLKIT_TOPLEVEL_PROJECT)
   # Generate a compile_commands.json file
   set(CMAKE_EXPORT_COMPILE_COMMANDS ${IPC_TOOLKIT_TOPLEVEL_PROJECT})
@@ -100,6 +114,7 @@ option(IPC_TOOLKIT_WITH_INEXACT_CCD           "Use the original inexact CCD meth
 option(IPC_TOOLKIT_WITH_PROFILER              "Enable performance profiler"                   OFF)
 option(IPC_TOOLKIT_WITH_TRACY                 "Enable Tracy frame profiler"                   OFF)
 option(IPC_TOOLKIT_WITH_MESHFEM_SPARSE        "Use MeshFEMSparse for block-accelerated assembly" ON)
+option(IPC_TOOLKIT_WITH_SCALABLE_CCD          "Use Scalable CCD for the sweep and prune broad phases" ON)
 
 # Advanced options
 option(IPC_TOOLKIT_WITH_CODE_COVERAGE         "Enable coverage reporting"                     OFF)
@@ -303,9 +318,11 @@ target_link_libraries(ipc_toolkit PRIVATE TBB::tbb)
 include(tight_inclusion)
 target_link_libraries(ipc_toolkit PRIVATE tight_inclusion::tight_inclusion)
 
-# Scalable CCD (STQ broad phase and GPU Tight Inclusion)
-include(scalable_ccd)
-target_link_libraries(ipc_toolkit PRIVATE scalable_ccd::scalable_ccd)
+# Scalable CCD (sweep and prune, STQ broad phase and GPU Tight Inclusion)
+if(IPC_TOOLKIT_WITH_SCALABLE_CCD)
+  include(scalable_ccd)
+  target_link_libraries(ipc_toolkit PRIVATE scalable_ccd::scalable_ccd)
+endif()
 
 # TinyAD
 include(tinyad)
@@ -470,6 +487,10 @@ endif()
 if(IPC_TOOLKIT_WITH_CODE_COVERAGE AND CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
   # Add required flags (GCC & LLVM/Clang)
   # NOTE: tests/CMakeLists.txt repeats these for the test target; keep in sync.
+  # Without -g, GCC keeps fewer line records for inlined code and gcov
+  # undercounts. Atomic counters double the time of the multithreaded tests,
+  # but without them racing threads leave the counters inconsistent, and lcov
+  # fails on the negative line counts gcov derives.
   target_compile_options(ipc_toolkit PRIVATE
     -g         # generate debug info
     --coverage # sets all required flags

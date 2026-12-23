@@ -1,4 +1,5 @@
 #include <catch2/catch_test_macros.hpp>
+#include <catch2/generators/catch_generators.hpp>
 
 #include <ipc/candidates/candidates.hpp>
 #include <ipc/candidates/vertex_vertex.hpp>
@@ -10,6 +11,7 @@
 #include <ipc/utils/eigen_ext.hpp>
 #include <ipc/io/write_candidates_obj.hpp>
 
+#include <Eigen/QR>
 #include <spdlog/sinks/stdout_color_sinks.h>
 
 #include <filesystem>
@@ -48,6 +50,97 @@ TEST_CASE("Project to PSD", "[utils][project_to_psd]")
     CHECK(A_psd.isApprox(A));
     A_psd = ipc::project_to_psd(A, ipc::PSDProjectionMethod::ABS);
     CHECK(A_psd.isApprox(A));
+}
+
+TEST_CASE("Positive definiteness", "[utils][is_positive_definite]")
+{
+    CHECK(ipc::is_positive_definite(Eigen::Matrix3d::Identity()));
+    CHECK(ipc::is_positive_definite(Eigen::Matrix2d { { 2, 1 }, { 1, 2 } }));
+    // Indefinite, negative definite, and singular PSD matrices are all
+    // rejected.
+    CHECK_FALSE(
+        ipc::is_positive_definite(Eigen::Matrix2d { { 1, 2 }, { 2, 1 } }));
+    CHECK_FALSE(ipc::is_positive_definite(-Eigen::MatrixXd::Identity(3, 3)));
+    CHECK_FALSE(
+        ipc::is_positive_definite(Eigen::Matrix2d { { 1, 1 }, { 1, 1 } }));
+}
+
+TEST_CASE("Project to PSD in place", "[utils][project_to_psd]")
+{
+    const ipc::PSDProjectionMethod method = GENERATE(
+        ipc::PSDProjectionMethod::CLAMP, ipc::PSDProjectionMethod::ABS);
+
+    // A symmetric matrix with known eigenvalues and random eigenvectors
+    const Eigen::Matrix4d Q =
+        Eigen::HouseholderQR<Eigen::Matrix4d>(Eigen::Matrix4d::Random())
+            .householderQ();
+    const auto with_eigenvalues = [&](const Eigen::Vector4d& lambda) {
+        return Eigen::Matrix4d(Q * lambda.asDiagonal() * Q.transpose());
+    };
+
+    SECTION("Indefinite matrices are projected")
+    {
+        Eigen::Matrix4d A = with_eigenvalues({ -2, -1, 1, 3 });
+        const Eigen::Matrix4d expected =
+            method == ipc::PSDProjectionMethod::CLAMP
+            ? with_eigenvalues({ 0, 0, 1, 3 })
+            : with_eigenvalues({ 2, 1, 1, 3 });
+
+        Eigen::MatrixXd A_dynamic = A;
+        CHECK(ipc::project_to_psd_in_place(A, method));
+        CHECK(A.isApprox(expected, 1e-10));
+
+        // Fixed and dynamic sizes take the same path.
+        CHECK(ipc::project_to_psd_in_place(A_dynamic, method));
+        CHECK(A_dynamic.isApprox(A, 1e-12));
+    }
+
+    SECTION("Positive definite matrices are left unchanged")
+    {
+        Eigen::Matrix4d A = with_eigenvalues({ 0.5, 1, 2, 3 });
+        const Eigen::Matrix4d original = A;
+        CHECK_FALSE(ipc::project_to_psd_in_place(A, method));
+        CHECK(A == original);
+    }
+
+    SECTION("No projection")
+    {
+        Eigen::Matrix4d A = with_eigenvalues({ -2, -1, 1, 3 });
+        const Eigen::Matrix4d original = A;
+        CHECK_FALSE(
+            ipc::project_to_psd_in_place(A, ipc::PSDProjectionMethod::NONE));
+        CHECK(A == original);
+    }
+}
+
+TEST_CASE(
+    "PSD projection accepts Eigen expressions",
+    "[utils][project_to_psd][project_to_pd]")
+{
+    Eigen::Matrix3d A;
+    A << 1, 2, 0, //
+        2, 1, 0,  //
+        0, 0, 3;
+    const Eigen::Matrix2d expected_psd { { 1.5, 1.5 }, { 1.5, 1.5 } };
+
+    // A block, the indefinite 2x2 [[1, 2], [2, 1]] with eigenvalues -1 and 3
+    const Eigen::Matrix2d block_psd =
+        ipc::project_to_psd(A.topLeftCorner<2, 2>());
+    CHECK(block_psd.isApprox(expected_psd));
+
+    // An unevaluated expression
+    const Eigen::Matrix3d expression_psd =
+        ipc::project_to_psd(0.5 * (A + A.transpose()));
+    CHECK(expression_psd.topLeftCorner<2, 2>().isApprox(expected_psd));
+
+    const Eigen::Matrix2d block_pd =
+        ipc::project_to_pd(A.topLeftCorner<2, 2>());
+    CHECK(ipc::is_positive_definite(block_pd));
+
+    // Another scalar type
+    const Eigen::Matrix2f float_psd =
+        ipc::project_to_psd(A.topLeftCorner<2, 2>().cast<float>().eval());
+    CHECK(float_psd.isApprox(expected_psd.cast<float>()));
 }
 
 TEST_CASE("Project to PD", "[utils][project_to_pd]")

@@ -77,7 +77,8 @@ void Candidates::build(
     Eigen::ConstRef<Eigen::MatrixXd> vertices,
     const double inflation_radius,
     BroadPhase* broad_phase,
-    const bool all_types)
+    const bool all_types,
+    const std::optional<BroadPhase::DistanceFilter>& distance_filter)
 {
     IPC_TOOLKIT_PROFILE_BLOCK("Candidates::build(static)");
 
@@ -91,27 +92,42 @@ void Candidates::build(
 
     clear();
 
+    // A pair of a thickness mesh stays active up to its two thicknesses plus
+    // dhat, which is past the filter's threshold, so we can't filter those.
+    std::optional<BroadPhase::DistanceFilter> filter;
+    if (distance_filter.has_value()) {
+        if (mesh.has_thickness()) {
+            logger().warn(
+                "Candidates::build: ignoring the distance filter because the "
+                "mesh has per-primitive thicknesses");
+        } else {
+            filter = distance_filter;
+        }
+    }
+
+    // The AABB stage runs before the filter, so its boxes must reach every
+    // pair the filter keeps: two boxes inflated by half the threshold overlap
+    // exactly when their primitives are within the threshold.
+    const double box_inflation = filter.has_value()
+        ? std::max(inflation_radius, 0.5 * filter->threshold())
+        : inflation_radius;
+
     // Each vertex's box is inflated by its thickness on top of
-    // inflation_radius, so the boxes of two primitives overlap whenever they
-    // are within the sum of their thicknesses plus 2 * inflation_radius.
+    // box_inflation, so the boxes of two primitives overlap whenever they
+    // are within the sum of their thicknesses plus 2 * box_inflation.
     const Eigen::VectorXd box_thickness =
         mesh.has_thickness() ? vertex_box_thickness(mesh) : Eigen::VectorXd();
-    const auto build_broad_phase = [&](Eigen::ConstRef<Eigen::MatrixXd> V,
-                                       Eigen::ConstRef<Eigen::MatrixXi> E,
-                                       Eigen::ConstRef<Eigen::MatrixXi> F,
-                                       Eigen::ConstRef<Eigen::VectorXd> V_t) {
-        if (V_t.size() == 0) {
-            broad_phase->build(V, E, F, inflation_radius);
-            return;
-        }
-        AABBs boxes;
-        build_vertex_boxes(V, boxes, inflation_radius, V_t);
-        broad_phase->build(boxes, E, F, uint8_t(dim));
-    };
+    const auto build_broad_phase =
+        [&](Eigen::ConstRef<Eigen::MatrixXd> V,
+            Eigen::ConstRef<Eigen::MatrixXi> E,
+            Eigen::ConstRef<Eigen::MatrixXi> F,
+            Eigen::ConstRef<Eigen::VectorXd> vertex_thickness) {
+            broad_phase->build(V, E, F, box_inflation, vertex_thickness);
+        };
 
     broad_phase->can_vertices_collide = mesh.can_collide;
     build_broad_phase(vertices, mesh.edges(), mesh.faces(), box_thickness);
-    broad_phase->detect_collision_candidates(*this, all_types);
+    broad_phase->detect_collision_candidates(*this, all_types, filter);
     has_all_types = all_types;
 
     // In 3D, all_types already detects vertex-vertex and edge-vertex
@@ -130,7 +146,20 @@ void Candidates::build(
             mesh.has_thickness() ? box_thickness(mesh.codim_vertices())
                                  : Eigen::VectorXd());
 
-        broad_phase->detect_vertex_vertex_candidates(vv_candidates);
+        // This broad phase only holds the codim. vertices, so it reports
+        // (and filters) pairs by their index within that subset. The mesh's
+        // filter expects mesh vertex ids, so we translate before asking it.
+        // Without this, a filter is applied to the wrong vertices: it lets
+        // through pairs it should block and blocks pairs it should allow.
+        broad_phase->can_vertices_collide = [&mesh](size_t vi, size_t vj) {
+            return mesh.can_collide(
+                mesh.codim_vertices()[vi], mesh.codim_vertices()[vj]);
+        };
+        broad_phase->detect_vertex_vertex_candidates(vv_candidates, filter);
+        // The filter above refers to this call's mesh, so we put the mesh's
+        // own filter back before anyone else uses the broad phase.
+        broad_phase->can_vertices_collide = mesh.can_collide;
+
         for (auto& [vi, vj] : vv_candidates) {
             vi = mesh.codim_vertices()[vi];
             vj = mesh.codim_vertices()[vj];
@@ -172,12 +201,25 @@ void Candidates::build(
 
         // TODO: Can we reuse the broad phase from above?
         broad_phase->clear();
-        // Ignore c-edge to c-edge and c-vertex to c-vertex
+        // Ignore c-edge to c-edge and c-vertex to c-vertex. As in the
+        // codim. vertex pass above, this broad phase indexes its own vertex
+        // list (the codim. vertices, then the codim. edges' vertices), so we
+        // translate to mesh vertex ids before asking the mesh's filter.
+        const auto to_mesh_vertex = [&mesh, &J, nCV](size_t v) {
+            return v < nCV ? size_t(mesh.codim_vertices()[v])
+                           : size_t(J[v - nCV]);
+        };
         broad_phase->can_vertices_collide =
-            make_codim_cross_filter(nCV) & mesh.can_collide;
+            make_codim_cross_filter(nCV)
+            & CollisionFilter([&mesh, to_mesh_vertex](size_t vi, size_t vj) {
+                  return mesh.can_collide(
+                      to_mesh_vertex(vi), to_mesh_vertex(vj));
+              });
         build_broad_phase(V, CE, Eigen::MatrixXi(), V_thickness);
 
-        broad_phase->detect_edge_vertex_candidates(ev_candidates);
+        broad_phase->detect_edge_vertex_candidates(ev_candidates, filter);
+        // The filter above refers to locals of this block.
+        broad_phase->can_vertices_collide = mesh.can_collide;
         for (auto& [ei, vi] : ev_candidates) {
             assert(vi < mesh.codim_vertices().size());
             ei = mesh.codim_edges()[ei];    // Map back to mesh.edges
@@ -185,11 +227,17 @@ void Candidates::build(
         }
     }
 
-    // Planes to vertices:
+    // Planes to vertices. A plane is a static obstacle, and two obstacles never
+    // collide, so obstacle vertices are skipped. Each box above is inflated by
+    // inflation_radius, so a pair is found up to twice that apart; a plane has
+    // no box, so it takes both halves.
     for (const auto& plane : mesh.planes) {
         for (index_t vi = 0; vi < mesh.num_vertices(); ++vi) {
+            if (mesh.is_obstacle_vertex(vi)) {
+                continue;
+            }
             if (plane.signedDistance(vertices.row(vi))
-                < inflation_radius + mesh.vertex_thickness(vi)) {
+                < 2 * inflation_radius + mesh.vertex_thickness(vi)) {
                 pv_candidates.emplace_back(plane, vi);
             }
         }
@@ -218,19 +266,15 @@ void Candidates::build(
     // See the static build() for the thickness.
     const Eigen::VectorXd box_thickness =
         mesh.has_thickness() ? vertex_box_thickness(mesh) : Eigen::VectorXd();
-    const auto build_broad_phase = [&](Eigen::ConstRef<Eigen::MatrixXd> V_t0,
-                                       Eigen::ConstRef<Eigen::MatrixXd> V_t1,
-                                       Eigen::ConstRef<Eigen::MatrixXi> E,
-                                       Eigen::ConstRef<Eigen::MatrixXi> F,
-                                       Eigen::ConstRef<Eigen::VectorXd> V_t) {
-        if (V_t.size() == 0) {
-            broad_phase->build(V_t0, V_t1, E, F, inflation_radius);
-            return;
-        }
-        AABBs boxes;
-        build_vertex_boxes(V_t0, V_t1, boxes, inflation_radius, V_t);
-        broad_phase->build(boxes, E, F, uint8_t(dim));
-    };
+    const auto build_broad_phase =
+        [&](Eigen::ConstRef<Eigen::MatrixXd> V_t0,
+            Eigen::ConstRef<Eigen::MatrixXd> V_t1,
+            Eigen::ConstRef<Eigen::MatrixXi> E,
+            Eigen::ConstRef<Eigen::MatrixXi> F,
+            Eigen::ConstRef<Eigen::VectorXd> vertex_thickness) {
+            broad_phase->build(
+                V_t0, V_t1, E, F, inflation_radius, vertex_thickness);
+        };
 
     broad_phase->can_vertices_collide = mesh.can_collide;
     build_broad_phase(
@@ -247,7 +291,20 @@ void Candidates::build(
             mesh.has_thickness() ? box_thickness(mesh.codim_vertices())
                                  : Eigen::VectorXd());
 
+        // This broad phase only holds the codim. vertices, so it reports
+        // (and filters) pairs by their index within that subset. The mesh's
+        // filter expects mesh vertex ids, so we translate before asking it.
+        // Without this, a filter is applied to the wrong vertices: it lets
+        // through pairs it should block and blocks pairs it should allow.
+        broad_phase->can_vertices_collide = [&mesh](size_t vi, size_t vj) {
+            return mesh.can_collide(
+                mesh.codim_vertices()[vi], mesh.codim_vertices()[vj]);
+        };
         broad_phase->detect_vertex_vertex_candidates(vv_candidates);
+        // The filter above refers to this call's mesh, so we put the mesh's
+        // own filter back before anyone else uses the broad phase.
+        broad_phase->can_vertices_collide = mesh.can_collide;
+
         for (auto& [vi, vj] : vv_candidates) {
             vi = mesh.codim_vertices()[vi];
             vj = mesh.codim_vertices()[vj];
@@ -294,12 +351,25 @@ void Candidates::build(
 
         // TODO: Can we reuse the broad phase from above?
         broad_phase->clear();
-        // Ignore c-edge to c-edge and c-vertex to c-vertex
+        // Ignore c-edge to c-edge and c-vertex to c-vertex. As in the
+        // codim. vertex pass above, this broad phase indexes its own vertex
+        // list (the codim. vertices, then the codim. edges' vertices), so we
+        // translate to mesh vertex ids before asking the mesh's filter.
+        const auto to_mesh_vertex = [&mesh, &J, nCV](size_t v) {
+            return v < nCV ? size_t(mesh.codim_vertices()[v])
+                           : size_t(J[v - nCV]);
+        };
         broad_phase->can_vertices_collide =
-            make_codim_cross_filter(nCV) & mesh.can_collide;
+            make_codim_cross_filter(nCV)
+            & CollisionFilter([&mesh, to_mesh_vertex](size_t vi, size_t vj) {
+                  return mesh.can_collide(
+                      to_mesh_vertex(vi), to_mesh_vertex(vj));
+              });
         build_broad_phase(V_t0, V_t1, CE, Eigen::MatrixXi(), V_thickness);
 
         broad_phase->detect_edge_vertex_candidates(ev_candidates);
+        // The filter above refers to locals of this block.
+        broad_phase->can_vertices_collide = mesh.can_collide;
         for (auto& [ei, vi] : ev_candidates) {
             assert(vi < mesh.codim_vertices().size());
             ei = mesh.codim_edges()[ei];    // Map back to mesh.edges
@@ -307,12 +377,15 @@ void Candidates::build(
         }
     }
 
-    // Planes to vertices:
+    // Planes to vertices (see the static build() for the obstacles).
     for (const auto& plane : mesh.planes) {
         for (index_t vi = 0; vi < mesh.num_vertices(); ++vi) {
+            if (mesh.is_obstacle_vertex(vi)) {
+                continue;
+            }
             const double d_t0 = plane.signedDistance(vertices_t0.row(vi));
             const double d_t1 = plane.signedDistance(vertices_t1.row(vi));
-            const double r = inflation_radius + mesh.vertex_thickness(vi);
+            const double r = 2 * inflation_radius + mesh.vertex_thickness(vi);
             if (d_t0 < r || d_t1 < r) {
                 pv_candidates.emplace_back(plane, vi);
             }
@@ -357,8 +430,10 @@ double Candidates::compute_collision_free_stepsize(
     Eigen::ConstRef<Eigen::MatrixXd> vertices_t0,
     Eigen::ConstRef<Eigen::MatrixXd> vertices_t1,
     const std::optional<double> min_distance,
-    const NarrowPhaseCCD& narrow_phase_ccd) const
+    const NarrowPhaseCCD& narrow_phase_ccd,
+    const double initial_earliest_toi) const
 {
+    assert(initial_earliest_toi >= 0 && initial_earliest_toi <= 1);
     assert(vertices_t0.rows() == mesh.num_vertices());
     assert(vertices_t1.rows() == mesh.num_vertices());
     IPC_TOOLKIT_PROFILE_BLOCK("Candidates::compute_collision_free_stepsize");
@@ -367,10 +442,11 @@ double Candidates::compute_collision_free_stepsize(
     }
 
     if (empty()) {
-        return 1; // No possible collisions, so can take full step.
+        // No possible collisions among these candidates.
+        return initial_earliest_toi;
     }
 
-    std::atomic<double> earliest_toi(1.0);
+    std::atomic<double> earliest_toi(initial_earliest_toi);
 
     tbb::parallel_for(size_t(0), size(), [&](size_t i) {
         double tmax = earliest_toi.load(std::memory_order_relaxed);

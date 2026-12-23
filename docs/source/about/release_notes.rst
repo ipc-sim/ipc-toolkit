@@ -25,10 +25,22 @@ New Features |:rocket:|
 
 - Expose the intersection coordinates of an edge–triangle intersection through a new :cpp:func:`ipc::edge_triangle_intersection` overload, which reports the barycentric coordinates :math:`(u, v)` on the triangle and the parameter :math:`t` along the edge (`#245 <https://github.com/ipc-sim/ipc-toolkit/pull/245>`_).
 - Add :cpp:func:`ipc::CollisionMesh::face_normals`, computing the unit normal of each face for a given set of vertex positions (3D only) (`#245 <https://github.com/ipc-sim/ipc-toolkit/pull/245>`_).
+- Add :cpp:func:`ipc::project_to_psd_in_place` and :cpp:func:`ipc::is_positive_definite`, both callable from CUDA device code for fixed-size matrices. :cpp:func:`ipc::project_to_psd` now runs through them, so a positive definite matrix skips the eigensolve.
 - Add :cpp:class:`ipc::cuda::LBVH`, a GPU broad phase that builds the vertex/edge/face AABBs and BVHs and runs the traversal and shared-vertex filtering on the device, producing the same candidates as :cpp:class:`ipc::LBVH` for any vertex filter (`#260 <https://github.com/ipc-sim/ipc-toolkit/pull/260>`_). Requires ``IPC_TOOLKIT_WITH_CUDA``; selectable through ``BroadPhaseMethod::LBVH_CUDA``.
 
   - The Apetrei :cite:p:`Apetrei2014FastAS` bottom-up build, the BVH descent, and the shared-vertex exclusion are one ``ipc::details`` implementation shared by the CPU and CUDA broad phases; each platform supplies only its parallel launch, its sort, and its atomics.
   - ``detect_*_candidates_device()`` return a view of the candidate pairs left on the device for a GPU-native pipeline.
+
+- Add two-tree queries to :cpp:class:`ipc::cuda::LBVH`: another LBVH's leaves descend its BVHs, for every pair of primitive types, as :cpp:class:`ipc::LBVH`'s queries against ``LBVH::Leaves`` do (`#321 <https://github.com/ipc-sim/ipc-toolkit/pull/321>`_). ``VertexOffsets`` places both LBVHs' vertices in the numbering the vertex filter sees. :cpp:class:`ipc::LBVH` gains the edge-face, face-edge, and face-face queries against ``Leaves``.
+- Run additive CCD in CUDA device code: ``ipc::additive_point_point_ccd``, ``additive_point_edge_ccd``, ``additive_point_triangle_ccd``, and ``additive_edge_edge_ccd`` are host/device templates instantiated for ``float`` and ``double``, and :cpp:class:`ipc::AdditiveCCD` calls them, so the host and device share one implementation (`#324 <https://github.com/ipc-sim/ipc-toolkit/pull/324>`_).
+
+  - An optional ``Compute`` template parameter runs a query in a narrower precision. The points are shifted by their mean before the cast, so positions far from the origin keep the bits that matter near contact.
+
+- Add ``ipc::cuda::compute_collision_free_stepsize``, which pairs :cpp:class:`ipc::cuda::LBVH` with device additive CCD so the candidates never leave the GPU (`#324 <https://github.com/ipc-sim/ipc-toolkit/pull/324>`_). :cpp:func:`ipc::compute_collision_free_stepsize` uses it for a ``cuda::LBVH`` with :cpp:class:`ipc::AdditiveCCD`. Requires ``IPC_TOOLKIT_WITH_CUDA``.
+
+  - Every query stops at the running earliest time of impact. Queries that reach an iteration cap, or edge pairs ``float`` would misjudge as parallel, are rerun on the CPU in ``double``.
+  - It runs in ``double`` by default and matches the CPU's result; ``AdditiveCCDStepsizeOptions`` selects ``float``.
+  - Meshes the device pipeline doesn't handle (2D, codimensional vertices, per-primitive thickness, or a collision filter the LBVH can't apply on the device) run the CPU pipeline with the same broad phase.
 
 API Changes |:wrench:|
 ~~~~~~~~~~~~~~~~~~~~~~
@@ -36,6 +48,9 @@ API Changes |:wrench:|
 - ``BroadPhase::detect_*_candidates()`` now uniformly **clear** their output vector first on every broad phase, so it holds exactly that detection's result (`#260 <https://github.com/ipc-sim/ipc-toolkit/pull/260>`_). Previously half the implementations overwrote and half appended; all in-library callers pass an empty vector, so their results are unchanged.
 - Add :cpp:func:`ipc::CollisionFilter::accepts_all`, true for a filter that holds no predicate (the default), so a broad phase can skip per-pair filtering entirely (`#260 <https://github.com/ipc-sim/ipc-toolkit/pull/260>`_). Composing with an accept-all filter now short-circuits: ``f | accept_all`` is accept-all and ``f & accept_all`` is ``f``.
 - Add ``BroadPhaseMethod::NUM_BROAD_PHASE_METHODS`` as a sentinel for the number of methods (`#260 <https://github.com/ipc-sim/ipc-toolkit/pull/260>`_).
+- Add ``CollisionFilter::terms()``: the built-in filters, and intersections of them, keep what they test as data, so :cpp:class:`ipc::cuda::LBVH` applies them on the device instead of filtering every candidate on the host (`#321 <https://github.com/ipc-sim/ipc-toolkit/pull/321>`_). Copying a patches or connected-components filter no longer copies its labels.
+- Add :cpp:func:`ipc::BroadPhase::build` overloads that take a per-vertex inflation on top of the inflation radius (`#320 <https://github.com/ipc-sim/ipc-toolkit/pull/320>`_). ``Candidates::build`` passes per-vertex thickness through them, so :cpp:class:`ipc::cuda::LBVH` now builds thickness-inflated boxes on the device; every other broad phase gives the same candidates as before.
+- :cpp:func:`ipc::project_to_psd` and :cpp:func:`ipc::project_to_pd` take any dense Eigen expression (``const Eigen::MatrixBase<Derived>&``) and return its ``PlainObject``. Calls that let the arguments deduce are unchanged; code that named the six ``Eigen::Matrix`` template arguments explicitly, such as taking the function's address, must name ``Derived`` instead. They also work in ``float`` now.
 - Update Tight Inclusion from ``1.0.6`` to ``1.1.0`` (`#248 <https://github.com/ipc-sim/ipc-toolkit/pull/248>`_).
 
   - Adds a ``BUCKET_DEPTH_FIRST_SEARCH`` root-finding method, which upstream makes the default for ``edgeEdgeCCD`` and ``vertexFaceCCD``.
@@ -76,7 +91,13 @@ API Changes |:wrench:|
 
 - Add ``ipc::numext`` namespace containing an override for ``sqrt``, ``abs``, ``log``, ``fma``, and ``atan2``. For ``float`` and ``double`` they call ``std::``; for ``xsimd::batch<T>`` they call the corresponding ``xsimd`` function. This allows the templated distance and barrier functions to call ``numext::sqrt`` and friends without knowing whether they are operating on scalars or batches.
 - 💥 **[Breaking]** ``xsimd`` and ``SIMD_CXX_FLAGS`` are now linked/applied ``PUBLIC`` rather than ``PRIVATE``. ``xsimd::default_arch`` is selected from each translation unit's own compiler flags, so a consumer built without the library's SIMD flags would name a *different* batch type than the one instantiated and fail to link. This means consumers are now compiled with the detected SIMD flags (typically ``-march=native``); disable ``IPC_TOOLKIT_WITH_SIMD`` if that is not wanted.
+- Add the ``IPC_TOOLKIT_WITH_SCALABLE_CCD`` CMake option (default ``ON``) so Scalable CCD can be left out. Without it, :cpp:class:`ipc::SweepAndPrune` and :cpp:class:`ipc::SweepAndTiniestQueue` are not built, and ``create_broad_phase`` throws for ``SWEEP_AND_PRUNE`` and ``SWEEP_AND_TINIEST_QUEUE`` (`#328 <https://github.com/ipc-sim/ipc-toolkit/pull/328>`_).
+- Add an optional ``initial_earliest_toi`` to :cpp:func:`ipc::Candidates::compute_collision_free_stepsize`, also in Python: the result is at most this value, and queries that cannot beat it stop early (`#324 <https://github.com/ipc-sim/ipc-toolkit/pull/324>`_).
+- Move the ``SweepAndTiniestQueue`` stepsize into ``ipc::cuda::compute_scalable_ccd_collision_free_stepsize`` (`#324 <https://github.com/ipc-sim/ipc-toolkit/pull/324>`_). Its behavior changes:
 
+  - Meshes Scalable CCD doesn't handle (2D, codimensional vertices, a collision filter, or per-primitive thickness) now run the CPU pipeline. Before, 2D threw, and codimensional vertices and collision filters were silently ignored.
+  - The deprecated ``min_distance`` now reaches Scalable CCD.
+  - The step is rescaled by the narrow phase's ``conservative_rescaling`` instead of a fixed 0.8, which is unchanged for the default :cpp:class:`ipc::TightInclusionCCD`.
 
 Performance |:zap:|
 ~~~~~~~~~~~~~~~~~~~
@@ -171,6 +192,8 @@ Performance |:zap:|
 
 - Branch once on the dimension in ``EdgeVertexCandidate::compute_distance_gradient``/``_hessian`` so the statically sized kernels are selected (3.1× on the gradient).
 - Move all cold ``throw`` bodies in the distance dispatch functions out of line behind ``[[noreturn]]`` helpers; constructing the exception inline consumed the caller's inlining budget (the single largest lever found: up to 2× by itself).
+- Additive CCD recomputes each step's positions from the time of impact instead of accumulating them, which removes the drift and the long iteration tails it caused (`#324 <https://github.com/ipc-sim/ipc-toolkit/pull/324>`_).
+- ``ipc::compute_collision_free_stepsize`` with :cpp:class:`ipc::cuda::LBVH` and :cpp:class:`ipc::AdditiveCCD` is 2.1–2.8× faster than the CPU pipeline for a full step on 24K–1.06M faces in ``double``, and up to 9× in ``float``, on an RTX 5080 (`#324 <https://github.com/ipc-sim/ipc-toolkit/pull/324>`_).
 
 Bug Fixes |:bug:|
 ~~~~~~~~~~~~~~~~~
@@ -225,6 +248,48 @@ Miscellaneous
 - Add ``MeshFEMCore`` and ``MeshFEMSparse`` :cite:p:`Mohammadian2026MeshFEM` as dependencies, fetched with CPM (`#246 <https://github.com/ipc-sim/ipc-toolkit/pull/246>`_). Both are MIT licensed and build as small static targets — matrix data structures and assembly routines, without sparse direct solvers.
 - Take the ``distance_squared`` functor of the private ``AdditiveCCD::additive_ccd`` helper as a template parameter rather than a ``std::function`` (`#247 <https://github.com/ipc-sim/ipc-toolkit/pull/247>`_).
 - Fix stale ``IPC_TOOLKIT_CCD_BENCHMARK_DIR`` and ``IPC_TOOLKIT_CCD_NEW_BENCHMARK_DIR`` references in the CMake status messages; the cache variables are ``IPC_TOOLKIT_TESTS_CCD_BENCHMARK_DIR`` and ``IPC_TOOLKIT_TESTS_NEW_CCD_BENCHMARK_DIR`` (`#248 <https://github.com/ipc-sim/ipc-toolkit/pull/248>`_).
+- Bump libigl from ``v2.6.0`` to ``v2.6.4`` (`#333 <https://github.com/ipc-sim/ipc-toolkit/pull/333>`_).
+
+v1.6.2 (December 15, 2026)
+--------------------------
+
+This patch release backports fixes and small, non-breaking additions from ``main``.
+
+Highlights
+~~~~~~~~~~
+
+- Fix the Linux wheels crashing with ``Illegal instruction`` on CPUs without AVX-512. The wheels were built with ``-march=native`` on whichever runner built them. They now target x86-64-v3 (AVX2, FMA, BMI1/2) on Linux and the Apple M1 on macOS (issue `#316 <https://github.com/ipc-sim/ipc-toolkit/issues/316>`_, `#272 <https://github.com/ipc-sim/ipc-toolkit/pull/272>`_, `#317 <https://github.com/ipc-sim/ipc-toolkit/pull/317>`_).
+- On a CPU that lacks instructions the extension was compiled for, ``import ipctk`` now raises an ``ImportError`` naming them instead of crashing. ``ipctk`` is now a package wrapping the compiled ``ipctk._ipctk``, and its public names are unchanged (`#318 <https://github.com/ipc-sim/ipc-toolkit/pull/318>`_).
+- Update Tight-Inclusion to v1.1.1. Tight-Inclusion 1.1 makes bucket depth-first search the default root-finding method of ``ticcd::edgeEdgeCCD`` and ``ticcd::vertexFaceCCD``, so :cpp:class:`ipc::TightInclusionCCD` now uses it (`#313 <https://github.com/ipc-sim/ipc-toolkit/pull/313>`_).
+
+Bug Fixes
+~~~~~~~~~
+
+- Find plane-vertex contacts up to the full activation distance instead of half of it, and honor ``min_distance`` in point-plane CCD (`#315 <https://github.com/ipc-sim/ipc-toolkit/pull/315>`_).
+- Apply the collision filter by mesh vertex id in the codimensional broad-phase passes. Before, it was applied to the wrong vertices (`#303 <https://github.com/ipc-sim/ipc-toolkit/pull/303>`_).
+- Fix an out-of-bounds read in ``ipc::SmoothCollisionTemplate::core_vertex_ids``, which now returns one id per core point (`#284 <https://github.com/ipc-sim/ipc-toolkit/pull/284>`_).
+- Stop :cpp:func:`ipc::logger` from registering its default logger in spdlog's global registry, which threw when two shared libraries embedded the toolkit (`#294 <https://github.com/ipc-sim/ipc-toolkit/pull/294>`_).
+
+Additions
+~~~~~~~~~
+
+- Add ``ipc::PI``, ``ipc::sinc`` (for doubles and filib intervals), ``ipc::nearest_rotation``, and a 2D scalar overload of :cpp:func:`ipc::cross_product_matrix` (`#291 <https://github.com/ipc-sim/ipc-toolkit/pull/291>`_).
+- Add :cpp:func:`ipc::write_candidates_obj` in ``<ipc/io/write_candidates_obj.hpp>`` and :cpp:func:`ipc::Candidates::write_obj`. ``ipc::save_obj`` and ``Candidates::save_obj`` still work but are deprecated (`#292 <https://github.com/ipc-sim/ipc-toolkit/pull/292>`_).
+
+Build and CI
+~~~~~~~~~~~~
+
+- Fix building as a subproject of a CUDA-enabled parent project, and update Scalable CCD to keep the parent's ``CMAKE_CUDA_ARCHITECTURES`` (`#308 <https://github.com/ipc-sim/ipc-toolkit/pull/308>`_).
+- Fix the build presets building Debug with multi-config generators (`#309 <https://github.com/ipc-sim/ipc-toolkit/pull/309>`_).
+- Build wheels for Python 3.11–3.15 and drop Python 3.10, which reached end of life (`#299 <https://github.com/ipc-sim/ipc-toolkit/pull/299>`_).
+- Stop the wheels from installing the C++ sources as a top-level ``ipc`` package (`#318 <https://github.com/ipc-sim/ipc-toolkit/pull/318>`_).
+
+Documentation
+~~~~~~~~~~~~~
+
+- Update the tutorials to match the current API (`#247 <https://github.com/ipc-sim/ipc-toolkit/pull/247>`_).
+- Restyle the docs tables as cards (`#295 <https://github.com/ipc-sim/ipc-toolkit/pull/295>`_).
+- Move the example notebook into ``python/examples`` (`#296 <https://github.com/ipc-sim/ipc-toolkit/pull/296>`_).
 
 v1.6.1 (October 21, 2026)
 -------------------------

@@ -183,6 +183,26 @@ void define_normal_collisions(py::module_& m)
         .def(
             "build",
             py::overload_cast<
+                const CollisionMesh&, Eigen::ConstRef<Eigen::MatrixXd>,
+                const BroadPhase::DistanceFilter&, BroadPhase*>(
+                &NormalCollisions::build),
+            R"ipc_Qu8mg5v7(
+            Initialize the set of collisions used to compute the barrier potential, culling candidates by their exact distance.
+
+            Parameters:
+                mesh: The collision mesh.
+                vertices: Vertices of the collision mesh.
+                distance_filter: The activation distance (dhat), minimum distance (dmin), and margin of the culling (see BroadPhase.DistanceFilter). A zero dmin defers to the mesh's thickness.
+                broad_phase: Broad-phase to use. Raises if it cannot apply the filter (only LBVH can).
+
+            Note:
+                A mesh with per-primitive thicknesses is built without the filter, and a warning is logged.
+            )ipc_Qu8mg5v7",
+            "mesh"_a, "vertices"_a, "distance_filter"_a,
+            "broad_phase"_a = nullptr)
+        .def(
+            "build",
+            py::overload_cast<
                 const Candidates&, const CollisionMesh&,
                 Eigen::ConstRef<Eigen::MatrixXd>, const double,
                 const std::optional<double>>(&NormalCollisions::build),

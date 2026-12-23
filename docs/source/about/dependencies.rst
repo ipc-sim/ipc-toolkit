@@ -30,9 +30,6 @@ These dependencies are all `permissively licensed <license.html>`_, and we list 
     * - `Tight-Inclusion <https://github.com/Continuous-Collision-Detection/Tight-Inclusion>`__
       - Provably conservative CCD
       - MIT
-    * - `Scalable-CCD <https://github.com/Continuous-Collision-Detection/Scalable-CCD>`__
-      - Scalable (GPU) CCD
-      - Apache-2.0
     * - `spdlog <https://github.com/gabime/spdlog>`__
       - Logger
       - MIT
@@ -81,6 +78,11 @@ Additionally, IPC Toolkit may optionally use the following libraries:
       - MIT
       - |:white_check_mark:|
       - ``IPC_TOOLKIT_WITH_MESHFEM_SPARSE``
+    * - `Scalable-CCD <https://github.com/Continuous-Collision-Detection/Scalable-CCD>`__
+      - Sweep and prune broad phases (:cpp:class:`ipc::SweepAndPrune`, and :cpp:class:`ipc::SweepAndTiniestQueue` with CUDA)
+      - Apache-2.0
+      - |:white_check_mark:|
+      - ``IPC_TOOLKIT_WITH_SCALABLE_CCD``
     * - `nlohmann/json <https://github.com/nlohmann/json>`__
       - JSON parsing for profiler and tests
       - MIT

@@ -14,20 +14,20 @@ namespace detail {
 
     /// @brief Compute a basis for the space tangent to the point-point pair.
     /// @tparam T The scalar type.
-    /// @tparam dim The dimension (2 or 3).
+    /// @tparam DIM The dimension (2 or 3).
     /// @param p0 First point
     /// @param p1 Second point
     /// @return A dim×(dim-1) matrix whose columns are the basis vectors.
-    template <typename T, int dim>
-    IPC_TOOLKIT_HOST_DEVICE inline Eigen::Matrix<T, dim, dim - 1>
+    template <typename T, int DIM>
+    IPC_TOOLKIT_HOST_DEVICE inline Eigen::Matrix<T, DIM, DIM - 1>
     point_point_tangent_basis(
-        Eigen::ConstRef<Eigen::Vector<T, dim>> p0,
-        Eigen::ConstRef<Eigen::Vector<T, dim>> p1)
+        Eigen::ConstRef<Eigen::Vector<T, DIM>> p0,
+        Eigen::ConstRef<Eigen::Vector<T, DIM>> p1)
     {
         static_assert(
-            dim == 2 || dim == 3, "point-point tangent basis is only 2D or 3D");
+            DIM == 2 || DIM == 3, "point-point tangent basis is only 2D or 3D");
 
-        if constexpr (dim == 2) {
+        if constexpr (DIM == 2) {
             const Eigen::Vector2<T> p0_to_p1 = normalized(p1 - p0);
             return Eigen::Vector2<T>(-p0_to_p1.y(), p0_to_p1.x());
         } else {
@@ -69,37 +69,37 @@ namespace detail {
     /// @brief Compute the Jacobian of the tangent basis for the point-point
     /// pair.
     /// @tparam T The scalar type.
-    /// @tparam dim The dimension (2 or 3).
+    /// @tparam DIM The dimension (2 or 3).
     /// @param p0 First point
     /// @param p1 Second point
     /// @return A (dim*(dim-1))×(2*dim) matrix.
-    template <typename T, int dim>
-    IPC_TOOLKIT_HOST_DEVICE Eigen::Matrix<T, dim*(dim - 1), 2 * dim>
+    template <typename T, int DIM>
+    IPC_TOOLKIT_HOST_DEVICE Eigen::Matrix<T, DIM*(DIM - 1), 2 * DIM>
     point_point_tangent_basis_jacobian(
-        Eigen::ConstRef<Eigen::Vector<T, dim>> p0,
-        Eigen::ConstRef<Eigen::Vector<T, dim>> p1);
+        Eigen::ConstRef<Eigen::Vector<T, DIM>> p0,
+        Eigen::ConstRef<Eigen::Vector<T, DIM>> p1);
 
     // ========================================================================
     // Point - Edge
 
     /// @brief Compute a basis for the space tangent to the point-edge pair.
     /// @tparam T The scalar type.
-    /// @tparam dim The dimension (2 or 3).
+    /// @tparam DIM The dimension (2 or 3).
     /// @param p Point
     /// @param e0 First edge point
     /// @param e1 Second edge point
     /// @return A dim×(dim-1) matrix whose columns are the basis vectors.
-    template <typename T, int dim>
-    IPC_TOOLKIT_HOST_DEVICE inline Eigen::Matrix<T, dim, dim - 1>
+    template <typename T, int DIM>
+    IPC_TOOLKIT_HOST_DEVICE inline Eigen::Matrix<T, DIM, DIM - 1>
     point_edge_tangent_basis(
-        Eigen::ConstRef<Eigen::Vector<T, dim>> p,
-        Eigen::ConstRef<Eigen::Vector<T, dim>> e0,
-        Eigen::ConstRef<Eigen::Vector<T, dim>> e1)
+        Eigen::ConstRef<Eigen::Vector<T, DIM>> p,
+        Eigen::ConstRef<Eigen::Vector<T, DIM>> e0,
+        Eigen::ConstRef<Eigen::Vector<T, DIM>> e1)
     {
         static_assert(
-            dim == 2 || dim == 3, "point-edge tangent basis is only 2D or 3D");
+            DIM == 2 || DIM == 3, "point-edge tangent basis is only 2D or 3D");
 
-        if constexpr (dim == 2) {
+        if constexpr (DIM == 2) {
             return normalized(e1 - e0);
         } else {
             const Eigen::Vector3<T> e = e1 - e0;
@@ -113,17 +113,17 @@ namespace detail {
 
     /// @brief Compute the Jacobian of the tangent basis for the point-edge pair.
     /// @tparam T The scalar type.
-    /// @tparam dim The dimension (2 or 3).
+    /// @tparam DIM The dimension (2 or 3).
     /// @param p Point
     /// @param e0 First edge point
     /// @param e1 Second edge point
     /// @return A (dim*(dim-1))×(3*dim) matrix.
-    template <typename T, int dim>
-    IPC_TOOLKIT_HOST_DEVICE Eigen::Matrix<T, dim*(dim - 1), 3 * dim>
+    template <typename T, int DIM>
+    IPC_TOOLKIT_HOST_DEVICE Eigen::Matrix<T, DIM*(DIM - 1), 3 * DIM>
     point_edge_tangent_basis_jacobian(
-        Eigen::ConstRef<Eigen::Vector<T, dim>> p,
-        Eigen::ConstRef<Eigen::Vector<T, dim>> e0,
-        Eigen::ConstRef<Eigen::Vector<T, dim>> e1);
+        Eigen::ConstRef<Eigen::Vector<T, DIM>> p,
+        Eigen::ConstRef<Eigen::Vector<T, DIM>> e0,
+        Eigen::ConstRef<Eigen::Vector<T, DIM>> e1);
 
     // ========================================================================
     // Edge - Edge

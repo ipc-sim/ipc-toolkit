@@ -22,7 +22,7 @@ def _is_built(spec):
 if _is_built(importlib.util.find_spec("ipctk")):
     print("Using system-installed ipctk module")
 else:
-    repo_root = pathlib.Path(__file__).parents[1]
+    repo_root = pathlib.Path(__file__).resolve().parents[1]
     possible_paths = [
         repo_root / "build" / "python" / "python",
         repo_root / "build" / "release" / "python",

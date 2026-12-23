@@ -65,11 +65,11 @@ bool PlaneVertexCandidate::ccd(
     const double tmax,
     const NarrowPhaseCCD& narrow_phase_ccd) const
 {
-    assert(min_distance == 0 && "Not implemented");
     assert(vertices_t0.size() == 3 && vertices_t1.size() == 3);
     return point_static_plane_ccd(
         vertices_t0, vertices_t1, -plane.offset() * plane.normal(),
-        plane.normal(), toi, narrow_phase_ccd.conservative_rescaling);
+        plane.normal(), toi, narrow_phase_ccd.conservative_rescaling,
+        min_distance);
 }
 
 bool PlaneVertexCandidate::operator==(const PlaneVertexCandidate& other) const

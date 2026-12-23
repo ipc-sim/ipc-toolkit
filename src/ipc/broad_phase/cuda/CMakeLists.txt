@@ -1,5 +1,6 @@
 set(SOURCES
-  lbvh.cu
+  lbvh_build.cu
+  lbvh_detect.cu
   lbvh.hpp
   lbvh_impl.cuh
 )

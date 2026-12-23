@@ -21,6 +21,7 @@
 #cmakedefine IPC_TOOLKIT_WITH_PROFILER
 #cmakedefine IPC_TOOLKIT_WITH_TRACY
 #cmakedefine IPC_TOOLKIT_WITH_MESHFEM_SPARSE
+#cmakedefine IPC_TOOLKIT_WITH_SCALABLE_CCD
 // #define IPC_TOOLKIT_DEBUG_AUTODIFF
 
 // CPU SIMD is a host-only facility, so retract the switch for nvcc. xsimd is

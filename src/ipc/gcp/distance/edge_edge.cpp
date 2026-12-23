@@ -219,33 +219,33 @@ line_line_closest_point_pairs_hessian(
     return { out, grad, hess };
 }
 
-template <typename scalar>
-Eigen::Vector3<scalar> line_line_closest_point_direction(
-    Eigen::ConstRef<Eigen::Vector3<scalar>> ea0,
-    Eigen::ConstRef<Eigen::Vector3<scalar>> ea1,
-    Eigen::ConstRef<Eigen::Vector3<scalar>> eb0,
-    Eigen::ConstRef<Eigen::Vector3<scalar>> eb1)
+template <typename Scalar>
+Eigen::Vector3<Scalar> line_line_closest_point_direction(
+    Eigen::ConstRef<Eigen::Vector3<Scalar>> ea0,
+    Eigen::ConstRef<Eigen::Vector3<Scalar>> ea1,
+    Eigen::ConstRef<Eigen::Vector3<Scalar>> eb0,
+    Eigen::ConstRef<Eigen::Vector3<Scalar>> eb1)
 {
-    const Eigen::Vector3<scalar> normal = (ea1 - ea0).cross(eb1 - eb0);
+    const Eigen::Vector3<Scalar> normal = (ea1 - ea0).cross(eb1 - eb0);
     return ((eb0 - ea0).dot(normal) / normal.squaredNorm()) * normal;
 }
 
-template <typename scalar>
-Eigen::Matrix<scalar, 3, 2> line_line_closest_point_pairs(
-    Eigen::ConstRef<Eigen::Vector3<scalar>> ea0,
-    Eigen::ConstRef<Eigen::Vector3<scalar>> ea1,
-    Eigen::ConstRef<Eigen::Vector3<scalar>> eb0,
-    Eigen::ConstRef<Eigen::Vector3<scalar>> eb1)
+template <typename Scalar>
+Eigen::Matrix<Scalar, 3, 2> line_line_closest_point_pairs(
+    Eigen::ConstRef<Eigen::Vector3<Scalar>> ea0,
+    Eigen::ConstRef<Eigen::Vector3<Scalar>> ea1,
+    Eigen::ConstRef<Eigen::Vector3<Scalar>> eb0,
+    Eigen::ConstRef<Eigen::Vector3<Scalar>> eb1)
 {
-    const Eigen::Vector3<scalar> ta = ea1 - ea0;
-    const Eigen::Vector3<scalar> tb = eb1 - eb0;
-    const scalar la = ta.squaredNorm();
-    const scalar lb = tb.squaredNorm();
-    const scalar lab = ta.dot(tb);
-    const Eigen::Vector3<scalar> d = eb0 - ea0;
+    const Eigen::Vector3<Scalar> ta = ea1 - ea0;
+    const Eigen::Vector3<Scalar> tb = eb1 - eb0;
+    const Scalar la = ta.squaredNorm();
+    const Scalar lb = tb.squaredNorm();
+    const Scalar lab = ta.dot(tb);
+    const Eigen::Vector3<Scalar> d = eb0 - ea0;
 
-    Eigen::Matrix<scalar, 3, 2> out;
-    const scalar fac = la * lb - pow(lab, 2);
+    Eigen::Matrix<Scalar, 3, 2> out;
+    const Scalar fac = la * lb - pow(lab, 2);
     out.col(0) = ea0 + (lb * ta.dot(d) - lab * tb.dot(d)) / fac * ta;
     out.col(1) = eb0 + (lab * ta.dot(d) - la * tb.dot(d)) / fac * tb;
 
@@ -259,15 +259,15 @@ Eigen::Matrix<scalar, 3, 2> line_line_closest_point_pairs(
 /// @param eb1 Vertex 1 of edge 1
 /// @param dtype Edge-edge distance type
 /// @return Difference of the pair of closest point, pointing from edge 0 to edge 1
-template <typename scalar>
-Eigen::Vector3<scalar> edge_edge_closest_point_direction(
-    Eigen::ConstRef<Eigen::Vector3<scalar>> ea0,
-    Eigen::ConstRef<Eigen::Vector3<scalar>> ea1,
-    Eigen::ConstRef<Eigen::Vector3<scalar>> eb0,
-    Eigen::ConstRef<Eigen::Vector3<scalar>> eb1,
+template <typename Scalar>
+Eigen::Vector3<Scalar> edge_edge_closest_point_direction(
+    Eigen::ConstRef<Eigen::Vector3<Scalar>> ea0,
+    Eigen::ConstRef<Eigen::Vector3<Scalar>> ea1,
+    Eigen::ConstRef<Eigen::Vector3<Scalar>> eb0,
+    Eigen::ConstRef<Eigen::Vector3<Scalar>> eb1,
     EdgeEdgeDistanceType dtype)
 {
-    if constexpr (std::is_same<double, scalar>::value) {
+    if constexpr (std::is_same<double, Scalar>::value) {
         if (dtype == EdgeEdgeDistanceType::AUTO) {
             dtype = edge_edge_distance_type(ea0, ea1, eb0, eb1);
         }
@@ -287,23 +287,23 @@ Eigen::Vector3<scalar> edge_edge_closest_point_direction(
         return (eb1 - ea1);
 
     case EdgeEdgeDistanceType::EA_EB0:
-        return PointEdgeDistance<scalar, 3>::point_line_closest_point_direction(
+        return PointEdgeDistance<Scalar, 3>::point_line_closest_point_direction(
             eb0, ea0, ea1);
 
     case EdgeEdgeDistanceType::EA_EB1:
-        return PointEdgeDistance<scalar, 3>::point_line_closest_point_direction(
+        return PointEdgeDistance<Scalar, 3>::point_line_closest_point_direction(
             eb1, ea0, ea1);
 
     case EdgeEdgeDistanceType::EA0_EB:
         return -PointEdgeDistance<
-            scalar, 3>::point_line_closest_point_direction(ea0, eb0, eb1);
+            Scalar, 3>::point_line_closest_point_direction(ea0, eb0, eb1);
 
     case EdgeEdgeDistanceType::EA1_EB:
         return -PointEdgeDistance<
-            scalar, 3>::point_line_closest_point_direction(ea1, eb0, eb1);
+            Scalar, 3>::point_line_closest_point_direction(ea1, eb0, eb1);
 
     case EdgeEdgeDistanceType::EA_EB:
-        return line_line_closest_point_direction<scalar>(ea0, ea1, eb0, eb1);
+        return line_line_closest_point_direction<Scalar>(ea0, ea1, eb0, eb1);
 
     default:
         log_and_throw_error<std::invalid_argument>(
@@ -317,21 +317,21 @@ Eigen::Vector3<scalar> edge_edge_closest_point_direction(
 /// @param eb0 Vertex 0 of edge 1
 /// @param eb1 Vertex 1 of edge 1
 /// @param dtype Edge-edge distance type
-template <typename scalar>
-Eigen::Matrix<scalar, 3, 2> edge_edge_closest_point_pairs(
-    Eigen::ConstRef<Eigen::Vector3<scalar>> ea0,
-    Eigen::ConstRef<Eigen::Vector3<scalar>> ea1,
-    Eigen::ConstRef<Eigen::Vector3<scalar>> eb0,
-    Eigen::ConstRef<Eigen::Vector3<scalar>> eb1,
+template <typename Scalar>
+Eigen::Matrix<Scalar, 3, 2> edge_edge_closest_point_pairs(
+    Eigen::ConstRef<Eigen::Vector3<Scalar>> ea0,
+    Eigen::ConstRef<Eigen::Vector3<Scalar>> ea1,
+    Eigen::ConstRef<Eigen::Vector3<Scalar>> eb0,
+    Eigen::ConstRef<Eigen::Vector3<Scalar>> eb1,
     EdgeEdgeDistanceType dtype)
 {
-    if constexpr (std::is_same<double, scalar>::value) {
+    if constexpr (std::is_same<double, Scalar>::value) {
         if (dtype == EdgeEdgeDistanceType::AUTO) {
             dtype = edge_edge_distance_type(ea0, ea1, eb0, eb1);
         }
     }
 
-    Eigen::Matrix<scalar, 3, 2> out;
+    Eigen::Matrix<Scalar, 3, 2> out;
     switch (dtype) {
     case EdgeEdgeDistanceType::EA0_EB0:
         out << ea0, eb0;
@@ -351,14 +351,14 @@ Eigen::Matrix<scalar, 3, 2> edge_edge_closest_point_pairs(
 
     case EdgeEdgeDistanceType::EA_EB0:
         out << eb0
-                - PointEdgeDistance<scalar, 3>::
+                - PointEdgeDistance<Scalar, 3>::
                     point_line_closest_point_direction(eb0, ea0, ea1),
             eb0;
         break;
 
     case EdgeEdgeDistanceType::EA_EB1:
         out << eb1
-                - PointEdgeDistance<scalar, 3>::
+                - PointEdgeDistance<Scalar, 3>::
                     point_line_closest_point_direction(eb1, ea0, ea1),
             eb1;
         break;
@@ -366,19 +366,19 @@ Eigen::Matrix<scalar, 3, 2> edge_edge_closest_point_pairs(
     case EdgeEdgeDistanceType::EA0_EB:
         out << ea0,
             ea0
-            - PointEdgeDistance<scalar, 3>::point_line_closest_point_direction(
+            - PointEdgeDistance<Scalar, 3>::point_line_closest_point_direction(
                 ea0, eb0, eb1);
         break;
 
     case EdgeEdgeDistanceType::EA1_EB:
         out << ea1,
             ea1
-            - PointEdgeDistance<scalar, 3>::point_line_closest_point_direction(
+            - PointEdgeDistance<Scalar, 3>::point_line_closest_point_direction(
                 ea1, eb0, eb1);
         break;
 
     case EdgeEdgeDistanceType::EA_EB:
-        out = line_line_closest_point_pairs<scalar>(ea0, ea1, eb0, eb1);
+        out = line_line_closest_point_pairs<Scalar>(ea0, ea1, eb0, eb1);
         break;
 
     default:

@@ -21,6 +21,24 @@ pybind11_add_module(ipctk)
 # unchanged; only the file name differs.
 set_target_properties(ipctk PROPERTIES OUTPUT_NAME _ipctk)
 
+# The package's __init__.py imports _ipctk only after _cpu_check confirms this
+# CPU supports the instruction sets _ipctk was compiled for. We compile
+# _cpu_check without the SIMD flags so it loads on any CPU, except for
+# required_isa.cpp, whose predefined macros record those flags.
+pybind11_add_module(ipctk_cpu_check
+  cpu_check/cpu_check.cpp
+  cpu_check/required_isa.cpp
+)
+if(IPC_TOOLKIT_WITH_SIMD)
+  set_source_files_properties(cpu_check/required_isa.cpp
+    PROPERTIES COMPILE_OPTIONS "${SIMD_CXX_FLAGS}")
+endif()
+set_target_properties(ipctk_cpu_check PROPERTIES
+  OUTPUT_NAME _cpu_check
+  FOLDER "SRC"
+)
+add_dependencies(ipctk ipctk_cpu_check)
+
 # scikit-build-core assembles the wheel's ipctk/ folder itself: it installs
 # _ipctk there (below) and copies the Python sources (wheel.packages in
 # pyproject.toml). For a plain CMake build, we assemble the same package layout
@@ -31,7 +49,7 @@ if(NOT SKBUILD)
   set(IPCTK_PACKAGE_DIR "${CMAKE_CURRENT_BINARY_DIR}/ipctk")
   # The generator expression stops multi-config generators from appending a
   # per-config subfolder, which would hide _ipctk from the package.
-  set_target_properties(ipctk PROPERTIES
+  set_target_properties(ipctk ipctk_cpu_check PROPERTIES
     LIBRARY_OUTPUT_DIRECTORY "$<1:${IPCTK_PACKAGE_DIR}>")
 
   file(MAKE_DIRECTORY "${IPCTK_PACKAGE_DIR}")
@@ -89,9 +107,9 @@ endif()
 # time must be installed here. We place it inside the ipctk package, next to
 # the Python sources that import it as ipctk._ipctk.
 if(SKBUILD)
-  install(TARGETS ipctk LIBRARY DESTINATION ipctk COMPONENT python)
+  install(TARGETS ipctk ipctk_cpu_check LIBRARY DESTINATION ipctk COMPONENT python)
   if(FILIB_BUILD_SHARED_LIB AND WIN32)
-    # The DLLs copied above must ship next to the module too.
+    # The DLLs copied above must ship next to the extension too.
     install(FILES $<TARGET_RUNTIME_DLLS:ipctk> DESTINATION ipctk COMPONENT python)
   endif()
 endif()

@@ -15,24 +15,24 @@ namespace detail {
     /// @brief Compute the distance between a point and edge in 2D or 3D.
     /// @note The distance is actually squared distance.
     /// @tparam T The scalar type.
-    /// @tparam dim The dimension (2 or 3).
+    /// @tparam DIM The dimension (2 or 3).
     /// @param p The point.
     /// @param e0 The first vertex of the edge.
     /// @param e1 The second vertex of the edge.
     /// @param dtype The point edge distance type to compute.
     /// @return The distance between the point and edge.
-    template <typename T, int dim>
+    template <typename T, int DIM>
     IPC_TOOLKIT_HOST_DEVICE inline T point_edge_distance(
-        Eigen::ConstRef<Eigen::Vector<T, dim>> p,
-        Eigen::ConstRef<Eigen::Vector<T, dim>> e0,
-        Eigen::ConstRef<Eigen::Vector<T, dim>> e1,
+        Eigen::ConstRef<Eigen::Vector<T, DIM>> p,
+        Eigen::ConstRef<Eigen::Vector<T, DIM>> e0,
+        Eigen::ConstRef<Eigen::Vector<T, DIM>> e1,
         PointEdgeDistanceType dtype = PointEdgeDistanceType::AUTO)
     {
-        static_assert(dim == 2 || dim == 3, "point-edge is only 2D or 3D");
+        static_assert(DIM == 2 || DIM == 3, "point-edge is only 2D or 3D");
 
         if constexpr (std::is_floating_point_v<T>) {
             if (dtype == PointEdgeDistanceType::AUTO) {
-                dtype = point_edge_distance_type<T, dim>(p, e0, e1);
+                dtype = point_edge_distance_type<T, DIM>(p, e0, e1);
             }
         } else if (dtype == PointEdgeDistanceType::AUTO) {
             throw_auto_requires_explicit_dtype("point_edge_distance");
@@ -56,48 +56,48 @@ namespace detail {
     /// @brief Compute the gradient of the distance between a point and edge.
     /// @note The distance is actually squared distance.
     /// @tparam T The scalar type.
-    /// @tparam dim The dimension (2 or 3).
+    /// @tparam DIM The dimension (2 or 3).
     /// @param p The point.
     /// @param e0 The first vertex of the edge.
     /// @param e1 The second vertex of the edge.
     /// @param dtype The point edge distance type to compute.
     /// @return The gradient of the distance wrt p, e0, and e1.
-    template <typename T, int dim>
-    IPC_TOOLKIT_HOST_DEVICE inline Eigen::Vector<T, 3 * dim>
+    template <typename T, int DIM>
+    IPC_TOOLKIT_HOST_DEVICE inline Eigen::Vector<T, 3 * DIM>
     point_edge_distance_gradient(
-        Eigen::ConstRef<Eigen::Vector<T, dim>> p,
-        Eigen::ConstRef<Eigen::Vector<T, dim>> e0,
-        Eigen::ConstRef<Eigen::Vector<T, dim>> e1,
+        Eigen::ConstRef<Eigen::Vector<T, DIM>> p,
+        Eigen::ConstRef<Eigen::Vector<T, DIM>> e0,
+        Eigen::ConstRef<Eigen::Vector<T, DIM>> e1,
         PointEdgeDistanceType dtype = PointEdgeDistanceType::AUTO)
     {
-        static_assert(dim == 2 || dim == 3, "point-edge is only 2D or 3D");
+        static_assert(DIM == 2 || DIM == 3, "point-edge is only 2D or 3D");
 
         if constexpr (std::is_floating_point_v<T>) {
             if (dtype == PointEdgeDistanceType::AUTO) {
-                dtype = point_edge_distance_type<T, dim>(p, e0, e1);
+                dtype = point_edge_distance_type<T, DIM>(p, e0, e1);
             }
         } else if (dtype == PointEdgeDistanceType::AUTO) {
             throw_auto_requires_explicit_dtype("point_edge_distance_gradient");
         }
 
-        Eigen::Vector<T, 3 * dim> grad = Eigen::Vector<T, 3 * dim>::Zero();
+        Eigen::Vector<T, 3 * DIM> grad = Eigen::Vector<T, 3 * DIM>::Zero();
 
         switch (dtype) {
         case PointEdgeDistanceType::P_E0:
-            grad.template head<2 * dim>() =
-                point_point_distance_gradient<T, dim>(p, e0);
+            grad.template head<2 * DIM>() =
+                point_point_distance_gradient<T, DIM>(p, e0);
             break;
 
         case PointEdgeDistanceType::P_E1: {
-            const Eigen::Vector<T, 2 * dim> local_grad =
-                point_point_distance_gradient<T, dim>(p, e1);
-            grad.template head<dim>() = local_grad.template head<dim>();
-            grad.template tail<dim>() = local_grad.template tail<dim>();
+            const Eigen::Vector<T, 2 * DIM> local_grad =
+                point_point_distance_gradient<T, DIM>(p, e1);
+            grad.template head<DIM>() = local_grad.template head<DIM>();
+            grad.template tail<DIM>() = local_grad.template tail<DIM>();
             break;
         }
 
         case PointEdgeDistanceType::P_E:
-            grad = point_line_distance_gradient<T, dim>(p, e0, e1);
+            grad = point_line_distance_gradient<T, DIM>(p, e0, e1);
             break;
 
         default:
@@ -109,18 +109,18 @@ namespace detail {
     /// @brief Compute the hessian of the distance between a point and edge.
     /// @note The distance is actually squared distance.
     /// @tparam T The scalar type.
-    /// @tparam dim The dimension (2 or 3).
+    /// @tparam DIM The dimension (2 or 3).
     /// @param p The point.
     /// @param e0 The first vertex of the edge.
     /// @param e1 The second vertex of the edge.
     /// @param dtype The point edge distance type to compute.
     /// @return The hessian of the distance wrt p, e0, and e1.
-    template <typename T, int dim>
-    IPC_TOOLKIT_HOST_DEVICE Eigen::Matrix<T, 3 * dim, 3 * dim>
+    template <typename T, int DIM>
+    IPC_TOOLKIT_HOST_DEVICE Eigen::Matrix<T, 3 * DIM, 3 * DIM>
     point_edge_distance_hessian(
-        Eigen::ConstRef<Eigen::Vector<T, dim>> p,
-        Eigen::ConstRef<Eigen::Vector<T, dim>> e0,
-        Eigen::ConstRef<Eigen::Vector<T, dim>> e1,
+        Eigen::ConstRef<Eigen::Vector<T, DIM>> p,
+        Eigen::ConstRef<Eigen::Vector<T, DIM>> e0,
+        Eigen::ConstRef<Eigen::Vector<T, DIM>> e1,
         PointEdgeDistanceType dtype = PointEdgeDistanceType::AUTO);
 } // namespace detail
 

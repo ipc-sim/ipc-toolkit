@@ -536,7 +536,9 @@ public:
 
     /// @brief Analytic planes in the scene that can be collided with.
     /// This is useful for representing infinite planes (e.g., the ground plane)
-    /// or planes that are not part of the collision mesh.
+    /// or planes that are not part of the collision mesh. A plane is a static
+    /// obstacle, so it never collides with an obstacle vertex (see
+    /// is_obstacle_vertex()).
     std::vector<Eigen::Hyperplane<double, 3>> planes;
 
 protected:

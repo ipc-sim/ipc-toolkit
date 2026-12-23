@@ -7,8 +7,8 @@
 #include <set>
 
 namespace ipc {
-template <PointType pType, int DIM>
-void ESPCollisionDict<pType, DIM>::initialize(
+template <PointType P_TYPE, int DIM>
+void ESPCollisionDict<P_TYPE, DIM>::initialize(
     const std::vector<index_t>& primitive_ids,
     const std::vector<index_t>& primary_vertex_ids,
     const ESPCollisionPairMap& map,
@@ -32,7 +32,7 @@ void ESPCollisionDict<pType, DIM>::initialize(
     }
 
     // Erase virtual vertex id, which is the largest in all ids
-    if (pType != PointType::VERTEX && !map.empty()) {
+    if (P_TYPE != PointType::VERTEX && !map.empty()) {
         auto iter = std::prev(vids.end());
         vids.erase(iter);
     }
@@ -137,15 +137,15 @@ void ESPCollisionDict<pType, DIM>::initialize(
     }
 }
 
-template <PointType pType, int DIM>
-ESPCollision& ESPCollisionDict<pType, DIM>::operator[](int i)
+template <PointType P_TYPE, int DIM>
+ESPCollision& ESPCollisionDict<P_TYPE, DIM>::operator[](int i)
 {
     return const_cast<ESPCollision&>(
         static_cast<const ESPCollisionDict&>(*this)[i]);
 }
 
-template <PointType pType, int DIM>
-const ESPCollision& ESPCollisionDict<pType, DIM>::operator[](int i) const
+template <PointType P_TYPE, int DIM>
+const ESPCollision& ESPCollisionDict<P_TYPE, DIM>::operator[](int i) const
 {
     if (i < m_vv_collisions.size()) {
         return m_vv_collisions[i];
@@ -164,26 +164,26 @@ const ESPCollision& ESPCollisionDict<pType, DIM>::operator[](int i) const
     }
 }
 
-template <PointType pType, int DIM>
-const std::vector<index_t>& ESPCollisionDict<pType, DIM>::vertex_ids() const
+template <PointType P_TYPE, int DIM>
+const std::vector<index_t>& ESPCollisionDict<P_TYPE, DIM>::vertex_ids() const
 {
     return m_vertex_ids;
 }
 
-template <PointType pType, int DIM>
-const std::vector<index_t>& ESPCollisionDict<pType, DIM>::primary_dofs() const
+template <PointType P_TYPE, int DIM>
+const std::vector<index_t>& ESPCollisionDict<P_TYPE, DIM>::primary_dofs() const
 {
     return m_primary_dofs;
 }
 
-template <PointType pType, int DIM>
-const std::vector<index_t>& ESPCollisionDict<pType, DIM>::dofs() const
+template <PointType P_TYPE, int DIM>
+const std::vector<index_t>& ESPCollisionDict<P_TYPE, DIM>::dofs() const
 {
     return m_dofs;
 }
 
-template <PointType pType, int DIM>
-index_t ESPCollisionDict<pType, DIM>::vertex_ids_inverse(index_t id) const
+template <PointType P_TYPE, int DIM>
+index_t ESPCollisionDict<P_TYPE, DIM>::vertex_ids_inverse(index_t id) const
 {
     auto iter = m_vertex_ids_inverse.find(id);
     if (iter == m_vertex_ids_inverse.end()) {

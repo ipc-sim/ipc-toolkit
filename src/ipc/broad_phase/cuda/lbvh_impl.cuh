@@ -11,11 +11,25 @@
 #include <ipc/broad_phase/cuda/lbvh.hpp>
 #include <ipc/utils/cuda/device_buffer.cuh>
 
+#include <Eigen/Core>
+
 #include <cstdint>
+#include <memory>
 #include <mutex>
 #include <vector>
 
 namespace ipc::cuda {
+
+// ipc::LBVH::Node is shared through device memory and copied back to the host
+// bytewise, so both sides must agree on its layout. ipc::LBVH checks this only
+// in host code, so we check it again here, where nvcc lays the type out for
+// the device.
+static_assert(
+    sizeof(ipc::LBVH::Node) == 32,
+    "ipc::LBVH::Node must be 32 bytes to share it with the host");
+static_assert(
+    alignof(ipc::LBVH::Node) == 32,
+    "ipc::LBVH::Node must be 32-byte aligned to share it with the host");
 
 struct LBVH::Impl {
     /// @brief A single BVH: the node array (root at index 0, same 32-byte
@@ -44,9 +58,9 @@ struct LBVH::Impl {
     DeviceBVH face_bvh;
 
     /// @brief Device-resident candidate pairs (SoA) for one collision type,
-    /// connectivity-filtered on the device. For the default (accept-all) vertex
-    /// filter this is already the exact candidate set; otherwise it is a
-    /// superset the host trims with the user filter.
+    /// filtered on the device. When the user vertex filter ran there too, this
+    /// is already the exact candidate set; otherwise it is a superset the host
+    /// trims with the user filter.
     ///
     /// The buffers are grow-only pools. Their capacity is the largest count any
     /// traversal of this type on this object has needed, and it survives
@@ -73,10 +87,25 @@ struct LBVH::Impl {
     DeviceCandidates ef_candidates;
     DeviceCandidates ff_candidates;
 
+    /// @brief The pairs of the latest two-tree query against another LBVH,
+    /// whatever its type. Separate from the self-query buffers so neither
+    /// invalidates the other's views.
+    DeviceCandidates two_tree_candidates;
+
+    /// @brief The most CollisionFilter terms the device evaluates; a filter
+    /// with more is applied on the host.
+    static constexpr int MAX_FILTER_TERMS = 4;
+
+    /// @brief Device copies of the vertex filter's label arrays, one slot per
+    /// term, and the host arrays they were copied from.
+    DeviceBuffer<int> filter_labels[MAX_FILTER_TERMS];
+    std::shared_ptr<const Eigen::VectorXi>
+        filter_label_sources[MAX_FILTER_TERMS];
+
     /// @brief Mesh connectivity, flat row-major (2 ids per edge, 3 per face).
     /// On the device for the traversal's shared-vertex filter; mirrored on the
     /// host for the can_*_collide filters, which run only when the user vertex
-    /// filter is not accept-all.
+    /// filter cannot run on the device.
     DeviceBuffer<int32_t> edges;
     DeviceBuffer<int32_t> faces;
     std::vector<int32_t> h_edges;
@@ -104,6 +133,10 @@ struct LBVH::Impl {
     DeviceBuffer<double> fbox_min;    ///< Face box min corners (3 per box).
     DeviceBuffer<double> fbox_max;    ///< Face box max corners (3 per box).
     DeviceBuffer<Domain> domain;      ///< The normalization domain (1).
+
+    /// @brief Uploaded per-vertex inflation, when the build has one.
+    DeviceBuffer<double> vertex_inflation;
+
     /// @brief The Morton codes (keys) and box ids (values) to sort, as the two
     /// ping-pong buffers each an out-of-place radix sort needs: the codes
     /// kernel fills [0], and CUB alternates between [0] and [1] per pass (see
@@ -119,6 +152,14 @@ struct LBVH::Impl {
     /// @brief Serializes the detect_*() calls, which are const on the
     /// BroadPhase interface but share the candidate buffers and the counter.
     std::mutex mutex;
+
+    /// @brief The last static build's positions for the distance-filtered detects.
+    /// @see BroadPhase::DistanceFilter
+    /// Row-major with 3 coordinates per vertex (z = 0 in 2D), so a vertex's
+    /// coordinates share a cache line. Empty after a dynamic or prebuilt-boxes
+    /// build, which have no single position per vertex; the vertex count is
+    /// size() / 3.
+    DeviceBuffer<double> static_positions;
 
     /// @brief Forget the built trees, connectivity, and candidates. Every
     /// allocation is kept for the next build (see DeviceCandidates).
@@ -137,6 +178,8 @@ struct LBVH::Impl {
         fv_candidates.clear();
         ef_candidates.clear();
         ff_candidates.clear();
+        two_tree_candidates.clear();
+        static_positions.clear();
     }
 };
 

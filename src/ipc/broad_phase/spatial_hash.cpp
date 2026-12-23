@@ -180,7 +180,7 @@ void SpatialHash::clear()
 
 namespace {
 
-    template <typename Candidate, bool swap_order, bool triangular = false>
+    template <typename Candidate, bool SWAP_ORDER, bool TRIANGULAR = false>
     void detect_candidates(
         const AABBs& boxesA,
         const AABBs& boxesB,
@@ -198,11 +198,11 @@ namespace {
 
             for (const int j : js) {
                 int ai = i, bi = j;
-                if constexpr (swap_order) {
+                if constexpr (SWAP_ORDER) {
                     std::swap(ai, bi);
                 }
 
-                if constexpr (triangular) {
+                if constexpr (TRIANGULAR) {
                     if (ai >= bi) {
                         continue;
                     }
@@ -228,15 +228,17 @@ namespace {
         const std::function<bool(size_t, size_t)>& can_collide,
         CandidateVector<Candidate>& candidates)
     {
-        detect_candidates<Candidate, /*swap_order=*/false, /*triangular=*/true>(
+        detect_candidates<Candidate, /*SWAP_ORDER=*/false, /*TRIANGULAR=*/true>(
             boxesA, boxesA, query_A_for_As, can_collide, candidates);
     }
 
 } // namespace
 
 void SpatialHash::detect_vertex_vertex_candidates(
-    CandidateVector<VertexVertexCandidate>& candidates) const
+    CandidateVector<VertexVertexCandidate>& candidates,
+    const std::optional<DistanceFilter>& distance_filter) const
 {
+    reject_distance_filter(distance_filter, name());
     candidates.clear();
     if (vertex_boxes.empty()) {
         return;
@@ -251,14 +253,16 @@ void SpatialHash::detect_vertex_vertex_candidates(
 }
 
 void SpatialHash::detect_edge_vertex_candidates(
-    CandidateVector<EdgeVertexCandidate>& candidates) const
+    CandidateVector<EdgeVertexCandidate>& candidates,
+    const std::optional<DistanceFilter>& distance_filter) const
 {
+    reject_distance_filter(distance_filter, name());
     candidates.clear();
     if (edge_boxes.empty() || vertex_boxes.empty()) {
         return;
     }
 
-    detect_candidates<EdgeVertexCandidate, /*swap_order=*/true>(
+    detect_candidates<EdgeVertexCandidate, /*SWAP_ORDER=*/true>(
         vertex_boxes, edge_boxes,
         [&](int i, unordered_set<int>& ids) {
             impl->query_point_for_edges(i, ids);
@@ -268,8 +272,10 @@ void SpatialHash::detect_edge_vertex_candidates(
 }
 
 void SpatialHash::detect_edge_edge_candidates(
-    CandidateVector<EdgeEdgeCandidate>& candidates) const
+    CandidateVector<EdgeEdgeCandidate>& candidates,
+    const std::optional<DistanceFilter>& distance_filter) const
 {
+    reject_distance_filter(distance_filter, name());
     candidates.clear();
     if (edge_boxes.empty()) {
         return;
@@ -284,15 +290,17 @@ void SpatialHash::detect_edge_edge_candidates(
 }
 
 void SpatialHash::detect_face_vertex_candidates(
-    CandidateVector<FaceVertexCandidate>& candidates) const
+    CandidateVector<FaceVertexCandidate>& candidates,
+    const std::optional<DistanceFilter>& distance_filter) const
 {
+    reject_distance_filter(distance_filter, name());
     candidates.clear();
     if (face_boxes.empty() || vertex_boxes.empty()) {
         return;
     }
 
     // The ratio vertices:faces is 1:2, so we want to iterate over the vertices.
-    detect_candidates<FaceVertexCandidate, /*swap_order=*/true>(
+    detect_candidates<FaceVertexCandidate, /*SWAP_ORDER=*/true>(
         vertex_boxes, face_boxes,
         [&](int i, unordered_set<int>& ids) {
             impl->query_point_for_triangles(i, ids);
@@ -309,7 +317,7 @@ void SpatialHash::detect_edge_face_candidates(
         return;
     }
 
-    detect_candidates<EdgeFaceCandidate, /*swap_order=*/false>(
+    detect_candidates<EdgeFaceCandidate, /*SWAP_ORDER=*/false>(
         edge_boxes, face_boxes,
         [&](int i, unordered_set<int>& ids) {
             impl->query_edge_for_triangles(i, ids);

@@ -7,9 +7,9 @@
 #include <ipc/broad_phase/spatial_hash.hpp>
 #include <ipc/broad_phase/lbvh.hpp>
 #include <ipc/broad_phase/sweep_and_prune.hpp>
+#include <ipc/broad_phase/sweep_and_tiniest_queue.hpp>
 #ifdef IPC_TOOLKIT_WITH_CUDA
 #include <ipc/broad_phase/cuda/lbvh.hpp>
-#include <ipc/broad_phase/sweep_and_tiniest_queue.hpp>
 #endif
 
 #include <catch2/catch_test_macros.hpp>
@@ -18,6 +18,8 @@
 
 #include <igl/read_triangle_mesh.h>
 #include <igl/edges.h>
+
+#include <cstdlib>
 
 namespace ipc::tests {
 
@@ -28,9 +30,13 @@ std::vector<std::shared_ptr<BroadPhase>> broad_phases()
         std::make_shared<HashGrid>(),
         std::make_shared<SpatialHash>(),
         std::make_shared<LBVH>(),
+#ifdef IPC_TOOLKIT_WITH_SCALABLE_CCD
         std::make_shared<SweepAndPrune>(),
-#ifdef IPC_TOOLKIT_WITH_CUDA
+#endif
+#if defined(IPC_TOOLKIT_WITH_CUDA) && defined(IPC_TOOLKIT_WITH_SCALABLE_CCD)
         std::make_shared<SweepAndTiniestQueue>(),
+#endif
+#ifdef IPC_TOOLKIT_WITH_CUDA
         std::make_shared<cuda::LBVH>(),
 #endif
     } };
@@ -59,6 +65,11 @@ BroadPhaseGenerator::create()
 }
 
 // ============================================================================
+
+bool is_simulated_gpu()
+{
+    return std::getenv("IPC_TOOLKIT_SIMULATED_GPU") != nullptr;
+}
 
 bool load_mesh(
     const std::string& mesh_name,

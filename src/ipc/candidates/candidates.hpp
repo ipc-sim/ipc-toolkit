@@ -31,17 +31,24 @@ public:
     /// @brief Initialize the set of discrete collision detection candidates.
     /// @param mesh The surface of the collision mesh.
     /// @param vertices Surface vertex positions (rowwise).
-    /// @param inflation_radius Amount to inflate the bounding boxes. With a mesh thickness (CollisionMesh::set_thickness()), each box is inflated by its primitive's thickness on top of this.
+    /// @param inflation_radius Amount to inflate the bounding boxes. With a mesh thickness (CollisionMesh::set_thickness()), each box is inflated by its primitive's thickness on top of this. With a distance filter it is raised to at least half the filter's threshold, so the AABB stage cannot prune pairs the filter would keep.
     /// @param broad_phase Broad phase method to use.
     /// @param all_types Also detect the candidate types only ESP needs (see
     ///                  BroadPhase::detect_collision_candidates). Recorded in
     ///                  has_all_types.
+    /// @param distance_filter Optional exact-distance culling of the
+    ///     detected candidates (see BroadPhase::DistanceFilter). Throws if the
+    ///     broad phase cannot apply it. Ignored, with a warning, for meshes
+    ///     with per-primitive thicknesses, whose activation window exceeds the
+    ///     filter's threshold.
     void build(
         const CollisionMesh& mesh,
         Eigen::ConstRef<Eigen::MatrixXd> vertices,
         const double inflation_radius = 0,
         BroadPhase* broad_phase = nullptr,
-        const bool all_types = false);
+        const bool all_types = false,
+        const std::optional<BroadPhase::DistanceFilter>& distance_filter =
+            std::nullopt);
 
     /// @brief Initialize the set of continuous collision detection candidates.
     /// @note Assumes the trajectory is linear.
@@ -179,14 +186,15 @@ public:
     /// @param vertices_t1 Surface vertex ending positions (rowwise).
     /// @param min_distance Deprecated: give the mesh a thickness (CollisionMesh::set_thickness()) instead. If given, every pair keeps this distance and the mesh's thickness is ignored; otherwise each pair keeps its two primitives' thicknesses (zero without a thickness).
     /// @param narrow_phase_ccd The narrow phase CCD algorithm to use.
+    /// @param initial_earliest_toi An earliest time of impact already known, e.g. from candidates checked elsewhere. The result is at most this, and queries that cannot beat it stop early.
     /// @returns A step-size \f$\in [0, 1]\f$ that is collision free. A value of 1.0 if a full step and 0.0 is no step.
     double compute_collision_free_stepsize(
         const CollisionMesh& mesh,
         Eigen::ConstRef<Eigen::MatrixXd> vertices_t0,
         Eigen::ConstRef<Eigen::MatrixXd> vertices_t1,
         const std::optional<double> min_distance = std::nullopt,
-        const NarrowPhaseCCD& narrow_phase_ccd =
-            DEFAULT_NARROW_PHASE_CCD) const;
+        const NarrowPhaseCCD& narrow_phase_ccd = DEFAULT_NARROW_PHASE_CCD,
+        const double initial_earliest_toi = 1.0) const;
 
     /// @brief Computes a conservative bound on the largest-feasible step size for surface primitives not in collision.
     /// @param mesh The collision mesh.

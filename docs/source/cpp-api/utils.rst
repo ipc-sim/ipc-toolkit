@@ -16,7 +16,9 @@ Positive Semi-Definite Projection
 ---------------------------------
 
 .. doxygenfunction:: ipc::project_to_psd
+.. doxygenfunction:: ipc::project_to_psd_in_place
 .. doxygenfunction:: ipc::project_to_pd
+.. doxygenfunction:: ipc::is_positive_definite
 
 .. doxygenenum:: ipc::PSDProjectionMethod
 

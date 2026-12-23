@@ -4,9 +4,13 @@
 
 #include <Eigen/Core>
 
+#include <cstddef>
+#include <cstdint>
 #include <functional>
+#include <memory>
 #include <type_traits>
 #include <utility>
+#include <vector>
 
 namespace ipc {
 
@@ -31,10 +35,44 @@ namespace ipc {
 // state (nothing can be desynchronized from it) and the common no-filter path
 // costs a null check instead of an indirect call per pair. Composition
 // short-circuits on it: `f | accept_all` is accept_all, `f & accept_all` is f.
+//
+// The built-in filters also keep what they test as data (see Term), and an
+// intersection of them keeps every term. That lets code that cannot call a
+// std::function, such as a GPU broad phase, evaluate the same filter itself.
 // ─────────────────────────────────────────────────────────────────────────────
 
 class CollisionFilter {
 public:
+    /// @brief One built-in condition on a vertex pair, stored as data.
+    struct Term {
+        enum class Kind : uint8_t {
+            DIFFERENT_LABELS,  ///< labels[vi] != labels[vj]
+            EITHER_BELOW,      ///< vi < n || vj < n
+            EXACTLY_ONE_BELOW, ///< (vi < n) != (vj < n)
+        };
+
+        Kind kind = Kind::EITHER_BELOW;
+        /// @brief The vertex-index threshold of the *_BELOW kinds.
+        size_t n = 0;
+        /// @brief The per-vertex labels of DIFFERENT_LABELS.
+        std::shared_ptr<const Eigen::VectorXi> labels;
+
+        /// @brief Whether vertices @p vi and @p vj pass this condition.
+        bool accepts(size_t vi, size_t vj) const
+        {
+            switch (kind) {
+            case Kind::DIFFERENT_LABELS:
+                return (*labels)[vi] != (*labels)[vj];
+            case Kind::EITHER_BELOW:
+                return vi < n || vj < n;
+            case Kind::EXACTLY_ONE_BELOW:
+                return (vi < n) != (vj < n);
+            default:
+                return true;
+            }
+        }
+    };
+
     // ── Construction ─────────────────────────────────────────────────────────
 
     /// @brief Default filter: accept all pairs.
@@ -50,6 +88,14 @@ public:
             std::is_invocable_r_v<bool, Fn, size_t, size_t>
             && !std::is_same_v<std::decay_t<Fn>, CollisionFilter>>>
     CollisionFilter(Fn&& fn) : m_fn(std::forward<Fn>(fn))
+                             , m_has_terms(!m_fn)
+    {
+    }
+
+    /// @brief Construct from one built-in condition.
+    explicit CollisionFilter(Term term)
+        : m_fn([term](size_t vi, size_t vj) { return term.accepts(vi, vj); })
+        , m_terms { std::move(term) }
     {
     }
 
@@ -87,6 +133,15 @@ public:
     ///       the device-emitted (connectivity-filtered) set is already exact.
     bool accepts_all() const { return !m_fn; }
 
+    /// @brief This filter as an intersection of built-in terms.
+    /// @return The terms (none for the accept-all filter), or nullptr when the
+    ///         filter holds any other callable, including a union or a
+    ///         negation.
+    const std::vector<Term>* terms() const
+    {
+        return m_has_terms ? &m_terms : nullptr;
+    }
+
     // ── Composition ──────────────────────────────────────────────────────────
 
     /// @brief Union: accept if EITHER filter passes.
@@ -110,10 +165,17 @@ public:
         if (rhs.accepts_all()) {
             return lhs;
         }
-        return CollisionFilter([l = std::move(lhs.m_fn),
+        CollisionFilter result([l = std::move(lhs.m_fn),
                                 r = std::move(rhs.m_fn)](size_t vi, size_t vj) {
             return l(vi, vj) && r(vi, vj);
         });
+        if (lhs.m_has_terms && rhs.m_has_terms) {
+            result.m_terms = std::move(lhs.m_terms);
+            result.m_terms.insert(
+                result.m_terms.end(), rhs.m_terms.begin(), rhs.m_terms.end());
+            result.m_has_terms = true;
+        }
+        return result;
     }
 
     /// @brief Negation: accept only if this filter rejects.
@@ -141,6 +203,10 @@ public:
 private:
     /// @brief The predicate; empty for the accept-all filter.
     std::function<bool(size_t, size_t)> m_fn;
+    /// @brief The terms m_fn intersects, when m_has_terms.
+    std::vector<Term> m_terms;
+    /// @brief Whether m_fn is exactly the intersection of m_terms.
+    bool m_has_terms = true;
 };
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -153,9 +219,10 @@ private:
 /// @return A CollisionFilter that blocks same-patch pairs.
 inline CollisionFilter make_vertex_patches_filter(Eigen::VectorXi patch_ids)
 {
-    return CollisionFilter([ids = std::move(patch_ids)](size_t vi, size_t vj) {
-        return ids[vi] != ids[vj];
-    });
+    return CollisionFilter(
+        CollisionFilter::Term {
+            CollisionFilter::Term::Kind::DIFFERENT_LABELS, 0,
+            std::make_shared<const Eigen::VectorXi>(std::move(patch_ids)) });
 }
 
 /// @brief Create a filter that prevents static obstacles from colliding with
@@ -166,9 +233,9 @@ inline CollisionFilter make_vertex_patches_filter(Eigen::VectorXi patch_ids)
 /// @return A CollisionFilter that blocks static-static pairs.
 inline CollisionFilter make_static_obstacle_filter(size_t n_dynamic)
 {
-    return CollisionFilter([n_dynamic](size_t vi, size_t vj) {
-        return vi < n_dynamic || vj < n_dynamic;
-    });
+    return CollisionFilter(
+        CollisionFilter::Term { CollisionFilter::Term::Kind::EITHER_BELOW,
+                                n_dynamic, nullptr });
 }
 
 /// @brief Create a filter that allows only mixed codimensional pairs —
@@ -178,9 +245,9 @@ inline CollisionFilter make_static_obstacle_filter(size_t n_dynamic)
 ///        indices [0, nCV).
 inline CollisionFilter make_codim_cross_filter(size_t n_codim_vertices)
 {
-    return CollisionFilter([n_codim_vertices](size_t vi, size_t vj) {
-        return (vi < n_codim_vertices) ^ (vj < n_codim_vertices);
-    });
+    return CollisionFilter(
+        CollisionFilter::Term { CollisionFilter::Term::Kind::EXACTLY_ONE_BELOW,
+                                n_codim_vertices, nullptr });
 }
 
 /// @brief Create a filter that prevents self-collisions within a connected

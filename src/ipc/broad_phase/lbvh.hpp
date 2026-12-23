@@ -12,6 +12,12 @@ class LBVH : public BroadPhase {
 public:
     static constexpr index_t INVALID_ID = 0xFFFFFFFF;
 
+    /// @brief Vertex positions kept for the distance filter. We store them
+    /// row-major so a vertex's coordinates share a cache line when the
+    /// filter gathers them; column-major measured 4-8% slower.
+    using StaticPositions =
+        Eigen::Matrix<double, Eigen::Dynamic, 3, Eigen::RowMajor>;
+
     struct alignas(32) Node {
         static constexpr int32_t INVALID_POINTER = 0x0; // do not change
 
@@ -123,28 +129,54 @@ public:
 
     using BroadPhase::build;
 
+    /// @brief Build the broad phase for static collision detection.
+    ///
+    /// We keep a copy of the positions so the distance-filtered detect
+    /// overloads can test exact distances (see BroadPhase::DistanceFilter).
+    /// @param vertices Vertex positions (rowwise).
+    /// @param edges Collision mesh edges.
+    /// @param faces Collision mesh faces.
+    /// @param inflation_radius Radius of inflation around all elements.
+    void build(
+        Eigen::ConstRef<Eigen::MatrixXd> vertices,
+        Eigen::ConstRef<Eigen::MatrixXi> edges,
+        Eigen::ConstRef<Eigen::MatrixXi> faces,
+        const double inflation_radius = 0) override;
+
     /// @brief Clear any built data.
     void clear() override;
 
     /// @brief Find the candidate vertex-vertex collisions.
     /// @param[out] candidates The candidate vertex-vertex collisions.
+    /// @param distance_filter Keep only the pairs closer than its threshold (see BroadPhase::DistanceFilter). Culls nothing unless the last build was static.
     void detect_vertex_vertex_candidates(
-        CandidateVector<VertexVertexCandidate>& candidates) const override;
+        CandidateVector<VertexVertexCandidate>& candidates,
+        const std::optional<DistanceFilter>& distance_filter =
+            std::nullopt) const override;
 
     /// @brief Find the candidate edge-vertex collisions.
     /// @param[out] candidates The candidate edge-vertex collisions.
+    /// @param distance_filter Keep only the pairs closer than its threshold (see BroadPhase::DistanceFilter). Culls nothing unless the last build was static.
     void detect_edge_vertex_candidates(
-        CandidateVector<EdgeVertexCandidate>& candidates) const override;
+        CandidateVector<EdgeVertexCandidate>& candidates,
+        const std::optional<DistanceFilter>& distance_filter =
+            std::nullopt) const override;
 
     /// @brief Find the candidate edge-edge collisions.
     /// @param[out] candidates The candidate edge-edge collisions.
+    /// @param distance_filter Keep only the pairs closer than its threshold (see BroadPhase::DistanceFilter). Culls nothing unless the last build was static.
     void detect_edge_edge_candidates(
-        CandidateVector<EdgeEdgeCandidate>& candidates) const override;
+        CandidateVector<EdgeEdgeCandidate>& candidates,
+        const std::optional<DistanceFilter>& distance_filter =
+            std::nullopt) const override;
 
     /// @brief Find the candidate face-vertex collisions.
     /// @param[out] candidates The candidate face-vertex collisions.
+    /// @param distance_filter Keep only the pairs closer than its threshold (see BroadPhase::DistanceFilter). Culls nothing unless the last build was static.
     void detect_face_vertex_candidates(
-        CandidateVector<FaceVertexCandidate>& candidates) const override;
+        CandidateVector<FaceVertexCandidate>& candidates,
+        const std::optional<DistanceFilter>& distance_filter =
+            std::nullopt) const override;
 
     /// @brief Find the candidate edge-face intersections.
     /// @param[out] candidates The candidate edge-face intersections.
@@ -272,6 +304,33 @@ public:
         const Leaves& other,
         const std::function<bool(size_t, size_t)>& can_collide,
         CandidateVector<FaceVertexCandidate>& candidates) const;
+
+    /// @brief Find candidate intersections between this BVH's edges and another set's faces.
+    /// @param[in] other The other set's leaves, containing the faces.
+    /// @param[in] can_collide Filter callback receiving (this_edge_id, other_face_id).
+    /// @param[out] candidates The candidates (edge_id ∈ this, face_id ∈ other).
+    void detect_edge_face_candidates(
+        const Leaves& other,
+        const std::function<bool(size_t, size_t)>& can_collide,
+        CandidateVector<EdgeFaceCandidate>& candidates) const;
+
+    /// @brief Find candidate intersections between this BVH's faces and another set's edges.
+    /// @param[in] other The other set's leaves, containing the edges.
+    /// @param[in] can_collide Filter callback receiving (other_edge_id, this_face_id).
+    /// @param[out] candidates The candidates (edge_id ∈ other, face_id ∈ this).
+    void detect_face_edge_candidates(
+        const Leaves& other,
+        const std::function<bool(size_t, size_t)>& can_collide,
+        CandidateVector<EdgeFaceCandidate>& candidates) const;
+
+    /// @brief Find candidate collisions between this BVH's faces and another set's faces.
+    /// @param[in] other The other set's leaves, containing the second set of faces.
+    /// @param[in] can_collide Filter callback receiving (this_face_id, other_face_id).
+    /// @param[out] candidates The candidates (face0_id ∈ this, face1_id ∈ other).
+    void detect_face_face_candidates(
+        const Leaves& other,
+        const std::function<bool(size_t, size_t)>& can_collide,
+        CandidateVector<FaceFaceCandidate>& candidates) const;
     // -------------------------------------------------------------------------
 
 protected:
@@ -294,8 +353,8 @@ protected:
 
     /// @brief Detect candidate collisions between a LBVH and a sets of boxes.
     /// @tparam Candidate Type of candidate collision.
-    /// @tparam swap_order Whether to swap the order of box id with the LBVH id when adding to the candidates.
-    /// @tparam triangular Whether to consider (i, j) and (j, i) as the same.
+    /// @tparam SWAP_ORDER Whether to swap the order of box id with the LBVH id when adding to the candidates.
+    /// @tparam TRIANGULAR Whether to consider (i, j) and (j, i) as the same.
     /// @param[in] source The LBVH to traverse.
     /// @param[in] target The LBVH to traverse.
     /// @param[in] rightmost_leaves The rightmost leaf indices for the target LBVH (used for self-collision skip).
@@ -303,8 +362,8 @@ protected:
     /// @param[out] candidates The candidate collisions.
     template <
         typename Candidate,
-        bool swap_order = false,
-        bool triangular = false>
+        bool SWAP_ORDER = false,
+        bool TRIANGULAR = false>
     static void detect_candidates(
         const Nodes& source,
         const Nodes& target,
@@ -318,15 +377,15 @@ protected:
         // An LBVH over n primitives stores its n - 1 internal nodes first and
         // its n leaves after them, so the leaves start at size / 2.
         const size_t leaf_offset = source.size() / 2;
-        detect_candidates<Candidate, swap_order, triangular>(
+        detect_candidates<Candidate, SWAP_ORDER, TRIANGULAR>(
             source.data() + leaf_offset, leaf_offset + 1, target,
             rightmost_leaves, can_collide, candidates);
     }
 
     /// @brief Detect candidate collisions between a set of leaves and a LBVH.
     /// @tparam Candidate Type of candidate collision.
-    /// @tparam swap_order Whether to swap the order of box id with the LBVH id when adding to the candidates.
-    /// @tparam triangular Whether to consider (i, j) and (j, i) as the same.
+    /// @tparam SWAP_ORDER Whether to swap the order of box id with the LBVH id when adding to the candidates.
+    /// @tparam TRIANGULAR Whether to consider (i, j) and (j, i) as the same.
     /// @param[in] source_leaves The leaves to query with, contiguous in memory.
     /// @param[in] n_source_leaves The number of leaves.
     /// @param[in] target The LBVH to traverse.
@@ -335,8 +394,8 @@ protected:
     /// @param[out] candidates The candidate collisions.
     template <
         typename Candidate,
-        bool swap_order = false,
-        bool triangular = false>
+        bool SWAP_ORDER = false,
+        bool TRIANGULAR = false>
     static void detect_candidates(
         const Node* source_leaves,
         const size_t n_source_leaves,
@@ -408,6 +467,12 @@ private:
     EdgeIndices edge_vertex_ids;
     /// @brief Face vertices in the original mesh order.
     FaceIndices face_vertex_ids;
+
+    /// @brief Vertex positions of the last static build (z = 0 in 2D), for the distance-filtered detects. Empty after any other build.
+    StaticPositions static_positions;
+
+    /// @brief Whether the last build left positions to measure the distance filter from. A dynamic or prebuilt-AABBs build has none, so a filter culls nothing.
+    bool has_static_positions() const { return static_positions.rows() > 0; }
 
     /// @brief The axis-aligned bounding box of the entire mesh.
     struct {

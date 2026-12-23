@@ -6,13 +6,19 @@
 #include <ipc/broad_phase/brute_force.hpp>
 #include <ipc/broad_phase/create_broad_phase.hpp>
 #include <ipc/broad_phase/hash_grid.hpp>
+#include <ipc/broad_phase/spatial_hash.hpp>
+#include <ipc/broad_phase/sweep_and_prune.hpp>
+#include <ipc/candidates/candidates.hpp>
 
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/generators/catch_generators.hpp>
+#include <catch2/generators/catch_generators_range.hpp>
 
+#include <igl/edges.h>
 #include <igl/readCSV.h>
 #include <igl/readDMAT.h>
 
+#include <algorithm>
 #include <array>
 #include <atomic>
 #include <optional>
@@ -528,6 +534,66 @@ TEST_CASE("Broad phase build from boxes", "[broad_phase]")
     CHECK(candidates.size() == boxes.size() - 1);
 }
 
+TEST_CASE("Broad phase build with per-vertex inflation", "[broad_phase]")
+{
+    Eigen::MatrixXd V0, V1;
+    Eigen::MatrixXi E, F;
+    REQUIRE(tests::load_mesh("two-cubes-far.ply", V0, E, F));
+    REQUIRE(tests::load_mesh("two-cubes-close.ply", V1, E, F));
+
+    const bool swept = GENERATE(false, true);
+    const auto broad_phase = GENERATE(tests::BroadPhaseGenerator::create());
+    CAPTURE(broad_phase->name(), swept);
+
+    constexpr double inflation_radius = 1e-3;
+    Eigen::VectorXd vertex_inflation(V0.rows());
+    for (int i = 0; i < V0.rows(); ++i) {
+        vertex_inflation[i] = 0.25 * (i % 3);
+    }
+
+    const auto detect = [&]() {
+        Candidates c;
+        broad_phase->detect_collision_candidates(c, /*all_types=*/true);
+        return c;
+    };
+    const auto build = [&](Eigen::ConstRef<Eigen::VectorXd> _inflation) {
+        if (swept) {
+            broad_phase->build(V0, V1, E, F, inflation_radius, _inflation);
+        } else {
+            broad_phase->build(V0, E, F, inflation_radius, _inflation);
+        }
+    };
+
+    build(vertex_inflation);
+    Candidates got = detect();
+
+    // The same broad phase, built from the boxes the inflation describes.
+    AABBs boxes;
+    if (swept) {
+        build_vertex_boxes(V0, V1, boxes, inflation_radius, vertex_inflation);
+    } else {
+        build_vertex_boxes(V0, boxes, inflation_radius, vertex_inflation);
+    }
+    broad_phase->build(boxes, E, F, /*dim=*/3);
+    Candidates expected = detect();
+
+    const auto sorted = [](auto _candidates) {
+        std::sort(_candidates.begin(), _candidates.end());
+        return _candidates;
+    };
+    CHECK(sorted(got.vv_candidates) == sorted(expected.vv_candidates));
+    CHECK(sorted(got.ev_candidates) == sorted(expected.ev_candidates));
+    CHECK(sorted(got.ee_candidates) == sorted(expected.ee_candidates));
+    CHECK(sorted(got.fv_candidates) == sorted(expected.fv_candidates));
+    CHECK(sorted(got.ef_candidates) == sorted(expected.ef_candidates));
+    CHECK(sorted(got.ff_candidates) == sorted(expected.ff_candidates));
+
+    // An empty per-vertex inflation is no extra inflation, and the extra
+    // inflation above is large enough to find more pairs.
+    build(Eigen::VectorXd());
+    CHECK(detect().size() < got.size());
+}
+
 TEST_CASE("Create broad phase", "[broad_phase]")
 {
     using ipc::BroadPhaseMethod;
@@ -537,16 +603,77 @@ TEST_CASE("Create broad phase", "[broad_phase]")
     for (uint8_t i = 0; i < NUM_METHODS; i++) {
         const auto method = static_cast<BroadPhaseMethod>(i);
         CAPTURE(i);
+        bool available = true;
 #ifndef IPC_TOOLKIT_WITH_CUDA
-        if (method == BroadPhaseMethod::SWEEP_AND_TINIEST_QUEUE
-            || method == BroadPhaseMethod::LBVH_CUDA) {
-            CHECK_THROWS(create_broad_phase(method));
-            continue;
-        }
+        available &= method != BroadPhaseMethod::SWEEP_AND_TINIEST_QUEUE
+            && method != BroadPhaseMethod::LBVH_CUDA;
 #endif
-        CHECK(create_broad_phase(method));
+#ifndef IPC_TOOLKIT_WITH_SCALABLE_CCD
+        available &= method != BroadPhaseMethod::SWEEP_AND_PRUNE
+            && method != BroadPhaseMethod::SWEEP_AND_TINIEST_QUEUE;
+#endif
+        if (available) {
+            CHECK(create_broad_phase(method));
+        } else {
+            CHECK_THROWS(create_broad_phase(method));
+        }
     }
 
     // The sentinel is not a method.
     CHECK_THROWS(create_broad_phase(BroadPhaseMethod::NUM_BROAD_PHASE_METHODS));
+}
+
+TEST_CASE(
+    "Broad phases without distance culling reject a distance filter",
+    "[broad_phase][distance_filter]")
+{
+    std::vector<std::shared_ptr<BroadPhase>> broad_phases {
+        std::make_shared<BruteForce>(),
+        std::make_shared<HashGrid>(),
+        std::make_shared<SpatialHash>(),
+    };
+#ifdef IPC_TOOLKIT_WITH_SCALABLE_CCD
+    broad_phases.push_back(std::make_shared<SweepAndPrune>());
+#endif
+    const std::shared_ptr<BroadPhase> broad_phase =
+        GENERATE_COPY(from_range(broad_phases));
+    CAPTURE(broad_phase->name());
+
+    // Two parallel triangles 0.05 apart.
+    Eigen::MatrixXd vertices(6, 3);
+    vertices << 0, 0, 0, 1, 0, 0, 0, 1, 0, //
+        0, 0, 0.05, 1, 0, 0.05, 0, 1, 0.05;
+    Eigen::MatrixXi faces(2, 3);
+    faces << 0, 1, 2, 3, 4, 5;
+    Eigen::MatrixXi edges;
+    igl::edges(faces, edges);
+
+    broad_phase->build(vertices, edges, faces, 0.1);
+    const BroadPhase::DistanceFilter filter { 0.1 };
+
+    CandidateVector<FaceVertexCandidate> fv;
+    broad_phase->detect_face_vertex_candidates(fv);
+    REQUIRE(!fv.empty());
+
+    CandidateVector<VertexVertexCandidate> vv;
+    CandidateVector<EdgeVertexCandidate> ev;
+    CandidateVector<EdgeEdgeCandidate> ee;
+    CHECK_THROWS_AS(
+        broad_phase->detect_vertex_vertex_candidates(vv, filter),
+        std::runtime_error);
+    CHECK_THROWS_AS(
+        broad_phase->detect_edge_vertex_candidates(ev, filter),
+        std::runtime_error);
+    CHECK_THROWS_AS(
+        broad_phase->detect_edge_edge_candidates(ee, filter),
+        std::runtime_error);
+    CHECK_THROWS_AS(
+        broad_phase->detect_face_vertex_candidates(fv, filter),
+        std::runtime_error);
+
+    Candidates candidates;
+    CHECK_THROWS_AS(
+        broad_phase->detect_collision_candidates(
+            candidates, /*all_types=*/false, filter),
+        std::runtime_error);
 }

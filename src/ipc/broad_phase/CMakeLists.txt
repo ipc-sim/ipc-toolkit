@@ -14,13 +14,21 @@ set(SOURCES
   lbvh.hpp
   spatial_hash.cpp
   spatial_hash.hpp
-  sweep_and_prune.cpp
   sweep_and_prune.hpp
-  sweep_and_tiniest_queue.cu
   sweep_and_tiniest_queue.hpp
   voxel_size_heuristic.cpp
   voxel_size_heuristic.hpp
 )
+
+if(IPC_TOOLKIT_WITH_SCALABLE_CCD)
+  list(APPEND SOURCES sweep_and_prune.cpp)
+  # sweep_and_tiniest_queue.cu is Scalable CCD's GPU broad phase, so only CUDA
+  # builds list it. Listed in a CPU build, it would still be compiled as CUDA
+  # wherever a parent project enabled the language.
+  if(IPC_TOOLKIT_WITH_CUDA)
+    list(APPEND SOURCES sweep_and_tiniest_queue.cu)
+  endif()
+endif()
 
 target_sources(ipc_toolkit PRIVATE ${SOURCES})
 

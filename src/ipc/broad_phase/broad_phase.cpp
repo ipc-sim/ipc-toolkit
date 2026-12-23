@@ -3,6 +3,7 @@
 #include <ipc/config.hpp>
 #include <ipc/broad_phase/details/connectivity_filters.hpp>
 #include <ipc/candidates/candidates.hpp>
+#include <ipc/utils/logger.hpp>
 #include <ipc/utils/profiler.hpp>
 
 #include <tbb/blocked_range.h>
@@ -38,6 +39,44 @@ void BroadPhase::build(
     build_vertex_boxes(
         vertices_t0, vertices_t1, vertex_boxes, inflation_radius);
     build(edges, faces);
+}
+
+void BroadPhase::build(
+    Eigen::ConstRef<Eigen::MatrixXd> vertices,
+    Eigen::ConstRef<Eigen::MatrixXi> edges,
+    Eigen::ConstRef<Eigen::MatrixXi> faces,
+    const double inflation_radius,
+    Eigen::ConstRef<Eigen::VectorXd> vertex_inflation)
+{
+    if (vertex_inflation.size() == 0) {
+        build(vertices, edges, faces, inflation_radius);
+        return;
+    }
+    assert(vertex_inflation.size() == vertices.rows());
+    // Through build(vertex_boxes, ...), which a subclass may override.
+    AABBs boxes;
+    build_vertex_boxes(vertices, boxes, inflation_radius, vertex_inflation);
+    build(boxes, edges, faces, static_cast<uint8_t>(vertices.cols()));
+}
+
+void BroadPhase::build(
+    Eigen::ConstRef<Eigen::MatrixXd> vertices_t0,
+    Eigen::ConstRef<Eigen::MatrixXd> vertices_t1,
+    Eigen::ConstRef<Eigen::MatrixXi> edges,
+    Eigen::ConstRef<Eigen::MatrixXi> faces,
+    const double inflation_radius,
+    Eigen::ConstRef<Eigen::VectorXd> vertex_inflation)
+{
+    if (vertex_inflation.size() == 0) {
+        build(vertices_t0, vertices_t1, edges, faces, inflation_radius);
+        return;
+    }
+    assert(vertices_t0.rows() == vertices_t1.rows());
+    assert(vertex_inflation.size() == vertices_t0.rows());
+    AABBs boxes;
+    build_vertex_boxes(
+        vertices_t0, vertices_t1, boxes, inflation_radius, vertex_inflation);
+    build(boxes, edges, faces, static_cast<uint8_t>(vertices_t0.cols()));
 }
 
 void BroadPhase::build(
@@ -78,25 +117,42 @@ void BroadPhase::clear()
 }
 
 void BroadPhase::detect_collision_candidates(
-    Candidates& candidates, bool all_types) const
+    Candidates& candidates,
+    bool all_types,
+    const std::optional<DistanceFilter>& distance_filter) const
 {
     candidates.clear();
     assert(dim == 2 || dim == 3);
     if (dim == 2) {
         // This is not needed for 3D
-        detect_edge_vertex_candidates(candidates.ev_candidates);
+        detect_edge_vertex_candidates(
+            candidates.ev_candidates, distance_filter);
     } else {
         // These are not needed for 2D
-        detect_edge_edge_candidates(candidates.ee_candidates);
-        detect_face_vertex_candidates(candidates.fv_candidates);
+        detect_edge_edge_candidates(candidates.ee_candidates, distance_filter);
+        detect_face_vertex_candidates(
+            candidates.fv_candidates, distance_filter);
 
         // These are needed for ESP contact
         if (all_types) {
-            detect_vertex_vertex_candidates(candidates.vv_candidates);
+            detect_vertex_vertex_candidates(
+                candidates.vv_candidates, distance_filter);
             detect_edge_face_candidates(candidates.ef_candidates);
             detect_face_face_candidates(candidates.ff_candidates);
-            detect_edge_vertex_candidates(candidates.ev_candidates);
+            detect_edge_vertex_candidates(
+                candidates.ev_candidates, distance_filter);
         }
+    }
+}
+
+void BroadPhase::reject_distance_filter(
+    const std::optional<DistanceFilter>& distance_filter,
+    std::string_view broad_phase_name)
+{
+    if (distance_filter.has_value()) {
+        log_and_throw_error(
+            "{} cannot apply a BroadPhase::DistanceFilter; use LBVH or pass no filter",
+            broad_phase_name);
     }
 }
 

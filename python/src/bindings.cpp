@@ -10,8 +10,8 @@ void define_simulator(py::module_& m);
 #endif
 
 // We build this extension as ipctk._ipctk and wrap it in a pure-Python ipctk
-// package (python/ipctk/), so the package can also ship Python modules such as
-// ipctk.demo.rigid.
+// package (python/ipctk/), which checks the CPU before loading it and can
+// also ship Python modules such as ipctk.demo.rigid.
 PYBIND11_MODULE(_ipctk, m)
 {
     // py::options options;
