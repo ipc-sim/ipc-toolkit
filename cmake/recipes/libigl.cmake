@@ -10,7 +10,7 @@ include(eigen)
 
 include(CPM)
 CPMAddPackage(
-    URI "gh:libigl/libigl@2.6.0"
+    URI "gh:libigl/libigl@2.6.4"
     OPTIONS "LIBIGL_PREDICATES ON"
 )
 
