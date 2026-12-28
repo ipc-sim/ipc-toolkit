@@ -3,11 +3,13 @@
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/catch_approx.hpp>
 #include <catch2/generators/catch_generators.hpp>
+#include <catch2/generators/catch_generators_range.hpp>
 
 #include <tests/utils.hpp>
 
 #include <ipc/dynamics/rigid/mass.hpp>
 
+#include <igl/doublearea.h>
 #include <igl/moments.h>
 
 using namespace ipc;
@@ -54,15 +56,6 @@ TEST_CASE("Mass properties", "[rigid][mass]")
     SECTION("Bunny")
     {
         REQUIRE(tests::load_mesh("bunny.ply", V, E, F));
-        double volume;
-        igl::moments(V, F, volume, expected_center, expected_inertia);
-        expected_center /= volume;
-        expected_inertia.array() *= density;
-        expected_mass = density * volume;
-    }
-    SECTION("Bowl")
-    {
-        REQUIRE(tests::load_mesh("bowl.ply", V, E, F));
         double volume;
         igl::moments(V, F, volume, expected_center, expected_inertia);
         expected_center /= volume;
@@ -140,4 +133,67 @@ TEST_CASE("2D point cloud mass properties", "[2d][mass]")
     CHECK(inertia(0, 0) == Catch::Approx(sxx));
     CHECK(inertia(1, 1) == Catch::Approx(syy));
     CHECK(inertia(0, 1) == Catch::Approx(sxy));
+}
+
+TEST_CASE("Mass of imperfect triangle meshes", "[mass]")
+{
+    Eigen::MatrixXd V;
+    Eigen::MatrixXi E, F;
+    REQUIRE(tests::load_mesh("cube.ply", V, E, F));
+    const double density = 1000.0;
+    const double volume =
+        (V.colwise().maxCoeff() - V.colwise().minCoeff()).prod();
+    const double side = V.col(0).maxCoeff() - V.col(0).minCoeff();
+    double expected_mass = density * volume;
+    const int removed = GENERATE(range(0, 12)); // Only used by "Open"
+
+    SECTION("Inside-out") { F.col(1).swap(F.col(2)); }
+    SECTION("Vertices duplicated per face")
+    {
+        Eigen::MatrixXd split(F.size(), 3);
+        for (int i = 0; i < F.size(); ++i) {
+            split.row(i) = V.row(F(i / 3, i % 3));
+        }
+        for (int i = 0; i < F.size(); ++i) {
+            F(i / 3, i % 3) = i;
+        }
+        V = split;
+    }
+    SECTION("Open")
+    {
+        // Removing any one triangle leaves 5.5 of the 6 square sides.
+        Eigen::MatrixXi open(F.rows() - 1, 3);
+        open << F.topRows(removed), F.bottomRows(F.rows() - removed - 1);
+        F = open;
+        expected_mass = density * SHELL_THICKNESS * 5.5 * side * side;
+    }
+
+    double mass;
+    VectorMax3d center;
+    MatrixMax3d inertia;
+    compute_mass_properties(V, F, density, mass, center, inertia);
+
+    CHECK(mass == Catch::Approx(expected_mass));
+    CHECK(inertia.diagonal().minCoeff() > 0);
+}
+
+TEST_CASE("An open bowl weighs as much as its surface", "[mass]")
+{
+    Eigen::MatrixXd V;
+    Eigen::MatrixXi E, F;
+    REQUIRE(tests::load_mesh("bowl.ply", V, E, F));
+
+    // Moving the mesh must not change its mass.
+    V.rowwise() += Eigen::RowVector3d::Constant(GENERATE(0.0, 10.0));
+
+    Eigen::VectorXd double_areas;
+    igl::doublearea(V, F, double_areas);
+
+    double mass;
+    VectorMax3d center;
+    MatrixMax3d inertia;
+    compute_mass_properties(V, F, 2.0, mass, center, inertia);
+
+    CHECK(
+        mass == Catch::Approx(2.0 * SHELL_THICKNESS * double_areas.sum() / 2));
 }

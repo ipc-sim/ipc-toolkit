@@ -7,6 +7,10 @@
 
 namespace ipc::rigid {
 
+/// @brief Assumed thickness (in scene units, so 1 mm for meters) of a triangle
+/// mesh that encloses no volume, which we treat as a shell.
+inline constexpr double SHELL_THICKNESS = 1e-3;
+
 /// @brief Compute the total mass, center of mass, and moment of inertia
 /// @note Convention: in 3D the returned inertia is the classical inertia
 /// tensor about the center of mass; in 2D it is the full 2×2 second moment
@@ -15,7 +19,8 @@ namespace ipc::rigid {
 /// @param vertices Vertices of the mesh
 /// @param facets Facets (2D: edges; 3D: triangles; edge networks and point
 /// clouds get lumped masses) of the mesh
-/// @param density Uniform mass density of the body
+/// @param density Uniform mass density of the body. A triangle mesh that is open
+/// or has no volume is treated as a shell of thickness SHELL_THICKNESS.
 /// @param total_mass Total mass of the mesh
 /// @param center_of_mass Center of mass of the mesh
 /// @param moment_of_inertia Moment of inertia of the mesh

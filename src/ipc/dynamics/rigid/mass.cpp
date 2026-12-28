@@ -3,14 +3,18 @@
 #include <ipc/utils/logger.hpp>
 
 #include <igl/massmatrix.h>
+#include <igl/remove_duplicate_vertices.h>
+
+#include <algorithm>
+#include <map>
 
 namespace ipc::rigid {
 
 namespace {
 
-    /// Lumped-mass properties for edge meshes and point clouds (both
-    /// dimensions): edge-Voronoi masses when edges are given, unit mass per
-    /// point otherwise.
+    /// Lumped-mass properties: edge-Voronoi masses when edges are given,
+    /// triangle-Voronoi masses when faces are given, unit mass per point
+    /// otherwise.
     ///
     /// In 2D the returned inertia is the full 2x2 second moment
     /// ∫ρ x̄x̄ᵀ about the center of mass (the scalar moment about z is its
@@ -18,7 +22,7 @@ namespace {
     /// about the center of mass.
     void compute_mass_properties_lumped(
         Eigen::ConstRef<Eigen::MatrixXd> vertices,
-        Eigen::ConstRef<Eigen::MatrixXi> edges,
+        Eigen::ConstRef<Eigen::MatrixXi> facets,
         const double density,
         double& total_mass,
         VectorMax3d& center,
@@ -28,10 +32,9 @@ namespace {
         const int dim = vertices.cols();
 
         Eigen::VectorXd masses;
-        if (edges.rows() > 0) {
-            assert(edges.cols() == 2);
+        if (facets.rows() > 0) {
             Eigen::SparseMatrix<double> mass_matrix;
-            construct_mass_matrix(vertices, edges, mass_matrix);
+            construct_mass_matrix(vertices, facets, mass_matrix);
             masses = mass_matrix.diagonal();
         } else {
             // Point cloud: unit mass per point.
@@ -60,11 +63,45 @@ namespace {
             }
         }
 
-        // Total mass above is the paremeter length of the edges, so we need to
-        // multiply by the density to get the total mass in the correct units.
+        // Total mass above is the length of the edges or the area of the
+        // faces, so we need to multiply by the density to get the total mass in
+        // the correct units.
         total_mass *= density;
         // Same for the inertia.
         inertia *= density;
+    }
+
+    /// @brief Does every edge have as many faces going one way as the other?
+    ///
+    /// We need this because the volume integrals are meaningless otherwise. We
+    /// merge coincident vertices first, since file formats like glTF duplicate
+    /// them along sharp edges and texture seams.
+    bool is_closed(
+        Eigen::ConstRef<Eigen::MatrixXd> vertices,
+        Eigen::ConstRef<Eigen::MatrixXi> faces)
+    {
+        const double diagonal =
+            (vertices.colwise().maxCoeff() - vertices.colwise().minCoeff())
+                .norm();
+        Eigen::MatrixXd unique_vertices;
+        Eigen::VectorXi unique_to_vertex, vertex_to_unique;
+        igl::remove_duplicate_vertices(
+            Eigen::MatrixXd(vertices), 1e-8 * diagonal, unique_vertices,
+            unique_to_vertex, vertex_to_unique);
+
+        std::map<std::pair<int, int>, int> balance;
+        for (long i = 0; i < faces.rows(); i++) {
+            for (int j = 0; j < 3; j++) {
+                const int a = vertex_to_unique(faces(i, j));
+                const int b = vertex_to_unique(faces(i, (j + 1) % 3));
+                if (a != b) {
+                    balance[std::minmax(a, b)] += a < b ? 1 : -1;
+                }
+            }
+        }
+        return std::all_of(balance.begin(), balance.end(), [](const auto& e) {
+            return e.second == 0;
+        });
     }
 
     // Based on ChTriangleMeshConnected.cpp::ComputeMassProperties from Chrono:
@@ -162,13 +199,24 @@ namespace {
         integral[8] *= inv_120;
         integral[9] *= inv_120;
 
+        // An inside-out mesh flips the sign of every integral, so we flip them
+        // back.
+        if (integral[0] < 0) {
+            for (double& value : integral) {
+                value = -value;
+            }
+        }
+
         // total_mass
         total_mass = integral[0];
-        if (total_mass <= 0 || !std::isfinite(total_mass)) {
-            // 3D mass computation only works for closed meshes!
+        const double diagonal =
+            (vertices.colwise().maxCoeff() - vertices.colwise().minCoeff())
+                .norm();
+        // A closed but flat mesh (e.g., a two-sided sheet) has no volume.
+        if (!std::isfinite(total_mass)
+            || total_mass <= 1e-12 * diagonal * diagonal * diagonal) {
             return false;
         }
-        assert(total_mass > 0);
 
         // center of mass
         center =
@@ -231,16 +279,17 @@ void compute_mass_properties(
                 inertia);
         }
     } else if (
-        facets.rows() < 4 // Not enough faces to form a closed mesh
+        !is_closed(vertices, facets)
         || !compute_mass_properties_3D(
             vertices, facets, density, total_mass, center, inertia)) {
-        // If the mesh is not closed, fall back to lumped point masses.
+        // A surface has no volume, so we treat it as a thin shell. Weighting
+        // by area keeps the mass independent of the tessellation.
         logger().warn(
-            "mesh is open or inside-out, so we give each of its {} vertices "
-            "unit mass times the density; its mass depends on the tessellation",
-            vertices.rows());
+            "mesh is open or has no volume, so we compute its mass as that of "
+            "a shell of thickness {}",
+            SHELL_THICKNESS);
         compute_mass_properties_lumped(
-            vertices, Eigen::MatrixXi(0, 2), density, total_mass, center,
+            vertices, facets, density * SHELL_THICKNESS, total_mass, center,
             inertia);
     }
 }
