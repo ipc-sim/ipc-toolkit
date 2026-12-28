@@ -131,19 +131,21 @@ TEST_CASE("2D simulator gradient and hessian", "[2d][simulator]")
     x(body_ndof + int(bodies->dim())) += 1e-3;
 
     Eigen::VectorXd grad;
-    sim.gradient(x, grad);
+    // The solver interface is private, so we call it as PolySolve does.
+    polysolve::nonlinear::Problem& problem = sim;
+    problem.gradient(x, grad);
 
     Eigen::VectorXd fd_grad;
     fd::finite_gradient(
-        x, [&](const Eigen::VectorXd& y) { return sim.value(y); }, fd_grad);
+        x, [&](const Eigen::VectorXd& y) { return problem.value(y); }, fd_grad);
     CHECK(fd::compare_gradient(grad, fd_grad));
     if (!fd::compare_gradient(grad, fd_grad)) {
         std::cout << "analytic:\n" << grad << "\n\nnumeric:\n" << fd_grad;
     }
 
-    sim.set_project_to_psd(false);
+    problem.set_project_to_psd(false);
     Eigen::SparseMatrix<double> hess_sparse;
-    sim.hessian(x, hess_sparse);
+    problem.hessian(x, hess_sparse);
     const Eigen::MatrixXd hess = hess_sparse;
 
     Eigen::MatrixXd fd_hess;
@@ -151,7 +153,7 @@ TEST_CASE("2D simulator gradient and hessian", "[2d][simulator]")
         x,
         [&](const Eigen::VectorXd& y) {
             Eigen::VectorXd g;
-            sim.gradient(y, g);
+            problem.gradient(y, g);
             return g;
         },
         fd_hess);

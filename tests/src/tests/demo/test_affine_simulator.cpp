@@ -98,11 +98,13 @@ TEST_CASE("Affine simulator gradient and hessian", "[affine][simulator]")
     // --- Gradient -----------------------------------------------------------
 
     Eigen::VectorXd g;
-    sim.gradient(x, g);
+    // The solver interface is private, so we call it as PolySolve does.
+    polysolve::nonlinear::Problem& problem = sim;
+    problem.gradient(x, g);
 
     Eigen::VectorXd fd_g;
     fd::finite_gradient(
-        x, [&](const Eigen::VectorXd& x_) { return sim.value(x_); }, fd_g);
+        x, [&](const Eigen::VectorXd& x_) { return problem.value(x_); }, fd_g);
 
     CHECK(fd::compare_gradient(g, fd_g));
     if (!fd::compare_gradient(g, fd_g)) {
@@ -113,9 +115,9 @@ TEST_CASE("Affine simulator gradient and hessian", "[affine][simulator]")
     // --- Hessian
     // --------------------------------------------------------------
 
-    sim.set_project_to_psd(false); // FD comparison needs the exact Hessian
+    problem.set_project_to_psd(false); // FD comparison needs the exact Hessian
     Eigen::SparseMatrix<double> H_sparse;
-    sim.hessian(x, H_sparse);
+    problem.hessian(x, H_sparse);
     const Eigen::MatrixXd H = H_sparse;
 
     Eigen::MatrixXd fd_H;
@@ -123,7 +125,7 @@ TEST_CASE("Affine simulator gradient and hessian", "[affine][simulator]")
         x,
         [&](const Eigen::VectorXd& x_) {
             Eigen::VectorXd g_;
-            sim.gradient(x_, g_);
+            problem.gradient(x_, g_);
             return g_;
         },
         fd_H);

@@ -68,11 +68,13 @@ void simulator_test(Simulator& sim)
     // --- Check total gradient and hessian ------------------------------------
 
     Eigen::VectorXd g;
-    sim.gradient(x, g);
+    // The solver interface is private, so we call it as PolySolve does.
+    polysolve::nonlinear::Problem& problem = sim;
+    problem.gradient(x, g);
 
     Eigen::VectorXd fd_g;
     fd::finite_gradient(
-        x, [&](const Eigen::VectorXd& x) { return sim.value(x); }, fd_g);
+        x, [&](const Eigen::VectorXd& x) { return problem.value(x); }, fd_g);
 
     CHECK(fd::compare_gradient(g, fd_g));
     if (!fd::compare_gradient(g, fd_g)) {
@@ -80,9 +82,9 @@ void simulator_test(Simulator& sim)
         std::cout << "numerical:\n" << fd_g << "\n\n";
     }
 
-    sim.set_project_to_psd(false); // FD comparison needs the exact Hessian
+    problem.set_project_to_psd(false); // FD comparison needs the exact Hessian
     Eigen::SparseMatrix<double> H_sparse;
-    sim.hessian(x, H_sparse);
+    problem.hessian(x, H_sparse);
     const Eigen::MatrixXd H = H_sparse;
 
     Eigen::MatrixXd fd_H;
@@ -90,7 +92,7 @@ void simulator_test(Simulator& sim)
         x,
         [&](const Eigen::VectorXd& x) {
             Eigen::VectorXd g_;
-            sim.gradient(x, g_);
+            problem.gradient(x, g_);
             return g_;
         },
         fd_H);

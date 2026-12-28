@@ -70,7 +70,7 @@ namespace ipc::demo {
 /// Problem interface operates in the reduced coordinates z (x = Uz with the
 /// first m entries pinned [Chen et al. 2022, §4.1]); otherwise its
 /// coordinates are the DOFs x directly.
-class Simulator : public polysolve::nonlinear::Problem {
+class Simulator final : public polysolve::nonlinear::Problem {
 public:
     /// @brief The dynamics model used to simulate the bodies.
     enum class BodyDynamics : std::uint8_t {
@@ -326,54 +326,6 @@ public:
     void reset();
 
     // -----------------------------------------------------------------------
-    // polysolve::nonlinear::Problem implementation
-    //
-    // NOTE: When joint constraints are present these operate in the reduced
-    // coordinates z (x = Uz); otherwise in the DOFs x directly.
-    // -----------------------------------------------------------------------
-
-    /// @brief Compute the incremental potential at v.
-    double value(const TVector& v) override;
-
-    /// @brief Compute the gradient of the incremental potential at v.
-    void gradient(const TVector& v, TVector& grad) override;
-
-    /// @brief Compute the (sparse) Hessian of the incremental potential at v.
-    /// @note Projected to PSD per term unless set_project_to_psd(false).
-    void hessian(const TVector& v, THessian& hess) override;
-
-    /// @brief Compute a collision-free maximum step size from v0 to v1 ∈ [0, 1].
-    /// Also updates the collision candidates for the swept interval (CCD).
-    double max_step_size(const TVector& v0, const TVector& v1) override;
-
-    /// @brief Rebuild the collision set at the line-search start (the
-    /// candidates may have changed in max_step_size).
-    void line_search_begin(const TVector& v0, const TVector& v1) override;
-
-    /// @brief Rebuild the collision set at the new iterate.
-    void solution_changed(const TVector& v) override;
-
-    /// @brief Adaptively update the barrier stiffness after an accepted iterate.
-    void post_step(const polysolve::nonlinear::PostStepData& data) override;
-
-    /// @brief Set whether hessian() projects each term to PSD.
-    void set_project_to_psd(bool val) override { m_project_to_psd = val; }
-
-    /// @brief Norm of a proposed step: the maximum world-space vertex
-    /// displacement it produces (from the current iterate).
-    ///
-    /// PolySolve's Δx stopping criterion uses this norm, so with
-    /// Settings::velocity_conv_tol this reproduces the velocity convergence
-    /// criterion of Rigid IPC [Ferguson et al. 2021] in a space where a
-    /// single scalar tolerance is meaningful (raw DOF-space Δx mixes
-    /// translations with rotation-vector radians). While a kinematic target
-    /// is unmet, the norm is scaled up so the criterion is tighter, giving
-    /// the augmented Lagrangian update a converged iterate.
-    double step_norm(
-        const TVector& delta_v,
-        const polysolve::nonlinear::NormType norm_type) const override;
-
-    // -----------------------------------------------------------------------
     // Collision handling
     // -----------------------------------------------------------------------
 
@@ -481,7 +433,57 @@ public:
     /// @brief Get the DOF model (DOF layout, world map, and CCD strategy).
     const DofMapping& dof_mapping() const { return *m_dof_mapping; }
 
-protected:
+private:
+    // -----------------------------------------------------------------------
+    // polysolve::nonlinear::Problem implementation
+    //
+    // NOTE: When joint constraints are present these operate in the reduced
+    // coordinates z (x = Uz); otherwise in the DOFs x directly.
+    // -----------------------------------------------------------------------
+
+    /// @brief Compute the incremental potential at v.
+    double value(const TVector& v) override;
+
+    /// @brief Compute the gradient of the incremental potential at v.
+    void gradient(const TVector& v, TVector& grad) override;
+
+    /// @brief Compute the (sparse) Hessian of the incremental potential at v.
+    /// @note Projected to PSD per term unless set_project_to_psd(false).
+    void hessian(const TVector& v, THessian& hess) override;
+
+    /// @brief Set whether hessian() projects each term to PSD.
+    void set_project_to_psd(bool val) override { m_project_to_psd = val; }
+
+    /// @brief Compute a collision-free maximum step size from v0 to v1 ∈ [0, 1].
+    /// Also updates the collision candidates for the swept interval (CCD).
+    double max_step_size(const TVector& v0, const TVector& v1) override;
+
+    /// @brief Rebuild the collision set at the line-search start (the
+    /// candidates may have changed in max_step_size).
+    void line_search_begin(const TVector& v0, const TVector& v1) override;
+
+    /// @brief Rebuild the collision set at the new iterate.
+    void solution_changed(const TVector& v) override;
+
+    /// @brief Adaptively update the barrier stiffness after an accepted iterate.
+    void post_step(const polysolve::nonlinear::PostStepData& data) override;
+
+    /// @brief Norm of a proposed step: the maximum world-space vertex
+    /// displacement it produces (from the current iterate).
+    ///
+    /// PolySolve's Δx stopping criterion uses this norm, so with
+    /// Settings::velocity_conv_tol this reproduces the velocity convergence
+    /// criterion of Rigid IPC [Ferguson et al. 2021] in a space where a
+    /// single scalar tolerance is meaningful (raw DOF-space Δx mixes
+    /// translations with rotation-vector radians). While a kinematic target
+    /// is unmet, the norm is scaled up so the criterion is tighter, giving
+    /// the augmented Lagrangian update a converged iterate.
+    double step_norm(
+        const TVector& delta_v,
+        const polysolve::nonlinear::NormType norm_type) const override;
+
+    // -----------------------------------------------------------------------
+
     /// @brief Check if there is time remaining in the simulation to take another step.
     ///
     /// This function accounts for floating point precision issues by checking
@@ -690,7 +692,9 @@ protected:
     /// @brief The body (non-contact) part of the incremental potential: inertia,
     /// body forces, the orthogonality penalty (affine only), and the augmented
     /// Lagrangian, all behind the parameterization's to-affine map.
-    std::optional<dynamics::BodyPotentials> m_body_potentials;
+    /// @note Never null after construction. We hold it by pointer because it
+    /// needs the time integrator, which the constructor body creates.
+    std::unique_ptr<dynamics::BodyPotentials> m_body_potentials;
 
     /// @brief Whether hessian() projects each term to PSD (set by PolySolve
     /// per descent strategy).

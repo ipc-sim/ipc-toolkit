@@ -358,7 +358,7 @@ void Simulator::initialize_terms()
 
     // The orthogonality penalty only applies to the affine (identity) map; the
     // BodyPotentials ignores it for the rigid map.
-    m_body_potentials.emplace(
+    m_body_potentials = std::make_unique<dynamics::BodyPotentials>(
         *m_bodies, m_time_integrator, m_dof_mapping->to_affine(),
         m_settings.orthogonality_stiffness, al_params);
     m_body_potentials->set_gravity(m_settings.gravity);
@@ -373,9 +373,7 @@ void Simulator::set_gravity(Eigen::ConstRef<VectorMax3d> gravity)
             "gravity has fewer components than the scene dimension");
     }
     m_settings.gravity = gravity;
-    if (m_body_potentials) {
-        m_body_potentials->set_gravity(gravity);
-    }
+    m_body_potentials->set_gravity(gravity);
 }
 
 // ----------------------------------------------------------------------------
@@ -960,7 +958,7 @@ bool Simulator::step()
                     "momentum_balance={:g} eps_d={:g} iterations={:d}",
                     m_last_momentum_balance, eps_d, outer_iter + 1);
             }
-            needs_more = needs_more || friction_needs_more;
+            needs_more |= friction_needs_more;
         } else if (needs_more) {
             // The AL wants another solve: refresh the collision set at the
             // new state (the friction branch above does this otherwise).
