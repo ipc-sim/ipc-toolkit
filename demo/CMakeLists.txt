@@ -1,18 +1,17 @@
 ################################################################################
 # IPC Toolkit Demo Simulator
 #
-# Application-side code intentionally kept out of the core library: the
-# incremental potential presented to the (PolySolve) nonlinear solver and the
-# time-stepping loop. The core library only provides the modular components
-# (energies, time integrators, potentials, and CCD); this target is the living
-# proof that they are easy to assemble into a simulator.
+# Application code that we keep out of the core library: the incremental
+# potential we give to PolySolve's nonlinear solver, and the time-stepping loop.
+# It also shows how to build a simulator from the library's energies, time
+# integrators, potentials, and CCD.
 ################################################################################
 
 set(SOURCES
   src/kinematic_driver.cpp
   src/kinematic_driver.hpp
-  src/kinematics.cpp
-  src/kinematics.hpp
+  src/dof_mapping.cpp
+  src/dof_mapping.hpp
   src/simulator.cpp
   src/simulator.hpp
 )

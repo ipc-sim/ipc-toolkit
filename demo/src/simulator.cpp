@@ -168,15 +168,15 @@ Simulator::Simulator(
 
     switch (m_settings.body_dynamics) {
     case BodyDynamics::RIGID:
-        m_kinematics = Kinematics::create_rigid(m_bodies);
+        m_dof_mapping = DofMapping::create_rigid(m_bodies);
         break;
     case BodyDynamics::AFFINE:
-        m_kinematics = Kinematics::create_affine(m_bodies);
+        m_dof_mapping = DofMapping::create_affine(m_bodies);
         break;
     }
 
     m_pose_history.push_back(
-        m_kinematics->poses(m_kinematics->dof(initial_poses)));
+        m_dof_mapping->poses(m_dof_mapping->dof(initial_poses)));
 
     m_barrier_potential = std::make_shared<BarrierPotential>(
         m_settings.dhat, /*stiffness=*/1.0, /*use_physical_barrier=*/true);
@@ -254,7 +254,7 @@ Simulator::Simulator(
     // Create the PolySolve Newton solver (the tolerances are rescaled by the
     // characteristic length; use the initial world bounding box diagonal).
     const Eigen::MatrixXd V0 =
-        m_kinematics->world_vertices(m_kinematics->dof(initial_poses));
+        m_dof_mapping->world_vertices(m_dof_mapping->dof(initial_poses));
     m_bbox_diagonal =
         (V0.colwise().maxCoeff() - V0.colwise().minCoeff()).norm();
     assert(m_bbox_diagonal > 0);
@@ -359,7 +359,7 @@ void Simulator::initialize_terms()
     // The orthogonality penalty only applies to the affine (identity) map; the
     // BodyPotentials ignores it for the rigid map.
     m_body_potentials.emplace(
-        *m_bodies, m_time_integrator, m_kinematics->to_affine(),
+        *m_bodies, m_time_integrator, m_dof_mapping->to_affine(),
         m_settings.orthogonality_stiffness, al_params);
     m_body_potentials->set_gravity(m_settings.gravity);
 }
@@ -397,7 +397,7 @@ double Simulator::energy(Eigen::ConstRef<Eigen::VectorXd> x) const
     energy +=
         s
         * (*m_barrier_potential)(
-            *m_normal_collisions, *m_bodies, m_kinematics->world_vertices(x));
+            *m_normal_collisions, *m_bodies, m_dof_mapping->world_vertices(x));
 
     if (friction_enabled() && !m_tangential_collisions->empty()) {
         // The friction term (βΔt)²·(βΔt)·D(v(x)) contributes the friction
@@ -426,10 +426,10 @@ Simulator::non_barrier_gradient(Eigen::ConstRef<Eigen::VectorXd> x) const
 Eigen::VectorXd
 Simulator::barrier_gradient(Eigen::ConstRef<Eigen::VectorXd> x) const
 {
-    return m_kinematics->map_vertex_gradient(
+    return m_dof_mapping->map_vertex_gradient(
         x,
         m_barrier_potential->gradient(
-            *m_normal_collisions, *m_bodies, m_kinematics->world_vertices(x)));
+            *m_normal_collisions, *m_bodies, m_dof_mapping->world_vertices(x)));
 }
 
 Eigen::MatrixXd
@@ -438,7 +438,7 @@ Simulator::friction_velocities(Eigen::ConstRef<Eigen::VectorXd> x) const
     // v(x) = (V(x) − Σᵢ wᵢ V(xᵗ⁻ⁱ)) / (βΔt): the time integrator's velocity
     // formula applied to the world-vertex trajectories.
     assert(m_friction_vertex_history.size() > 0);
-    return (m_kinematics->world_vertices(x) - m_friction_vertex_history)
+    return (m_dof_mapping->world_vertices(x) - m_friction_vertex_history)
         / m_time_integrator->velocity_scaling();
 }
 
@@ -450,7 +450,7 @@ Simulator::friction_gradient(Eigen::ConstRef<Eigen::VectorXd> x) const
     }
     // ∇ₓ[(βΔt)³ D(v(x))] = (βΔt)² Jᵀ ∇ᵥD since ∂v/∂V = 1/(βΔt).
     return m_time_integrator->acceleration_scaling()
-        * m_kinematics->map_vertex_gradient(
+        * m_dof_mapping->map_vertex_gradient(
             x,
             m_friction_potential->gradient(
                 *m_tangential_collisions, *m_bodies, friction_velocities(x)));
@@ -475,7 +475,7 @@ Simulator::full_hessian(Eigen::ConstRef<Eigen::VectorXd> x) const
     const PSDProjectionMethod contact_psd = m_project_to_psd
         ? PSDProjectionMethod::CLAMP
         : PSDProjectionMethod::NONE;
-    const Eigen::MatrixXd V = m_kinematics->world_vertices(x);
+    const Eigen::MatrixXd V = m_dof_mapping->world_vertices(x);
 
     // Barrier contact Hessian.
     if (is_affine()) {
@@ -488,7 +488,7 @@ Simulator::full_hessian(Eigen::ConstRef<Eigen::VectorXd> x) const
                 *m_normal_collisions, *m_bodies, V, contact_psd);
         hess = hess
             + s
-                * m_kinematics->map_vertex_hessian(
+                * m_dof_mapping->map_vertex_hessian(
                     x, barrier_grad, barrier_hess);
     } else {
         // Rigid: form each contact's rigid-DOF block (Jᵀ H J + geometric term)
@@ -519,7 +519,7 @@ Simulator::full_hessian(Eigen::ConstRef<Eigen::VectorXd> x) const
                     *m_tangential_collisions, *m_bodies, velocities,
                     contact_psd);
             hess = hess
-                + m_kinematics->map_vertex_hessian(
+                + m_dof_mapping->map_vertex_hessian(
                     x, friction_grad, friction_hess);
         } else {
             const std::vector<rigid::Pose> poses =
@@ -623,7 +623,7 @@ double Simulator::max_step_size(const TVector& v0, const TVector& v1)
     // interval. The min-separation distance both widens the candidate
     // inflation and is enforced as the CCD minimum gap.
     const double dmin = m_settings.minimum_separation_distance;
-    return m_kinematics->max_step_size(
+    return m_dof_mapping->max_step_size(
         to_full(v0), to_full(v1),
         INFLATION_RADIUS_MULTIPLIER * m_barrier_potential->dhat() + dmin,
         m_broad_phase.get(), dmin);
@@ -667,8 +667,8 @@ double Simulator::step_norm(
     // Maximum world-space vertex displacement of the proposed step.
     const double displacement = m_solver_v.size() != delta_v.size()
         ? delta_v.norm() // fallback: no base point available
-        : (m_kinematics->world_vertices(to_full(m_solver_v + delta_v))
-           - m_kinematics->world_vertices(to_full(m_solver_v)))
+        : (m_dof_mapping->world_vertices(to_full(m_solver_v + delta_v))
+           - m_dof_mapping->world_vertices(to_full(m_solver_v)))
               .lpNorm<Eigen::Infinity>();
 
     // While the current iterate falls short of a kinematic target, we tighten
@@ -700,7 +700,7 @@ void Simulator::post_step(const polysolve::nonlinear::PostStepData& data)
     const Eigen::VectorXd x = to_full(data.x);
 
     const double min_distance = m_normal_collisions->compute_minimum_distance(
-        *m_bodies, m_kinematics->world_vertices(x));
+        *m_bodies, m_dof_mapping->world_vertices(x));
 
     const double kappa = update_barrier_stiffness(
         m_prev_min_distance, min_distance, m_max_barrier_stiffness,
@@ -743,7 +743,7 @@ void Simulator::initialize_step() { update_terms(); }
 
 void Simulator::initialize_barrier_stiffness(Eigen::ConstRef<Eigen::VectorXd> x)
 {
-    const Eigen::MatrixXd V = m_kinematics->world_vertices(x);
+    const Eigen::MatrixXd V = m_dof_mapping->world_vertices(x);
     m_bbox_diagonal = (V.colwise().maxCoeff() - V.colwise().minCoeff()).norm();
     assert(m_bbox_diagonal > 0);
 
@@ -855,7 +855,7 @@ bool Simulator::step()
     // For the rigid model this maps the rotation matrices back to canonical
     // rotation vectors (‖θ‖ ≤ π), keeping the optimization variable bounded.
     Eigen::VectorXd x =
-        m_kinematics->from_integrator_state(m_time_integrator->x_prev(0));
+        m_dof_mapping->from_integrator_state(m_time_integrator->x_prev(0));
 
     update_collisions(x, /*update_candidates=*/true);
 
@@ -1000,9 +1000,9 @@ bool Simulator::step()
         }
     }
 
-    m_pose_history.push_back(m_kinematics->poses(x));
+    m_pose_history.push_back(m_dof_mapping->poses(x));
 
-    m_time_integrator->update(m_kinematics->to_integrator_state(x));
+    m_time_integrator->update(m_dof_mapping->to_integrator_state(x));
 
     m_t += m_time_integrator->dt();
 
@@ -1016,18 +1016,18 @@ bool Simulator::step()
 void Simulator::update_collisions(
     Eigen::ConstRef<Eigen::VectorXd> x, bool update_candidates)
 {
-    const Eigen::MatrixXd V = m_kinematics->world_vertices(x);
+    const Eigen::MatrixXd V = m_dof_mapping->world_vertices(x);
     const double dmin = m_settings.minimum_separation_distance;
 
     if (update_candidates) {
         // Widen the broad-phase inflation to cover the min-separation gap.
-        m_kinematics->update_candidates(
+        m_dof_mapping->update_candidates(
             x, INFLATION_RADIUS_MULTIPLIER * m_barrier_potential->dhat() + dmin,
             m_broad_phase.get());
     }
 
     m_normal_collisions->build(
-        m_kinematics->candidates(), *m_bodies, V, m_barrier_potential->dhat(),
+        m_dof_mapping->candidates(), *m_bodies, V, m_barrier_potential->dhat(),
         dmin);
 }
 
@@ -1043,12 +1043,13 @@ void Simulator::initialize_friction_step()
         m_time_integrator->velocity_history_weights();
     assert(!weights.empty());
     m_friction_vertex_history = weights[0]
-        * m_kinematics->world_vertices(
-            m_kinematics->from_integrator_state(m_time_integrator->x_prev(0)));
+        * m_dof_mapping->world_vertices(
+            m_dof_mapping->from_integrator_state(m_time_integrator->x_prev(0)));
     for (size_t i = 1; i < weights.size(); ++i) {
         m_friction_vertex_history += weights[i]
-            * m_kinematics->world_vertices(m_kinematics->from_integrator_state(
-                m_time_integrator->x_prev(i)));
+            * m_dof_mapping->world_vertices(
+                m_dof_mapping->from_integrator_state(
+                    m_time_integrator->x_prev(i)));
     }
 }
 
@@ -1061,7 +1062,7 @@ void Simulator::update_friction_collisions(Eigen::ConstRef<Eigen::VectorXd> x)
     // The normal force magnitudes (κ through the barrier potential) and the
     // tangent bases are baked in at x and frozen until the next rebuild.
     m_tangential_collisions->build(
-        *m_bodies, m_kinematics->world_vertices(x), *m_normal_collisions,
+        *m_bodies, m_dof_mapping->world_vertices(x), *m_normal_collisions,
         *m_barrier_potential, m_settings.friction_coefficient);
     apply_friction_pairs();
 }
@@ -1347,7 +1348,7 @@ void Simulator::reset()
         m_initial_poses, m_initial_velocities, m_time_integrator->dt());
     initialize_terms();
 
-    m_kinematics->clear_candidates();
+    m_dof_mapping->clear_candidates();
     m_normal_collisions->clear();
     m_tangential_collisions->clear();
     m_friction_vertex_history.resize(0, 0);

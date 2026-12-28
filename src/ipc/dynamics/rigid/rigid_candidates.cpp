@@ -12,9 +12,53 @@
 #include <tbb/blocked_range.h>
 #include <tbb/parallel_for.h>
 
+#include <algorithm>
 #include <atomic>
 
 namespace ipc::rigid {
+
+namespace {
+    /// @brief Can the body respond to contact forces? STATIC and KINEMATIC
+    /// bodies follow prescribed trajectories, so they cannot.
+    bool responds_to_contact(const RigidBody& body)
+    {
+        const VectorMax6b& fixed = body.is_dof_fixed();
+        return body.is_dynamic() && !(fixed.size() > 0 && fixed.all());
+    }
+} // namespace
+
+void remove_non_dynamic_candidates(
+    const rigid::RigidBodies& bodies, Candidates& candidates)
+{
+    const auto is_dynamic = [&bodies](const index_t vi) {
+        return responds_to_contact(bodies[bodies.vertex_to_body(vi)]);
+    };
+    const Eigen::MatrixXi& E = bodies.edges();
+    const Eigen::MatrixXi& F = bodies.faces();
+
+    const auto remove = [](auto& list, const auto& is_unresolvable) {
+        list.erase(
+            std::remove_if(list.begin(), list.end(), is_unresolvable),
+            list.end());
+    };
+
+    // Each element belongs to one body, so its first vertex speaks for it.
+    remove(candidates.vv_candidates, [&](const auto& c) {
+        return !is_dynamic(c.vertex0_id) && !is_dynamic(c.vertex1_id);
+    });
+    remove(candidates.ev_candidates, [&](const auto& c) {
+        return !is_dynamic(E(c.edge_id, 0)) && !is_dynamic(c.vertex_id);
+    });
+    remove(candidates.ee_candidates, [&](const auto& c) {
+        return !is_dynamic(E(c.edge0_id, 0)) && !is_dynamic(E(c.edge1_id, 0));
+    });
+    remove(candidates.fv_candidates, [&](const auto& c) {
+        return !is_dynamic(F(c.face_id, 0)) && !is_dynamic(c.vertex_id);
+    });
+    remove(candidates.pv_candidates, [&](const auto& c) {
+        return !is_dynamic(c.vertex_id);
+    });
+}
 
 const NonlinearCCD& default_nonlinear_ccd()
 {
@@ -46,19 +90,8 @@ void RigidCandidates::build(
 
     clear();
 
-    // A body participates in contact resolution only if it is DYNAMIC (free to
-    // respond to contact forces). STATIC and KINEMATIC bodies have prescribed
-    // trajectories, and analytic planes are fixed, so a contact between two
-    // non-dynamic participants (static-static / static-kinematic /
-    // kinematic-kinematic, and any of those against a plane) can never be
-    // resolved — and when such bodies overlap by construction (a common fixture
-    // pattern) the barrier evaluates on a negative distance and blows up to
-    // inf. Keep a candidate pair only if at least one participant is dynamic.
     const auto is_dynamic = [&bodies](const index_t b) {
-        const RigidBody& body = bodies[b];
-        const VectorMax6b& fixed = body.is_dof_fixed();
-        const bool all_dof_fixed = fixed.size() > 0 && fixed.all();
-        return body.type() == RigidBody::Type::DYNAMIC && !all_dof_fixed;
+        return responds_to_contact(bodies[b]);
     };
 
     // World-space vertex positions at the interval endpoints (for the

@@ -10,6 +10,19 @@ namespace ipc::rigid {
 /// @note A single shared instance, so defaulted arguments do not allocate.
 const NonlinearCCD& default_nonlinear_ccd();
 
+/// @brief Remove the candidates whose participants are all non-dynamic.
+///
+/// Only a DYNAMIC body with at least one free DOF can respond to contact, and
+/// analytic planes never move. A contact without such a participant cannot be
+/// resolved, and when those bodies touch by construction the barrier blows up.
+/// RigidCandidates::build applies the same rule; call this after building a
+/// plain Candidates from the world-space vertices (e.g., for affine bodies).
+/// @param bodies The bodies, which are also the mesh the candidates index into.
+/// @param[in,out] candidates The vertex-vertex, edge-vertex, edge-edge,
+///     face-vertex, and plane-vertex candidates to filter.
+void remove_non_dynamic_candidates(
+    const RigidBodies& bodies, Candidates& candidates);
+
 /// @brief A class for storing and managing collision candidates.
 class RigidCandidates : public Candidates {
 public:

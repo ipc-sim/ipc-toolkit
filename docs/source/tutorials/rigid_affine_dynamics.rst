@@ -14,7 +14,7 @@ Both models run the same code. We write the body terms (inertia, gravity and oth
 Dropping a Cube
 ---------------
 
-The demo is built by default for top-level builds (CMake option ``IPC_TOOLKIT_BUILD_DEMO``), and the Python bindings expose it as ``ipctk.demo``. Given a triangle mesh with vertices ``V``, edges ``E``, and faces ``F``, the following code drops a cube onto the ground:
+The demo is opt-in: enable it with the CMake option ``IPC_TOOLKIT_BUILD_DEMO`` (``pip`` builds already do). The Python bindings expose it as ``ipctk.demo``. Given a triangle mesh with vertices ``V``, edges ``E``, and faces ``F``, the following code drops a cube onto the ground:
 
 .. md-tab-set::
 
@@ -141,7 +141,7 @@ The orange dots in the diagrams are the anchor points, which you give in world s
 Reading and Writing Scenes
 --------------------------
 
-When the toolkit is built with ``IPC_TOOLKIT_WITH_GLTF=ON``, you can load a scene from a glTF file and save a simulation as an animation:
+When the toolkit is built with ``IPC_TOOLKIT_WITH_GLTF=ON`` (the default when the demo is enabled), you can load a scene from a glTF file and save a simulation as an animation:
 
 .. md-tab-set::
 

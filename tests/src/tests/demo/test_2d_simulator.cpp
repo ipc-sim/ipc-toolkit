@@ -118,7 +118,7 @@ TEST_CASE("2D simulator gradient and hessian", "[2d][simulator]")
 
     Simulator sim(bodies, initial_poses, /*dt=*/0.01, settings);
 
-    const Eigen::VectorXd x0 = sim.kinematics().dof(initial_poses);
+    const Eigen::VectorXd x0 = sim.dof_mapping().dof(initial_poses);
     sim.initialize_step();
     sim.update_collisions(x0);
     REQUIRE(!sim.normal_collisions().empty());

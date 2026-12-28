@@ -10,6 +10,8 @@
 #include <pybind11/detail/common.h>
 #include <pybind11/stl_bind.h>
 
+#include <sstream>
+
 namespace py = pybind11;
 using namespace ipc;
 using namespace ipc::rigid;
@@ -34,14 +36,16 @@ void define_rigid_bodies(py::module_& m)
     // returning Poses to Python.
     py::bind_vector<std::vector<Pose>>(m, "Poses", py::module_local(false))
         .def("__repr__", [](const std::vector<Pose>& poses) {
-            std::string repr = "Poses([";
-            for (const auto& pose : poses) {
-                repr += fmt::format(
-                    "Pose(position={}, rotation={}){}", pose.position,
-                    pose.rotation, (&pose != &poses.back() ? ", " : ""));
+            std::ostringstream repr;
+            repr << "Poses([";
+            for (size_t i = 0; i < poses.size(); ++i) {
+                repr << (i > 0 ? ", " : "")
+                     << fmt::format(
+                            "Pose(position={}, rotation={})", poses[i].position,
+                            poses[i].rotation);
             }
-            repr += "])";
-            return repr;
+            repr << "])";
+            return repr.str();
         });
 
     py::class_<Pose>(m, "Pose")

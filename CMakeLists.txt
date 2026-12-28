@@ -96,12 +96,12 @@ if(IPC_TOOLKIT_TOPLEVEL_PROJECT)
   endif()
 endif()
 
-# If this is not the top-level project, we don't build tests, Python bindings,
-# or the demo simulator by default. This is useful for projects that use IPC
-# Toolkit as a submodule.
+# If this is not the top-level project, we don't build tests or Python bindings
+# by default. This is useful for projects that use IPC Toolkit as a submodule.
+# The demo simulator is opt-in because it fetches PolySolve.
 option(IPC_TOOLKIT_BUILD_TESTS  "Build unit-tests"         ${IPC_TOOLKIT_TOPLEVEL_PROJECT})
 option(IPC_TOOLKIT_BUILD_PYTHON "Build Python bindings"    OFF)
-option(IPC_TOOLKIT_BUILD_DEMO   "Build the demo simulator" ${IPC_TOOLKIT_TOPLEVEL_PROJECT})
+option(IPC_TOOLKIT_BUILD_DEMO   "Build the demo simulator" OFF)
 
 option(IPC_TOOLKIT_WITH_CUDA                  "Enable CUDA CCD"                               OFF)
 option(IPC_TOOLKIT_WITH_SIMD                  "Enable SIMD"                                    ON)
@@ -109,7 +109,7 @@ option(IPC_TOOLKIT_WITH_RATIONAL_INTERSECTION "Use rational edge-triangle inters
 option(IPC_TOOLKIT_WITH_ROBIN_MAP             "Use Tessil's robin-map rather than std maps"    ON)
 option(IPC_TOOLKIT_WITH_ABSEIL                "Use Abseil's hash functions"                    ON)
 option(IPC_TOOLKIT_WITH_FILIB                 "Use filib for interval arithmetic"              ON)
-option(IPC_TOOLKIT_WITH_GLTF                  "Enable glTF I/O (tinygltf)"                    OFF)
+option(IPC_TOOLKIT_WITH_GLTF                  "Enable glTF I/O (tinygltf)"                    ${IPC_TOOLKIT_BUILD_DEMO})
 option(IPC_TOOLKIT_WITH_INEXACT_CCD           "Use the original inexact CCD method of IPC"    OFF)
 option(IPC_TOOLKIT_WITH_PROFILER              "Enable performance profiler"                   OFF)
 option(IPC_TOOLKIT_WITH_TRACY                 "Enable Tracy frame profiler"                   OFF)

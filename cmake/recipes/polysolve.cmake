@@ -16,7 +16,7 @@ include(spdlog)
 
 include(CPM)
 CPMAddPackage(
-  URI "gh:polyfem/polysolve#1b01e6cec13c6813ae48846d1f98654bbbf1402b"
+  URI "gh:polyfem/polysolve#52fefc6ce8d282bf3c7e60987c4820b7d1e0eff8"
   OPTIONS
     # Only the Eigen built-in linear solvers are needed for the demo simulator;
     # disable the optional heavyweight backends and their dependency tails.
@@ -25,7 +25,9 @@ CPMAddPackage(
     "POLYSOLVE_WITH_AMGCL OFF"
     "POLYSOLVE_WITH_CHOLMOD OFF"
     "POLYSOLVE_WITH_HYPRE OFF"
+    "POLYSOLVE_WITH_MIXED_INTEGER OFF"
     "POLYSOLVE_WITH_MKL OFF"
+    "POLYSOLVE_WITH_MPI OFF"
     "POLYSOLVE_WITH_PARDISO OFF"
     "POLYSOLVE_WITH_SPECTRA OFF"
     "POLYSOLVE_WITH_SPQR OFF"

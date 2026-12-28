@@ -66,6 +66,8 @@ Rigid Candidates
 .. doxygenclass:: ipc::rigid::RigidCandidates
     :allow-dot-graphs:
 
+.. doxygenfunction:: ipc::rigid::remove_non_dynamic_candidates
+
 Contact Hessian
 ---------------
 

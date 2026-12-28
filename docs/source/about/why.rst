@@ -202,7 +202,7 @@ Where It's Going
 .. note::
     This section describes the ``dynamics`` branch, which is a big part of the upcoming v2.0.0 release. It is not in the current release yet.
 
-Version 2.0.0 extends the toolkit beyond contact, but we are not turning it into a simulator. Something only belongs in the core if it is dependency-light math and does not make the library an application.
+Version 2.0.0 extends the toolkit beyond contact, but we are not turning it into a simulator. Something only belongs in the core if it is a reusable, lightweight data structure or function and does not make the library an application.
 
 - **Rigid and affine body energies.** Inertia, body forces, the orthogonality potential for affine bodies, an augmented Lagrangian, and joints are all energy terms that you add as needed. We write each one once in affine coordinates and use a change of variables to apply the shared terms to rigid bodies, so rigid and affine bodies share a single formulation.
 - **A swappable BDF time integrator.** It takes a state history and a time step and returns the predicted state used by the inertial term. It knows nothing about solvers or stepping loops, so you can replace it with your own integrator.

@@ -3,12 +3,13 @@
 A small rigid/affine body dynamics simulator built from IPC Toolkit components
 (`demo/`, target `ipc_toolkit_demo`, CMake option
 `IPC_TOOLKIT_BUILD_DEMO`). It exists to test the components, prototype
-ideas, and serve as living proof that the toolkit is easy to integrate — it is
-**not** part of the library.
+ideas, and show how to integrate the toolkit. It is **not** part of the
+library.
 
 ## The library/demo boundary
 
-The core library (`ipc::toolkit`) provides modular, dependency-light math:
+The core library (`ipc::toolkit`) provides reusable, lightweight data
+structures and functions:
 
 - Energy classes: the body (non-contact) terms — inertial, body-force, the
   SO(dim) orthogonality penalty (affine only), and the augmented Lagrangian —
@@ -35,12 +36,12 @@ source pairs:
   [Chen et al. 2022, §4.1] applied around the interface), plus the time-stepping
   loop, adaptive barrier stiffness, the friction/kinematic outer loop, pose
   history, and a stored `polysolve::nonlinear::Solver`.
-- `demo/src/kinematics.hpp` — how the simulation state maps to the world:
+- `demo/src/dof_mapping.hpp` — how the simulation state maps to the world:
   the rigid and affine parameterizations (in 2D and 3D), with their world-vertex
   maps, chain rules, and the mode-appropriate collision candidates and CCD. The
   DOF→pose map itself is the library's `dynamics::ToAffine`. Future
   discretizations (FEM nodal DOFs, SPH particles) slot in as additional
-  `Kinematics` implementations.
+  `DofMapping` implementations.
 
 The core library never depends on the demo, on PolySolve, or on any solver.
 
@@ -75,7 +76,7 @@ written once in affine coordinates `y = [p; vec(A)]` and reached through a
 the incremental-potential scaling, and applies this chain rule **once**. Contact
 and friction are deliberately *not* part of it — they couple pairs of bodies
 (off-diagonal Hessian blocks), so they keep their own vertex-space chain rule
-(`Kinematics::map_vertex_*`), while the block-diagonal body terms share the
+(`DofMapping::map_vertex_*`), while the block-diagonal body terms share the
 single `ToAffine` pullback.
 
 This is the main structural difference from Rigid IPC, which is rigid-only and

@@ -21,7 +21,7 @@ class RigidBodies;
 
 namespace ipc::demo {
 
-/// @brief The kinematics of a discretization: how the simulation state x
+/// @brief The DOF mapping of a discretization: how the simulation state x
 /// maps to the world.
 ///
 /// Encapsulates the DOF layout, the world-vertex map and its chain rule, the
@@ -32,16 +32,16 @@ namespace ipc::demo {
 /// parameterizations; future discretizations (e.g., FEM nodal DOFs or SPH
 /// particles, where x is the vertex/particle positions and the world map is
 /// the identity) slot in as additional implementations.
-class Kinematics {
+class DofMapping {
 public:
-    virtual ~Kinematics();
+    virtual ~DofMapping();
 
     /// @brief Create the rigid (6-DOF [p; θ] per body) DOF model.
-    static std::unique_ptr<Kinematics>
+    static std::unique_ptr<DofMapping>
     create_rigid(const std::shared_ptr<const rigid::RigidBodies>& bodies);
 
     /// @brief Create the affine (12-DOF [p; vec(A)] per body) DOF model.
-    static std::unique_ptr<Kinematics>
+    static std::unique_ptr<DofMapping>
     create_affine(const std::shared_ptr<const rigid::RigidBodies>& bodies);
 
     /// @brief Total number of optimization DOFs.
@@ -136,7 +136,7 @@ public:
     virtual void clear_candidates() = 0;
 
 protected:
-    explicit Kinematics(
+    explicit DofMapping(
         const std::shared_ptr<const rigid::RigidBodies>& bodies);
 
     /// @brief The bodies in the simulation.

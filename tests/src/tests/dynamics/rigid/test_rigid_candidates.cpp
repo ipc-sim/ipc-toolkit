@@ -575,3 +575,35 @@ TEST_CASE(
     }
     CHECK(num_interbody > 0);
 }
+
+TEST_CASE(
+    "Contacts that no body can respond to are dropped", "[rigid][candidates]")
+{
+    Eigen::MatrixXd V;
+    Eigen::MatrixXi E, F;
+    REQUIRE(tests::load_mesh("cube.ply", V, E, F));
+
+    std::vector<Pose> poses(2, Pose::identity(3));
+    poses[1].position.x() = 1.1;
+    auto bodies = RigidBodies::build_from_meshes(
+        { V, V }, { E, E }, { F, F }, { 1000.0, 1000.0 }, poses);
+
+    Candidates candidates;
+    candidates.build(
+        *bodies, bodies->vertices(poses), /*inflation_radius=*/0.2);
+    const size_t num_candidates = candidates.size();
+    REQUIRE(num_candidates > 0);
+
+    const auto type = GENERATE(
+        RigidBody::Type::STATIC, RigidBody::Type::KINEMATIC,
+        RigidBody::Type::DYNAMIC);
+    (*bodies)[0].set_type(RigidBody::Type::STATIC);
+    (*bodies)[1].set_type(type);
+
+    remove_non_dynamic_candidates(*bodies, candidates);
+
+    // A single dynamic participant is enough to keep a contact.
+    CHECK(
+        candidates.size()
+        == (type == RigidBody::Type::DYNAMIC ? num_candidates : 0));
+}

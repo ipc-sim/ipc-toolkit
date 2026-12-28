@@ -1,7 +1,7 @@
 #pragma once
 
+#include "dof_mapping.hpp"
 #include "kinematic_driver.hpp"
-#include "kinematics.hpp"
 
 #include <ipc/dynamics/body_potentials.hpp>
 #include <ipc/dynamics/rigid/pose.hpp>
@@ -470,7 +470,7 @@ public:
     double last_momentum_balance() const { return m_last_momentum_balance; }
 
     /// @brief Get the candidate collisions for the current time step.
-    const Candidates& candidates() const { return m_kinematics->candidates(); }
+    const Candidates& candidates() const { return m_dof_mapping->candidates(); }
 
     /// @brief Get the normal collision set for the current time step.
     const NormalCollisions& normal_collisions() const
@@ -479,7 +479,7 @@ public:
     }
 
     /// @brief Get the DOF model (DOF layout, world map, and CCD strategy).
-    const Kinematics& kinematics() const { return *m_kinematics; }
+    const DofMapping& dof_mapping() const { return *m_dof_mapping; }
 
 protected:
     /// @brief Check if there is time remaining in the simulation to take another step.
@@ -614,7 +614,7 @@ protected:
     std::shared_ptr<rigid::RigidBodies> m_bodies;
 
     /// @brief DOF model strategy (rigid or affine parameterization).
-    std::shared_ptr<Kinematics> m_kinematics;
+    std::shared_ptr<DofMapping> m_dof_mapping;
 
     /// @brief Time integrator ([p; vec(Q)] per-body state for both models).
     std::shared_ptr<dynamics::ImplicitTimeIntegrator> m_time_integrator;

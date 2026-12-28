@@ -86,10 +86,10 @@ Additionally, IPC Toolkit may optionally use the following libraries:
     * - `PolySolve <https://github.com/polyfem/polysolve>`__
       - Nonlinear and linear solvers for the demo simulator (the library itself does not link it)
       - MIT
-      - |:white_check_mark:| (top-level builds)
+      - |:white_large_square:|
       - ``IPC_TOOLKIT_BUILD_DEMO``
     * - `TinyGLTF <https://github.com/syoyo/tinygltf>`__
-      - Reading and writing glTF scenes
+      - Reading and writing glTF scenes (on whenever the demo is)
       - MIT
       - |:white_large_square:|
       - ``IPC_TOOLKIT_WITH_GLTF``
