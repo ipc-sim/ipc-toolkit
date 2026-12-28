@@ -47,3 +47,45 @@ def test_edge_triangle_intersection_miss():
         np.array([5.0, 5.0, -1.0]), np.array([5.0, 5.0, 1.0]), t0, t1, t2)
     assert not intersects
     assert np.isnan([u, v, t]).all()
+
+
+def test_edge_triangle_intersection_coplanar():
+    t0 = np.array([-3.0, 1.0, 0.0])
+    t1 = np.array([1.0, 3.0, 0.0])
+    t2 = np.array([-2.0, -2.0, 0.0])
+    e0 = np.array([2.0, 2.0, 0.0])
+    e1 = np.array([-1.0, 0.0, 0.0])
+
+    for a, b in ((e0, e1), (e1, e0)):
+        intersects, u, v, t = ipctk.edge_triangle_intersection(
+            a, b, t0, t1, t2)
+        assert intersects
+        assert np.isnan([u, v, t]).all()
+        assert ipctk.is_edge_intersecting_triangle(a, b, t0, t1, t2)
+
+    # Disjoint coplanar edge must return False with NaN coordinates.
+    de0 = np.array([5.0, 5.0, 0.0])
+    de1 = np.array([6.0, 5.0, 0.0])
+    for a, b in ((de0, de1), (de1, de0)):
+        intersects, u, v, t = ipctk.edge_triangle_intersection(
+            a, b, t0, t1, t2)
+        assert not intersects
+        assert np.isnan([u, v, t]).all()
+        assert not ipctk.is_edge_intersecting_triangle(a, b, t0, t1, t2)
+
+
+def test_edge_triangle_intersection_transverse_boundary():
+    t0 = np.array([0.0, 0.0, 0.0])
+    t1 = np.array([2.0, 0.0, 0.0])
+    t2 = np.array([-3.0, -3.0, -3.0])
+    e0 = np.array([-2.0, -3.0, 1.0])
+    e1 = np.array([4.0, 3.0, -1.0])
+
+    for a, b in ((e0, e1), (e1, e0)):
+        intersects, u, v, t = ipctk.edge_triangle_intersection(
+            a, b, t0, t1, t2)
+        assert intersects
+        assert ipctk.is_edge_intersecting_triangle(a, b, t0, t1, t2)
+        assert np.isclose(u, 0.5, atol=1e-12)
+        assert v == 0.0
+        assert np.isclose(t, 0.5, atol=1e-12)
