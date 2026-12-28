@@ -86,7 +86,8 @@ void define_rigid_bodies(py::module_& m)
         .def_property(
             "density", &RigidBody::density, &RigidBody::set_density,
             "Uniform density. Setting it rescales the mass and inertia; a "
-            "running Simulator picks up the change at its next step.")
+            "running Simulator picks up the change at its next step. A 3D "
+            "mesh that is open or has no volume is weighed as a 1 mm shell.")
         .def_property_readonly(
             "moment_of_inertia", &RigidBody::moment_of_inertia)
         .def_property_readonly(
@@ -116,9 +117,23 @@ void define_rigid_bodies(py::module_& m)
     py::class_<RigidBodies, std::shared_ptr<RigidBodies>, CollisionMesh>(
         m, "RigidBodies")
         .def(
-            py::init(&RigidBodies::build_from_meshes), "rest_positions"_a,
-            "edges"_a, "faces"_a, "densities"_a, "initial_poses"_a,
-            "convert_planes"_a = false,
+            py::init(&RigidBodies::build_from_meshes),
+            R"ipc_Qu8mg5v7(
+             Build the rigid bodies from one mesh per body.
+
+             Parameters:
+                 rest_positions: Vertex positions of each body's mesh.
+                 edges: Edge indices of each body's mesh.
+                 faces: Face indices of each body's mesh.
+                 densities: Density of each body. A 3D mesh that is open or has no volume is weighed as a 1 mm shell.
+                 initial_poses: Initial pose of each body.
+                 convert_planes: Turn two-triangle squares into infinite planes.
+                 is_dof_fixed: Per-body fixed-DOF flags (empty means all free).
+                 names: Per-body names (empty means auto-generated).
+                 center_of_mass: Per-body centers of mass in the rest frame (empty means computed from the mesh).
+             )ipc_Qu8mg5v7",
+            "rest_positions"_a, "edges"_a, "faces"_a, "densities"_a,
+            "initial_poses"_a, "convert_planes"_a = false,
             "is_dof_fixed"_a = std::vector<VectorMax6b>(),
             "names"_a = std::vector<std::string>(),
             "center_of_mass"_a = std::vector<std::optional<VectorMax3d>>())

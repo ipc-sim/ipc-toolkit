@@ -43,6 +43,7 @@ the chain rule.
 Mass Properties
 ---------------
 
+.. doxygenvariable:: ipc::rigid::SHELL_THICKNESS
 .. doxygenfunction:: ipc::rigid::compute_mass_properties
 .. doxygenfunction:: ipc::rigid::construct_mass_matrix
 

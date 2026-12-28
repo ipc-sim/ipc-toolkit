@@ -86,16 +86,24 @@ void define_simulator(py::module_& m)
             "Order of the BDF time integrator (1 <= n <= 6; 1 is implicit "
             "Euler). The effective order ramps up from 1 over the first n "
             "steps.")
-        .def_readwrite("dhat", &Simulator::Settings::dhat)
+        .def_readwrite(
+            "dhat", &Simulator::Settings::dhat, "Barrier activation distance.")
         .def_readwrite(
             "minimum_separation_distance",
-            &Simulator::Settings::minimum_separation_distance)
-        .def_readwrite("gravity", &Simulator::Settings::gravity)
+            &Simulator::Settings::minimum_separation_distance,
+            "The barrier keeps bodies at least this far apart (0 lets them "
+            "come arbitrarily close).")
+        .def_readwrite(
+            "gravity", &Simulator::Settings::gravity,
+            "Gravitational acceleration.")
         .def_readwrite(
             "min_barrier_stiffness_scale",
-            &Simulator::Settings::min_barrier_stiffness_scale)
+            &Simulator::Settings::min_barrier_stiffness_scale,
+            "Scale used to premultiply the minimum barrier stiffness.")
         .def_readwrite(
-            "dhat_epsilon_scale", &Simulator::Settings::dhat_epsilon_scale)
+            "dhat_epsilon_scale", &Simulator::Settings::dhat_epsilon_scale,
+            "The barrier stiffness adapts when the minimum distance falls "
+            "below this fraction of the bounding box diagonal.")
         .def_readwrite(
             "friction_coefficient", &Simulator::Settings::friction_coefficient,
             "Coefficient of friction (0 disables friction).")
@@ -146,10 +154,12 @@ void define_simulator(py::module_& m)
             &Simulator::Settings::orthogonality_stiffness,
             "Stiffness of the orthogonality potential (affine mode only).")
         .def_readwrite(
-            "use_area_weighting", &Simulator::Settings::use_area_weighting)
+            "use_area_weighting", &Simulator::Settings::use_area_weighting,
+            "Use area weighting for the collision set.")
         .def_readwrite(
             "abort_on_convergence_failure",
-            &Simulator::Settings::abort_on_convergence_failure)
+            &Simulator::Settings::abort_on_convergence_failure,
+            "Stop the simulation when a step fails to converge.")
         .def_readwrite(
             "velocity_conv_tol", &Simulator::Settings::velocity_conv_tol,
             "Velocity convergence tolerance: converged when the proposed "
@@ -221,13 +231,31 @@ void define_simulator(py::module_& m)
              )ipc_Qu8mg5v7",
             "bodies"_a, "initial_poses"_a, "joints"_a, "dt"_a,
             "settings"_a = Simulator::Settings())
-        .def_property("gravity", &Simulator::gravity, &Simulator::set_gravity)
-        .def_property_readonly("settings", &Simulator::settings)
+        .def_property(
+            "gravity", &Simulator::gravity, &Simulator::set_gravity,
+            "Gravitational acceleration.")
+        .def_property_readonly(
+            "settings", &Simulator::settings, "The settings of the simulator.")
         .def(
             "run", &Simulator::run, "t_end"_a,
-            "callback"_a = std::function<void(bool)>([](bool) { }))
-        .def("step", &Simulator::step)
-        .def("reset", &Simulator::reset)
+            py::arg_v(
+                "callback", std::function<void(bool)>([](bool) { }),
+                "lambda success: None"),
+            R"ipc_Qu8mg5v7(
+             Step the simulation until time t_end.
+
+             Parameters:
+                 t_end: Time to simulate to.
+                 callback: Called after each step with whether the step succeeded.
+
+             Returns:
+                 False if the simulation was terminated (e.g., a step failed to converge).
+             )ipc_Qu8mg5v7")
+        .def(
+            "step", &Simulator::step,
+            "Take one time step. Returns False if the simulation should be "
+            "terminated (e.g., the step failed to converge).")
+        .def("reset", &Simulator::reset, "Reset the simulation to time t=0.")
         .def(
             "set_kinematic_driver", &Simulator::set_kinematic_driver, "body"_a,
             "driver"_a,
@@ -272,7 +300,7 @@ void define_simulator(py::module_& m)
              ``rigid_pose_history``. Pass to ``RigidBodies.vertices`` for
              rendering.
              )ipc_Qu8mg5v7")
-        .def_property_readonly("t", &Simulator::t)
+        .def_property_readonly("t", &Simulator::t, "Current simulation time.")
         .def_property_readonly(
             "num_contacts",
             [](const Simulator& sim) { return sim.normal_collisions().size(); },

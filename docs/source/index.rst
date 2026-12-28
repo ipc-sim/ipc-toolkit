@@ -143,7 +143,7 @@ Features
 Limitations
 -----------
 
-This is not a full simulation library. As such it does not include any physics or solvers. For a full simulation implementation, we recommend `PolyFEM <https://polyfem.github.io/>`_ (a finite element library) or `Rigid IPC <https://github.com/ipc-sim/rigid-ipc>`_ (rigid-body dynamics) both of which utilize the IPC Toolkit. See :doc:`about/why` for where the toolkit fits among other simulation software.
+This is not a full simulation library. As such it does not include any solvers. For a full simulation implementation, we recommend `PolyFEM <https://polyfem.github.io/>`_ (a finite element library) or `Rigid IPC <https://github.com/ipc-sim/rigid-ipc>`_ (rigid-body dynamics) both of which utilize the IPC Toolkit. See :doc:`about/why` for where the toolkit fits among other simulation software.
 
 Usage
 -----

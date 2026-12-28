@@ -42,6 +42,9 @@ Let's walk through it:
 #. ``Simulator::run`` steps the simulation to ``t_end``. Use ``step`` to advance one step at a time instead.
 #. ``rigid_poses`` returns the current pose of every body. Pass the poses to ``RigidBodies::vertices`` to get world-space vertices, or use ``rigid_pose_history`` for every step.
 
+.. note::
+    A 3D triangle mesh that is open or encloses no volume (e.g., a sheet or a bowl modeled as a single surface) is weighed as a shell that is :cpp:var:`ipc::rigid::SHELL_THICKNESS` (1 mm) thick. To model a shell of thickness :math:`h` meters, scale the body's density by :math:`h / 10^{-3}`.
+
 Choosing the Model
 ------------------
 
@@ -94,7 +97,46 @@ A kinematic body moves with its initial velocity by default. To script its motio
 Joints
 ------
 
-Affine bodies can be connected with linear equality constraints on their DOFs, as in `Chen et al. 2022, §4.1 <https://doi.org/10.1145/3528223.3530076>`__. :cpp:class:`ipc::affine::JointConstraints` provides ``add_point_connection``, ``add_hinge``, ``add_sliding_plane``, ``add_fixed_point``, and ``add_fixed_body``. Pass the constraints to the ``Simulator`` constructor, and it enforces them exactly by a change of variables to a reduced set of coordinates. See ``python/examples/joints.py`` for a double pendulum.
+Affine bodies can be connected with linear equality constraints on their DOFs, as in `Chen et al. 2022, §4.1 <https://doi.org/10.1145/3528223.3530076>`__. You add them to an :cpp:class:`ipc::affine::JointConstraints`. Pass the constraints to the ``Simulator`` constructor, and it enforces them exactly by a change of variables to a reduced set of coordinates. See ``python/examples/joints.py`` for a double pendulum.
+
+The orange dots in the diagrams are the anchor points, which you give in world space at the initial configuration.
+
+.. list-table::
+    :header-rows: 1
+    :widths: 60 40
+
+    * - Joint
+      - Diagram
+    * - ``add_point_connection``
+
+        Glues a point of body A to a point of body B. Both bodies can still rotate about it.
+      - .. image:: /_static/img/joints/point_connection.svg
+           :alt: Two bodies sharing one point, about which they rotate
+           :width: 240px
+    * - ``add_fixed_point``
+
+        Pins one point of a body to the world. The body can swing about it.
+      - .. image:: /_static/img/joints/fixed_point.svg
+           :alt: A bar pinned at its top to the world, swinging like a pendulum
+           :width: 240px
+    * - ``add_hinge``
+
+        Connects two bodies at two points, so they can only rotate relative to each other about the axis through them (3D only).
+      - .. image:: /_static/img/joints/hinge.svg
+           :alt: Two plates joined along an axis through the points p0 and p1
+           :width: 240px
+    * - ``add_sliding_plane``
+
+        Keeps one point of a body in a plane with normal n. The point can slide within the plane, and the body can rotate about it.
+      - .. image:: /_static/img/joints/sliding_plane.svg
+           :alt: A body with one corner sliding in a plane
+           :width: 240px
+    * - ``add_fixed_body``
+
+        Fixes every degree of freedom, so the body cannot move or deform.
+      - .. image:: /_static/img/joints/fixed_body.svg
+           :alt: A body with all of its corners fixed to the world
+           :width: 240px
 
 Reading and Writing Scenes
 --------------------------
@@ -122,7 +164,12 @@ When the toolkit is built with ``IPC_TOOLKIT_WITH_GLTF=ON``, you can load a scen
             # ... build a Simulator and run it ...
             ipctk.write_gltf("animation.glb", bodies, sim.rigid_pose_history, dt)
 
-Each mesh node becomes a body. ``convert_planes`` turns any square made of two coplanar triangles (rectangles are not converted) into an infinite plane, which is a convenient way to author the ground. The file only holds geometry: set densities, body types, and initial velocities in code. ``python/examples/rigid.py`` is an interactive viewer that does all of this.
+Each mesh node becomes a body. ``convert_planes`` turns any square made of two coplanar triangles (rectangles are not converted) into an infinite plane, which is a convenient way to author the ground. The file only holds geometry: set densities, body types, and initial velocities in code. The interactive viewer does all of this:
+
+.. code-block:: sh
+
+    pip install ".[demo]"         # from the root of the repository
+    ipctk-rigid scene.glb         # or: python -m ipctk.demo.rigid scene.glb
 
 .. tip::
     PolySolve logs through its own logger, separate from the toolkit's. Use ``Settings.solver_log_level`` to control its verbosity.

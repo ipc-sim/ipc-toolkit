@@ -45,7 +45,7 @@ public:
     /// @param rest_positions A vector of vertex positions for each rigid body mesh.
     /// @param edges A vector of edge indices for each rigid body mesh.
     /// @param faces A vector of face indices for each rigid body mesh.
-    /// @param densities A vector of densities for each rigid body mesh.
+    /// @param densities A vector of densities for each rigid body mesh. A 3D mesh that is open or has no volume is weighed as a shell of thickness SHELL_THICKNESS.
     /// @param initial_poses A vector of initial poses for each rigid body mesh.
     /// @param convert_planes If true, any square mesh made of exactly two coplanar triangles will be converted to a plane.
     /// @param is_dof_fixed Optional per-body fixed-DOF flags (empty means all free).

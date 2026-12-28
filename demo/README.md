@@ -136,6 +136,12 @@ rebuilt between solves; `Settings::friction_iterations` controls the lagging:
 > (e.g. `1e-3`) so the solver cannot stop while the contact forces are
 > unbalanced.
 
+## Mass of open meshes
+
+A 3D triangle mesh that is open or has no volume has no well-defined solid mass,
+so we weigh it as a shell of thickness `rigid::SHELL_THICKNESS` (1 mm). To model
+a different thickness, scale the body's density.
+
 ## Static and kinematic bodies
 
 Each body has a `type` (`RigidBody::Type::{DYNAMIC, KINEMATIC, STATIC}`,
