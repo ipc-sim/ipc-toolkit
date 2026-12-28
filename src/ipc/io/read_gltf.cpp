@@ -49,6 +49,48 @@ namespace {
         return transform;
     }
 
+    /// @brief Whether i is a valid index into a list of the given size.
+    bool is_index(const int i, const size_t size)
+    {
+        return i >= 0 && size_t(i) < size;
+    }
+
+    /// @brief The accessor's first byte.
+    ///
+    /// We can't trust the file, and tinygltf doesn't check these ranges.
+    ///
+    /// @return nullptr unless all of the accessor's elements lie inside its
+    ///         buffer view, and the view inside its buffer.
+    const unsigned char* accessor_data(
+        const tinygltf::Model& model,
+        const tinygltf::Accessor& accessor,
+        const size_t element_size,
+        const size_t stride)
+    {
+        if (!is_index(accessor.bufferView, model.bufferViews.size())) {
+            return nullptr;
+        }
+        const tinygltf::BufferView& view =
+            model.bufferViews[accessor.bufferView];
+        if (!is_index(view.buffer, model.buffers.size())) {
+            return nullptr;
+        }
+        const std::vector<unsigned char>& data =
+            model.buffers[view.buffer].data;
+        // Written with subtractions and a division so nothing can overflow.
+        if (view.byteOffset > data.size()
+            || view.byteLength > data.size() - view.byteOffset
+            || accessor.byteOffset > view.byteLength) {
+            return nullptr;
+        }
+        const size_t available = view.byteLength - accessor.byteOffset;
+        if (accessor.count == 0 || element_size > available
+            || accessor.count - 1 > (available - element_size) / stride) {
+            return nullptr;
+        }
+        return data.data() + view.byteOffset + accessor.byteOffset;
+    }
+
     /// @brief Append one primitive's elements to (V, F, E).
     ///
     /// Triangles go to F and lines to E (points add vertices only). The
@@ -89,13 +131,15 @@ namespace {
 
         // --- 1. Vertices (POSITION) ---
         const auto position = primitive.attributes.find("POSITION");
-        if (position == primitive.attributes.end()) {
+        if (position == primitive.attributes.end()
+            || !is_index(position->second, model.accessors.size())) {
             logger().warn("[GLTF] skipping primitive without POSITION");
             return false;
         }
         const tinygltf::Accessor& vAccessor = model.accessors[position->second];
         if (vAccessor.componentType != TINYGLTF_COMPONENT_TYPE_FLOAT
-            || vAccessor.type != TINYGLTF_TYPE_VEC3 || vAccessor.bufferView < 0
+            || vAccessor.type != TINYGLTF_TYPE_VEC3
+            || !is_index(vAccessor.bufferView, model.bufferViews.size())
             || vAccessor.sparse.isSparse) {
             logger().warn(
                 "[GLTF] skipping primitive whose POSITION is not a dense float "
@@ -104,7 +148,6 @@ namespace {
         }
         const tinygltf::BufferView& vBufferView =
             model.bufferViews[vAccessor.bufferView];
-        const tinygltf::Buffer& vBuffer = model.buffers[vBufferView.buffer];
 
         // The stride is usually 3 floats, but interleaved data is larger.
         const int vByteStride = vAccessor.ByteStride(vBufferView);
@@ -112,11 +155,21 @@ namespace {
             logger().warn("[GLTF] skipping primitive with an invalid stride");
             return false;
         }
-        const unsigned char* vData =
-            &vBuffer.data[vBufferView.byteOffset + vAccessor.byteOffset];
+        const unsigned char* vData = accessor_data(
+            model, vAccessor, 3 * sizeof(float), size_t(vByteStride));
+        if (vData == nullptr) {
+            logger().warn(
+                "[GLTF] skipping primitive whose POSITION is out of bounds");
+            return false;
+        }
 
         // --- 2. Elements (INDICES) ---
         // An unindexed primitive lists each element's vertices in order.
+        if (primitive.indices >= 0
+            && !is_index(primitive.indices, model.accessors.size())) {
+            logger().warn("[GLTF] skipping primitive with invalid indices");
+            return false;
+        }
         const size_t num_indices = primitive.indices < 0
             ? vAccessor.count
             : model.accessors[primitive.indices].count;
@@ -128,42 +181,60 @@ namespace {
             return false;
         }
 
-        std::vector<int> indices(num_indices);
+        std::vector<int> indices;
         if (primitive.indices < 0) {
+            indices.resize(num_indices);
             std::iota(indices.begin(), indices.end(), 0);
         } else {
             const tinygltf::Accessor& iAccessor =
                 model.accessors[primitive.indices];
-            if (iAccessor.bufferView < 0) {
+            size_t component_size;
+            switch (iAccessor.componentType) {
+            case TINYGLTF_COMPONENT_TYPE_UNSIGNED_INT:
+                component_size = sizeof(uint32_t);
+                break;
+            case TINYGLTF_COMPONENT_TYPE_UNSIGNED_SHORT:
+                component_size = sizeof(uint16_t);
+                break;
+            case TINYGLTF_COMPONENT_TYPE_UNSIGNED_BYTE:
+                component_size = sizeof(uint8_t);
+                break;
+            default:
                 logger().warn(
-                    "[GLTF] skipping primitive whose indices have no buffer");
+                    "[GLTF] skipping primitive with index component type {}",
+                    iAccessor.componentType);
                 return false;
             }
-            const tinygltf::BufferView& iBufferView =
-                model.bufferViews[iAccessor.bufferView];
             const unsigned char* iData =
-                &model.buffers[iBufferView.buffer]
-                     .data[iBufferView.byteOffset + iAccessor.byteOffset];
+                accessor_data(model, iAccessor, component_size, component_size);
+            if (iData == nullptr) {
+                logger().warn(
+                    "[GLTF] skipping primitive whose indices are missing or "
+                    "out of bounds");
+                return false;
+            }
+            indices.resize(num_indices);
             for (size_t i = 0; i < num_indices; ++i) {
-                switch (iAccessor.componentType) {
-                case TINYGLTF_COMPONENT_TYPE_UNSIGNED_INT:
-                    indices[i] =
-                        int(reinterpret_cast<const uint32_t*>(iData)[i]);
+                uint32_t index;
+                switch (component_size) {
+                case sizeof(uint32_t):
+                    index = reinterpret_cast<const uint32_t*>(iData)[i];
                     break;
-                case TINYGLTF_COMPONENT_TYPE_UNSIGNED_SHORT:
-                    indices[i] =
-                        int(reinterpret_cast<const uint16_t*>(iData)[i]);
-                    break;
-                case TINYGLTF_COMPONENT_TYPE_UNSIGNED_BYTE:
-                    indices[i] = int(iData[i]);
+                case sizeof(uint16_t):
+                    index = reinterpret_cast<const uint16_t*>(iData)[i];
                     break;
                 default:
+                    index = iData[i];
+                    break;
+                }
+                if (index >= vAccessor.count) {
                     logger().warn(
-                        "[GLTF] skipping primitive with index component type "
-                        "{}",
-                        iAccessor.componentType);
+                        "[GLTF] skipping primitive with vertex index {} (it "
+                        "has {} vertices)",
+                        index, vAccessor.count);
                     return false;
                 }
+                indices[i] = int(index);
             }
         }
 
@@ -195,7 +266,8 @@ namespace {
 
     void process_node(
         const tinygltf::Model& model,
-        const tinygltf::Node& node,
+        const int node_index,
+        std::vector<bool>& visited,
         const Eigen::Affine3d& parent_transform,
         std::vector<Eigen::MatrixXd>& rest_positions,
         std::vector<Eigen::MatrixXi>& edges,
@@ -204,6 +276,16 @@ namespace {
         std::vector<Pose>& initial_poses,
         std::vector<std::string>& names)
     {
+        // A valid file is a forest, so we only reach a node twice if the file
+        // has a cycle or shared child, and a cycle would recurse forever.
+        if (!is_index(node_index, model.nodes.size()) || visited[node_index]) {
+            logger().warn(
+                "[GLTF] skipping invalid or repeated node {}", node_index);
+            return;
+        }
+        visited[node_index] = true;
+        const tinygltf::Node& node = model.nodes[node_index];
+
         // A node's transform is relative to its parent, so we accumulate the
         // world transform down the hierarchy.
         const Eigen::Affine3d transform =
@@ -217,6 +299,10 @@ namespace {
 
         if (node.mesh > -1 && zero_scale) {
             logger().info("Skipping zero-scale body: {}", node.name);
+        } else if (
+            node.mesh > -1 && !is_index(node.mesh, model.meshes.size())) {
+            logger().warn(
+                "[GLTF] skipping body {} with an invalid mesh", node.name);
         } else if (node.mesh > -1) {
             const tinygltf::Mesh& mesh = model.meshes[node.mesh];
             logger().info("Found Body: {} (Mesh: {})", node.name, mesh.name);
@@ -284,7 +370,7 @@ namespace {
         // Recursively process children (important for nested objects/stacks)
         for (int childIdx : node.children) {
             process_node(
-                model, model.nodes[childIdx], transform, rest_positions, edges,
+                model, childIdx, visited, transform, rest_positions, edges,
                 faces, densities, initial_poses, names);
         }
     }
@@ -357,9 +443,10 @@ std::pair<std::shared_ptr<RigidBodies>, std::vector<Pose>> read_gltf(
     std::vector<Pose> initial_poses;
     std::vector<std::string> names;
 
+    std::vector<bool> visited(model.nodes.size(), false);
     for (int nodeIdx : root_nodes(model)) {
         process_node(
-            model, model.nodes[nodeIdx], Eigen::Affine3d::Identity(),
+            model, nodeIdx, visited, Eigen::Affine3d::Identity(),
             rest_positions, edges, faces, densities, initial_poses, names);
     }
 

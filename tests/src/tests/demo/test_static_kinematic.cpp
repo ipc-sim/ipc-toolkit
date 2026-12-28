@@ -8,6 +8,7 @@
 
 #include <tests/utils.hpp>
 
+#include <ipc/collisions/normal/normal_collisions.hpp>
 #include <ipc/dynamics/affine/joints.hpp>
 #include <ipc/dynamics/rigid/rigid_bodies.hpp>
 #include <ipc/ipc.hpp> // has_intersections
@@ -427,4 +428,107 @@ TEST_CASE("Minimum separation distance", "[minimum_separation][simulator]")
     // barrier keeps the bodies at least dmin apart).
     CHECK(y_gap > y_touch + 0.5 * dmin);
     CHECK(y_gap == Catch::Approx(y_touch + dmin).margin(0.03));
+}
+
+TEST_CASE("Touching static bodies do not collide", "[static][simulator]")
+{
+    const auto mode = generate_mode();
+    CAPTURE(int(mode));
+
+    Eigen::MatrixXd V;
+    Eigen::MatrixXi E, F;
+    load_cube(V, E, F);
+
+    // Two static cubes touching each other and resting on the ground.
+    std::vector<Pose> initial_poses(2, Pose::identity(3));
+    initial_poses[0].position = Eigen::Vector3d(0, 0.5, 0);
+    initial_poses[1].position = Eigen::Vector3d(1, 0.5, 0);
+
+    auto bodies = RigidBodies::build_from_meshes(
+        { V, V }, { E, E }, { F, F }, { 1000.0, 1000.0 }, initial_poses);
+    (*bodies)[0].set_type(RigidBody::Type::STATIC);
+    (*bodies)[1].set_type(RigidBody::Type::STATIC);
+    bodies->planes.emplace_back(Eigen::Vector3d::UnitY(), 0);
+
+    Simulator::Settings settings;
+    settings.body_dynamics = mode;
+
+    Simulator sim(bodies, initial_poses, /*dt=*/0.01, settings);
+
+    REQUIRE(sim.run(/*t_end=*/0.05));
+    CHECK(sim.normal_collisions().size() == 0);
+}
+
+TEST_CASE("Body made kinematic after construction", "[kinematic][simulator]")
+{
+    const auto mode = generate_mode();
+    CAPTURE(int(mode));
+
+    Eigen::MatrixXd V;
+    Eigen::MatrixXi E, F;
+    load_cube(V, E, F);
+
+    std::vector<Pose> initial_poses(1, Pose::identity(3));
+    auto bodies = RigidBodies::build_from_meshes(
+        { V }, { E }, { F }, { 1000.0 }, initial_poses);
+
+    Simulator::Settings settings;
+    settings.body_dynamics = mode;
+
+    Simulator sim(bodies, initial_poses, /*dt=*/0.01, settings);
+    (*bodies)[0].set_type(RigidBody::Type::KINEMATIC);
+
+    REQUIRE(sim.run(/*t_end=*/0.05));
+    // It holds its (zero) prescribed velocity instead of falling.
+    CHECK(sim.poses()[0].position.y() == Catch::Approx(0).margin(1e-6));
+}
+
+TEST_CASE(
+    "Jointed body made static after construction is rejected",
+    "[static][joints][simulator]")
+{
+    Eigen::MatrixXd V;
+    Eigen::MatrixXi E, F;
+    load_cube(V, E, F);
+
+    std::vector<Pose> initial_poses(1, Pose::identity(3));
+    auto bodies = RigidBodies::build_from_meshes(
+        { V }, { E }, { F }, { 1000.0 }, initial_poses);
+
+    auto joints =
+        std::make_shared<affine::JointConstraints>(bodies, initial_poses);
+    joints->add_fixed_point(0, Eigen::Vector3d(0, 0.5, 0));
+
+    Simulator::Settings settings;
+    settings.body_dynamics = Simulator::BodyDynamics::AFFINE;
+
+    Simulator sim(bodies, initial_poses, joints, /*dt=*/0.01, settings);
+    REQUIRE(sim.step());
+
+    (*bodies)[0].convert_to_static();
+    CHECK_THROWS_AS(sim.step(), std::invalid_argument);
+
+    sim.reset();
+    CHECK(sim.step());
+}
+
+TEST_CASE("Gravity with too few components is rejected", "[simulator]")
+{
+    Eigen::MatrixXd V;
+    Eigen::MatrixXi E, F;
+    load_cube(V, E, F);
+
+    std::vector<Pose> initial_poses(1, Pose::identity(3));
+    auto bodies = RigidBodies::build_from_meshes(
+        { V }, { E }, { F }, { 1000.0 }, initial_poses);
+
+    Simulator::Settings settings;
+    Simulator sim(bodies, initial_poses, /*dt=*/0.01, settings);
+    CHECK_THROWS_AS(
+        sim.set_gravity(Eigen::Vector2d(0, -9.81)), std::invalid_argument);
+
+    settings.gravity = Eigen::Vector2d(0, -9.81);
+    CHECK_THROWS_AS(
+        Simulator(bodies, initial_poses, /*dt=*/0.01, settings),
+        std::invalid_argument);
 }

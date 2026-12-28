@@ -47,7 +47,7 @@ public:
     /// @param faces A vector of face indices for each rigid body mesh.
     /// @param densities A vector of densities for each rigid body mesh.
     /// @param initial_poses A vector of initial poses for each rigid body mesh.
-    /// @param convert_planes If true, any mesh with exactly two coplanar faces will be converted to a plane.
+    /// @param convert_planes If true, any square mesh made of exactly two coplanar triangles will be converted to a plane.
     /// @param is_dof_fixed Optional per-body fixed-DOF flags (empty means all free).
     /// @param names Optional per-body names (empty means auto-generated). Plane
     ///        bodies are pruned from the names alongside the geometry, and any

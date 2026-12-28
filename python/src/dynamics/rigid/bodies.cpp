@@ -16,6 +16,17 @@ using namespace ipc::rigid;
 
 PYBIND11_MAKE_OPAQUE(std::vector<Pose>)
 
+namespace {
+// The C++ accessors are unchecked, so we check here. Raising IndexError from
+// __getitem__ is also what ends Python's iteration over the bodies.
+void check_index(const size_t index, const size_t size)
+{
+    if (index >= size) {
+        throw py::index_error("index out of range");
+    }
+}
+} // namespace
+
 void define_rigid_bodies(py::module_& m)
 {
     // module_local(false): stl_bind types are module-local by default, which
@@ -128,16 +139,28 @@ void define_rigid_bodies(py::module_& m)
         .def_property_readonly("num_bodies", &RigidBodies::num_bodies)
         .def("__len__", &RigidBodies::num_bodies)
         .def(
-            "__getitem__", py::overload_cast<size_t>(&RigidBodies::operator[]),
+            "__getitem__",
+            [](RigidBodies& self, const size_t index) -> RigidBody& {
+                check_index(index, self.num_bodies());
+                return self[index];
+            },
             // reference_internal: return a live reference tied to the parent's
             // lifetime so mutations (e.g. body.type = STATIC) persist.
             py::return_value_policy::reference_internal, "index"_a)
         .def(
-            "vertex_to_body", &RigidBodies::vertex_to_body,
+            "vertex_to_body",
+            [](const RigidBodies& self, const size_t vertex_id) {
+                check_index(vertex_id, self.num_vertices());
+                return self.vertex_to_body(index_t(vertex_id));
+            },
             "Get the body index for a given collision-mesh vertex index.",
             "vertex_id"_a)
         .def(
-            "body_name", &RigidBodies::body_name,
+            "body_name",
+            [](const RigidBodies& self, const size_t index) {
+                check_index(index, self.num_bodies());
+                return self.body_name(index);
+            },
             "Get the name of the i-th rigid body.", "index"_a)
         .def(
             "body_index", &RigidBodies::body_index,
@@ -175,7 +198,7 @@ void define_rigid_bodies(py::module_& m)
 
          Parameters:
              filename: The input glTF filename.
-             convert_planes: Whether to convert plane primitives in the glTF file to infinite planes in the RigidBodies object. If false, plane primitives will be ignored.
+             convert_planes: Whether to convert square meshes made of two coplanar triangles into infinite planes. If false, they stay regular bodies.
              is_dof_fixed: Per-DOF fixed flags ([position | rotation]) keyed by node name. These are construction-time only, since fixing rotational DOFs changes the frame the inertia is expressed in.
              center_of_mass: Prescribed centers of mass keyed by node name, in the file's world coordinates. A body's pose and rotation then refer to this point instead of its computed center of mass (exact only for STATIC and KINEMATIC bodies, whose inertia does not enter the dynamics). Construction-time only, like is_dof_fixed.
 

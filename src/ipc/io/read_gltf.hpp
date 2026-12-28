@@ -31,7 +31,7 @@ struct Pose;
 /// the body at construction, so we take them here instead of through setters.
 ///
 /// @param filename The input glTF filename.
-/// @param convert_planes If true, any mesh with exactly two coplanar faces will be converted to a plane.
+/// @param convert_planes If true, any square mesh made of exactly two coplanar triangles will be converted to a plane.
 /// @param is_dof_fixed Per-DOF fixed flags ([position | rotation]) keyed by body name. Bodies not listed have all DOFs free.
 /// @param center_of_mass Prescribed centers of mass keyed by body name, in the file's world coordinates. Bodies not listed use the center of mass computed from their mesh. See RigidBody.
 /// @return A pair containing the RigidBodies object and a vector of initial poses for each body.

@@ -235,6 +235,10 @@ void compute_mass_properties(
         || !compute_mass_properties_3D(
             vertices, facets, density, total_mass, center, inertia)) {
         // If the mesh is not closed, fall back to lumped point masses.
+        logger().warn(
+            "mesh is open or inside-out, so we give each of its {} vertices "
+            "unit mass times the density; its mass depends on the tessellation",
+            vertices.rows());
         compute_mass_properties_lumped(
             vertices, Eigen::MatrixXi(0, 2), density, total_mass, center,
             inertia);

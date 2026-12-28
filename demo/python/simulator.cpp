@@ -172,8 +172,9 @@ void define_simulator(py::module_& m)
         .def_readwrite(
             "solver_log_level", &Simulator::Settings::solver_log_level,
             "Verbosity of PolySolve's own logger (separate from the "
-            "toolkit's logger; silenced by default -- lower to, e.g., "
-            "ipctk.debug to see the solver's per-iteration reports).");
+            "toolkit's logger; info by default, which includes its error-level "
+            "'Finished' reports). Raise to, e.g., ipctk.critical to silence it, "
+            "or lower to ipctk.debug for per-iteration reports.");
 
     simulator
         .def(

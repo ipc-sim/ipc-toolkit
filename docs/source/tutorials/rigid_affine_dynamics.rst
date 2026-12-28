@@ -122,7 +122,7 @@ When the toolkit is built with ``IPC_TOOLKIT_WITH_GLTF=ON``, you can load a scen
             # ... build a Simulator and run it ...
             ipctk.write_gltf("animation.glb", bodies, sim.rigid_pose_history, dt)
 
-Each mesh node becomes a body. ``convert_planes`` turns any mesh made of two coplanar triangles into an infinite plane, which is a convenient way to author the ground. The file only holds geometry: set densities, body types, and initial velocities in code. ``python/examples/rigid.py`` is an interactive viewer that does all of this.
+Each mesh node becomes a body. ``convert_planes`` turns any square made of two coplanar triangles (rectangles are not converted) into an infinite plane, which is a convenient way to author the ground. The file only holds geometry: set densities, body types, and initial velocities in code. ``python/examples/rigid.py`` is an interactive viewer that does all of this.
 
 .. tip::
     PolySolve logs through its own logger, separate from the toolkit's. Use ``Settings.solver_log_level`` to control its verbosity.

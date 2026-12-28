@@ -1,6 +1,7 @@
 #include "write_gltf.hpp"
 
 #include <ipc/dynamics/rigid/rigid_bodies.hpp>
+#include <ipc/utils/logger.hpp>
 
 #include <tiny_gltf.h>
 
@@ -26,10 +27,24 @@ bool write_gltf(
 
     using namespace tinygltf;
 
-    assert(bodies.dim() == 3);
+    if (bodies.dim() != 3 || poses.empty()) {
+        logger().error(
+            "[GLTF] writing requires 3D bodies and at least one step");
+        return false;
+    }
+    for (const std::vector<Pose>& step : poses) {
+        bool valid = step.size() == bodies.num_bodies();
+        for (const Pose& pose : step) {
+            valid &= pose.position.size() == 3 && pose.rotation.size() == 3;
+        }
+        if (!valid) {
+            logger().error("[GLTF] each step needs one 3D pose per body");
+            return false;
+        }
+    }
+
     size_t num_bodies = bodies.num_bodies();
     size_t num_planes = bodies.planes.size();
-    assert(poses.size() > 0);
     size_t num_steps = poses.size();
 
     // Each body's primitive: triangles when it has faces, otherwise its edges

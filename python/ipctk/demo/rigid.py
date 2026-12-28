@@ -137,12 +137,15 @@ def load_gltf_scene(path, config):
             "This ipctk build has no glTF support. Reconfigure it with "
             "-DIPC_TOOLKIT_WITH_GLTF=ON and rebuild."
         )
-    return ipctk.read_gltf(
+    bodies, poses = ipctk.read_gltf(
         path,
         convert_planes=config.get("convert_planes", True),
         is_dof_fixed=config.get("is_dof_fixed", {}),
         center_of_mass=config.get("center_of_mass", {}),
     )
+    if bodies is None:
+        sys.exit(f"Could not load any bodies from {path!r}.")
+    return bodies, poses
 
 
 def load_default_scene():

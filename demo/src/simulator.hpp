@@ -233,12 +233,12 @@ public:
         };
         /// @brief Verbosity of PolySolve's own logger (separate from the
         /// toolkit's logger).
-        /// @note Silenced by default: PolySolve logs a per-solve "Finished"
+        /// @note The default (info) is not silent: PolySolve logs a per-solve "Finished"
         /// report at *error* level whenever the stop was not the gradient
         /// criterion — i.e., on every velocity-criterion stop — and
-        /// per-iteration [timing] lines at debug. Lower this (e.g., to warn
-        /// or debug) to see them; solve failures are always reported through
-        /// the toolkit's logger regardless.
+        /// per-iteration [timing] lines at debug. Raise this to critical to
+        /// silence them; solve failures are always reported through the
+        /// toolkit's logger regardless.
         spdlog::level::level_enum solver_log_level = spdlog::level::info;
     };
 

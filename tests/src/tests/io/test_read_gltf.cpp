@@ -233,3 +233,83 @@ TEST_CASE(
     std::filesystem::remove(base);
     std::filesystem::remove(patched);
 }
+
+TEST_CASE("Read GLTF skips data that is out of range", "[io][rigid][gltf]")
+{
+    Eigen::MatrixXd V;
+    Eigen::MatrixXi E, F;
+    tests::load_mesh("cube.ply", V, E, F);
+
+    std::vector<Pose> initial_poses(1, Pose::identity(3));
+    auto bodies = RigidBodies::build_from_meshes(
+        { V }, { E }, { F }, { 1000.0 }, initial_poses);
+
+    const std::string filename =
+        (std::filesystem::temp_directory_path() / "ipctk_read_corrupt.gltf")
+            .string();
+    REQUIRE(write_gltf(
+        filename, *bodies, std::list<std::vector<Pose>> { initial_poses }, 0.01,
+        /*embed_buffers=*/true, /*write_binary=*/false));
+    nlohmann::json j;
+    {
+        std::ifstream f(filename);
+        f >> j;
+    }
+
+    // Accessor 0 holds the positions and accessor 1 the triangle indices.
+    const auto [pointer, value] = GENERATE(
+        table<const char*, int>({
+            { "/accessors/0/count", 1000000 },
+            { "/accessors/0/count", 2 }, // indices now exceed the vertices
+            { "/accessors/0/bufferView", 1000 },
+            { "/accessors/1/count", 3000000 },
+            { "/meshes/0/primitives/0/attributes/POSITION", 1000 },
+            { "/meshes/0/primitives/0/indices", 1000 },
+            { "/nodes/0/mesh", 1000 },
+        }));
+    CAPTURE(pointer, value);
+    j[nlohmann::json::json_pointer(pointer)] = value;
+    {
+        std::ofstream f(filename);
+        f << j.dump();
+    }
+
+    // Nothing readable is left, so there are no bodies to build.
+    CHECK(read_gltf(filename).first == nullptr);
+
+    std::filesystem::remove(filename);
+}
+
+TEST_CASE("Read GLTF terminates on a node cycle", "[io][rigid][gltf]")
+{
+    Eigen::MatrixXd V;
+    Eigen::MatrixXi E, F;
+    tests::load_mesh("cube.ply", V, E, F);
+
+    std::vector<Pose> initial_poses(1, Pose::identity(3));
+    auto bodies = RigidBodies::build_from_meshes(
+        { V }, { E }, { F }, { 1000.0 }, initial_poses);
+
+    const std::string filename =
+        (std::filesystem::temp_directory_path() / "ipctk_read_cycle.gltf")
+            .string();
+    REQUIRE(write_gltf(
+        filename, *bodies, std::list<std::vector<Pose>> { initial_poses }, 0.01,
+        /*embed_buffers=*/true, /*write_binary=*/false));
+    nlohmann::json j;
+    {
+        std::ifstream f(filename);
+        f >> j;
+    }
+    j["nodes"][0]["children"] = { 0, 1000 }; // itself and a missing node
+    {
+        std::ofstream f(filename);
+        f << j.dump();
+    }
+
+    const auto [bodies_in, poses_in] = read_gltf(filename);
+    REQUIRE(bodies_in != nullptr);
+    CHECK(bodies_in->num_bodies() == 1);
+
+    std::filesystem::remove(filename);
+}

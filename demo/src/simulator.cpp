@@ -146,7 +146,11 @@ Simulator::Simulator(
     assert(initial_poses.size() == m_bodies->num_bodies());
     assert(initial_velocities.size() == m_bodies->num_bodies());
 
-    if (m_settings.gravity.size() != m_bodies->dim()) {
+    if (m_settings.gravity.size() < m_bodies->dim()) {
+        throw std::invalid_argument(
+            "gravity has fewer components than the scene dimension");
+    }
+    if (m_settings.gravity.size() > m_bodies->dim()) {
         // The default gravity is 3D; truncate for 2D scenes.
         logger().debug(
             "truncating gravity to the scene dimension ({})", m_bodies->dim());
@@ -364,6 +368,10 @@ void Simulator::update_terms() { m_body_potentials->update(*m_bodies); }
 
 void Simulator::set_gravity(Eigen::ConstRef<VectorMax3d> gravity)
 {
+    if (gravity.size() < m_bodies->dim()) {
+        throw std::invalid_argument(
+            "gravity has fewer components than the scene dimension");
+    }
     m_settings.gravity = gravity;
     if (m_body_potentials) {
         m_body_potentials->set_gravity(gravity);
@@ -827,6 +835,21 @@ bool Simulator::step()
         }
     }
 
+    // Body types can change after construction, so we check them again.
+    for (size_t i = 0; i < m_bodies->num_bodies(); ++i) {
+        const rigid::RigidBody& body = (*m_bodies)[i];
+        if (body.type() == rigid::RigidBody::Type::KINEMATIC
+            && !m_kinematic_drivers[i].has_value()) {
+            m_kinematic_drivers[i] = KinematicDriver::velocity_driven();
+        }
+        if (has_joints() && (!body.is_dynamic() || body.is_dof_fixed().any())
+            && m_joints->is_body_constrained(i)) {
+            throw std::invalid_argument(
+                "Joints may not reference STATIC/KINEMATIC or fixed-DOF "
+                "bodies (use add_fixed_point/add_fixed_body instead)");
+        }
+    }
+
     initialize_step();
 
     // For the rigid model this maps the rotation matrices back to canonical
@@ -1263,6 +1286,9 @@ void Simulator::step_kinematic_bodies()
 void Simulator::set_kinematic_driver(
     const size_t body, const KinematicDriver& driver)
 {
+    if (body >= m_bodies->num_bodies()) {
+        throw std::out_of_range("kinematic driver body index is out of range");
+    }
     if ((*m_bodies)[body].type() != rigid::RigidBody::Type::KINEMATIC) {
         throw std::invalid_argument(
             "set_kinematic_driver requires the body to be KINEMATIC");

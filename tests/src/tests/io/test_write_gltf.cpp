@@ -88,3 +88,24 @@ TEST_CASE("Write and read glTF round-trip", "[io][gltf]")
 
     std::filesystem::remove(filename);
 }
+
+TEST_CASE("Writing glTF rejects mismatched poses", "[io][gltf]")
+{
+    Eigen::MatrixXd V;
+    Eigen::MatrixXi E, F;
+    tests::load_mesh("cube.ply", V, E, F);
+
+    std::vector<Pose> initial_poses(1, Pose::identity(3));
+    auto bodies = RigidBodies::build_from_meshes(
+        { V }, { E }, { F }, { 1000.0 }, initial_poses);
+
+    const std::string filename =
+        (std::filesystem::temp_directory_path() / "ipctk_invalid.glb").string();
+
+    const std::list<std::vector<Pose>> pose_history = GENERATE(
+        std::list<std::vector<Pose>> {},     // no steps
+        std::list<std::vector<Pose>> { {} }, // too few poses
+        std::list<std::vector<Pose>> { { Pose::identity(2) } }); // 2D pose
+
+    CHECK(!write_gltf(filename, *bodies, pose_history, 0.01));
+}

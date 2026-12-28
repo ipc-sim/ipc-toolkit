@@ -7,6 +7,7 @@
 #include <ipc/dynamics/rigid/rigid_bodies.hpp>
 #include <ipc/dynamics/rigid/rigid_candidates.hpp>
 
+#include <algorithm>
 #include <cassert>
 
 namespace ipc::demo {
@@ -20,6 +21,44 @@ Kinematics::Kinematics(const std::shared_ptr<const rigid::RigidBodies>& bodies)
 Kinematics::~Kinematics() = default;
 
 namespace {
+
+    /// @brief Drop candidates whose participants are all non-dynamic (analytic
+    /// planes included), as rigid::RigidCandidates does. Such a contact can
+    /// never be resolved, and touching fixtures would blow up the barrier.
+    void remove_non_dynamic_candidates(
+        const rigid::RigidBodies& bodies, Candidates& candidates)
+    {
+        const auto is_dynamic = [&bodies](const index_t vi) {
+            const rigid::RigidBody& body = bodies[bodies.vertex_to_body(vi)];
+            return body.is_dynamic() && !body.is_dof_fixed().all();
+        };
+        const Eigen::MatrixXi& E = bodies.edges();
+        const Eigen::MatrixXi& F = bodies.faces();
+
+        const auto remove = [](auto& list, const auto& is_unresolvable) {
+            list.erase(
+                std::remove_if(list.begin(), list.end(), is_unresolvable),
+                list.end());
+        };
+
+        // Each element belongs to one body, so its first vertex speaks for it.
+        remove(candidates.vv_candidates, [&](const auto& c) {
+            return !is_dynamic(c.vertex0_id) && !is_dynamic(c.vertex1_id);
+        });
+        remove(candidates.ev_candidates, [&](const auto& c) {
+            return !is_dynamic(E(c.edge_id, 0)) && !is_dynamic(c.vertex_id);
+        });
+        remove(candidates.ee_candidates, [&](const auto& c) {
+            return !is_dynamic(E(c.edge0_id, 0))
+                && !is_dynamic(E(c.edge1_id, 0));
+        });
+        remove(candidates.fv_candidates, [&](const auto& c) {
+            return !is_dynamic(F(c.face_id, 0)) && !is_dynamic(c.vertex_id);
+        });
+        remove(candidates.pv_candidates, [&](const auto& c) {
+            return !is_dynamic(c.vertex_id);
+        });
+    }
 
     /// @brief Rigid parameterization: x_i = [p; θ] (6-DOF in 3D with θ the
     /// rotation vector; 3-DOF in 2D with θ the scalar angle).
@@ -227,6 +266,7 @@ namespace {
         {
             m_candidates.build(
                 *m_bodies, world_vertices(x), inflation_radius, broad_phase);
+            remove_non_dynamic_candidates(*m_bodies, m_candidates);
         }
 
         void update_candidates(
@@ -238,6 +278,7 @@ namespace {
             m_candidates.build(
                 *m_bodies, world_vertices(x0), world_vertices(x1),
                 inflation_radius, broad_phase);
+            remove_non_dynamic_candidates(*m_bodies, m_candidates);
         }
 
         double max_step_size(
@@ -252,6 +293,7 @@ namespace {
 
             m_candidates.build(
                 *m_bodies, V0, V1, inflation_radius, broad_phase);
+            remove_non_dynamic_candidates(*m_bodies, m_candidates);
 
             // The per-iterate vertex trajectories are linear in the step
             // parameter, so linear CCD is exact [Lan et al. 2022, §4.1].
