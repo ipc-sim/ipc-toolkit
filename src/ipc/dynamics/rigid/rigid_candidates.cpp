@@ -23,7 +23,7 @@ namespace {
     bool responds_to_contact(const RigidBody& body)
     {
         const VectorMax6b& fixed = body.is_dof_fixed();
-        return body.is_dynamic() && !(fixed.size() > 0 && fixed.all());
+        return body.is_dynamic() && (fixed.size() == 0 || !fixed.all());
     }
 } // namespace
 
