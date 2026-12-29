@@ -10,10 +10,13 @@
 #include <igl/predicates/segment_segment_intersect.h>
 
 #include <algorithm>
+#include <cmath>
 #include <limits>
 
 #ifdef IPC_TOOLKIT_WITH_RATIONAL_INTERSECTION
 #include <rational/rational.hpp>
+#else
+#include <ipc/distance/exact_vector.hpp>
 #endif
 
 namespace ipc {
@@ -260,6 +263,49 @@ namespace {
 
 #ifndef IPC_TOOLKIT_WITH_RATIONAL_INTERSECTION
 namespace {
+    // Solve [a b c] * (u, v, t) = rhs by Cramer's rule after the
+    // predicates have certified a unique hit.
+    Eigen::Vector3d edge_triangle_coordinates(
+        Eigen::ConstRef<Eigen::Vector3d> e0,
+        Eigen::ConstRef<Eigen::Vector3d> e1,
+        Eigen::ConstRef<Eigen::Vector3d> t0,
+        Eigen::ConstRef<Eigen::Vector3d> t1,
+        Eigen::ConstRef<Eigen::Vector3d> t2)
+    {
+        const Eigen::Vector3d a = t1 - t0, b = t2 - t0;
+        const Eigen::Vector3d c = e0 - e1, rhs = e0 - t0;
+        const Eigen::Vector3d normal = a.cross(b);
+        const double det = normal.dot(c);
+
+        // Keep the double path only if every triple product in all four
+        // determinants is bounded by 8 * |det|. This limits cancellation
+        // in the ratios, without using a tolerance to classify the hit.
+        const double scale = std::max(
+            { a.lpNorm<Eigen::Infinity>(), b.lpNorm<Eigen::Infinity>(),
+              c.lpNorm<Eigen::Infinity>(), rhs.lpNorm<Eigen::Infinity>() });
+        if (std::abs(det) > scale * scale * scale / 8.0) {
+            const Eigen::Vector3d side = c.cross(rhs);
+            return Eigen::Vector3d(b.dot(side), -a.dot(side), normal.dot(rhs))
+                / det;
+        }
+
+        // Even the initial subtractions may have lost the crossing
+        // direction. Form the determinants from the original inputs.
+        init_exact_arithmetic();
+        const ExactVector3 origin = ExactVector3::from(t0.data(), 3);
+        const ExactVector3 start = ExactVector3::from(e0.data(), 3);
+        const ExactVector3 ea = ExactVector3::from(t1.data(), 3) - origin;
+        const ExactVector3 eb = ExactVector3::from(t2.data(), 3) - origin;
+        const ExactVector3 ec = start - ExactVector3::from(e1.data(), 3);
+        const ExactVector3 erhs = start - origin;
+        const ExactVector3 enormal = ea.cross(eb);
+        const ExactVector3 eside = ec.cross(erhs);
+        return Eigen::Vector3d(
+                   eb.dot(eside).estimate(), -ea.dot(eside).estimate(),
+                   enormal.dot(erhs).estimate())
+            / enormal.dot(ec).estimate();
+    }
+
     struct EdgeTriangleOrientations {
         bool intersects = false;
         bool is_degenerate = false;
@@ -293,9 +339,8 @@ namespace {
 
         if (res.ori1 == igl::Orientation::COPLANAR
             && res.ori2 == igl::Orientation::COPLANAR) {
-            // Degenerate: the edge is coplanar with the triangle (or the
-            // triangle is degenerate). Decide intersection exactly in 2D;
-            // coordinates are not uniquely defined here and stay NaN.
+            // Test coplanar and degenerate configurations for overlap.
+            // Leave the coordinates as NaN even for a single contact point.
             res.is_degenerate = true;
             res.intersects =
                 coplanar_edge_triangle_intersection(e0, e1, t0, t1, t2);
@@ -355,10 +400,7 @@ bool edge_triangle_intersection(
     double& v,
     double& t)
 {
-    // Seed the outputs so every return path leaves them deterministic. Paths
-    // that bail out early (or that cannot define the coordinates uniquely, as
-    // in the degenerate case below) leave them as NaN rather than
-    // indeterminate.
+    // Misses and all coplanar or degenerate cases leave the outputs as NaN.
     u = v = t = std::numeric_limits<double>::quiet_NaN();
 
 #ifdef IPC_TOOLKIT_WITH_RATIONAL_INTERSECTION
@@ -391,12 +433,7 @@ bool edge_triangle_intersection(
         return true;
     }
 
-    // Solve e0 - t0 = u*(t1-t0) + v*(t2-t0) + t*(e0-e1) for (u, v, t).
-    Eigen::Matrix3d M;
-    M.col(0) = t1 - t0;
-    M.col(1) = t2 - t0;
-    M.col(2) = e0 - e1;
-    const Eigen::Vector3d uvt = M.fullPivLu().solve(e0 - t0);
+    const Eigen::Vector3d uvt = edge_triangle_coordinates(e0, e1, t0, t1, t2);
 
     // Snap exact boundary predicates and clamp floating-point roundoff to the
     // valid simplex domain since intersection has already been certified.

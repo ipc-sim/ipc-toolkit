@@ -210,6 +210,32 @@ TEST_CASE("edge_triangle_intersection barycentric", "[intersections]")
         }
     }
 
+    SECTION("nearly coplanar crossing retains its hit location")
+    {
+        // In binary64 the offsets z - x - y are 2^-55 and -2^-54.
+        // Subtracting the endpoints in double loses the crossing direction.
+        const Eigen::Vector3d a(0.3, -0.1, 0.2), b(1.1, 0.2, 1.3);
+        const Eigen::Vector3d p(0, 0, 0), q(2, 0, 2), r(0, 2, 2);
+
+        for (const bool reverse : { false, true }) {
+            CAPTURE(reverse);
+            const auto& e0 = reverse ? b : a;
+            const auto& e1 = reverse ? a : b;
+            double u, v, t;
+            REQUIRE(edge_triangle_intersection(e0, e1, p, q, r, u, v, t));
+            CHECK(is_edge_intersecting_triangle(e0, e1, p, q, r));
+            CHECK_THAT(u, Catch::Matchers::WithinAbs(17.0 / 60.0, 1e-14));
+            CHECK(v == 0.0);
+            CHECK_THAT(
+                t,
+                Catch::Matchers::WithinAbs(
+                    reverse ? 2.0 / 3.0 : 1.0 / 3.0, 1e-14));
+            const Eigen::Vector3d p_tri = p + u * (q - p) + v * (r - p);
+            const Eigen::Vector3d p_edge = e0 + t * (e1 - e0);
+            CHECK((p_tri - p_edge).norm() < 1e-14);
+        }
+    }
+
     SECTION("vertex, edge, and endpoint-on-plane hits")
     {
         double u, v, t;

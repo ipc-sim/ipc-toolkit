@@ -26,12 +26,10 @@ bool is_edge_intersecting_triangle(
 /// intersections (the comparisons are inclusive), matching
 /// `is_edge_intersecting_triangle`.
 ///
-/// @note The out-parameters are only meaningful when this returns true, and
-/// are set to NaN otherwise. The one exception is a coplanar or degenerate
-/// configuration (edge coplanar with the triangle, or a degenerate triangle),
-/// where this returns true when the geometries intersect and false when they
-/// are disjoint, leaving the coordinates as NaN because they are not uniquely
-/// defined. Callers that need the hit point must check for NaN.
+/// @note A miss leaves all coordinates as NaN. For an edge coplanar with the
+/// triangle or a degenerate triangle, the result still indicates whether the
+/// geometries intersect, but all coordinates are NaN even when they meet at
+/// a single point. Callers that need the hit point must check for NaN.
 ///
 /// @param[in] e0,e1 Edge endpoints.
 /// @param[in] t0,t1,t2 Triangle vertices.

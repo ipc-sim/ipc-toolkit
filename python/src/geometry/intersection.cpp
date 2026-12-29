@@ -33,12 +33,10 @@ void define_intersection(py::module_& m)
         intersections.
 
         Note:
-            The coordinates are only meaningful when intersects is True, and are
-            NaN otherwise. The one exception is a coplanar or degenerate
-            configuration (edge coplanar with the triangle, or a degenerate
-            triangle), where this returns True when the geometries intersect and
-            False when they are disjoint, leaving the coordinates as NaN because
-            they are not uniquely defined.
+            A miss leaves all coordinates as NaN. For an edge coplanar with the
+            triangle or a degenerate triangle, the result still indicates whether
+            the geometries intersect, but all coordinates are NaN even when they
+            meet at a single point.
 
         Parameters:
             e0: Edge start point.
