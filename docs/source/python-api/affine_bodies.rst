@@ -14,8 +14,7 @@ Affine Pose
 Joint Constraints
 -----------------
 
-Linear equality constraints between bodies, as in `Chen et al. 2022, §4.1
-<https://doi.org/10.1145/3528223.3530076>`__.
+Linear equality constraints between bodies, as in :cite:t:`Chen2022Unified` (§4.1).
 
 .. autoclass:: ipctk.JointConstraints
 

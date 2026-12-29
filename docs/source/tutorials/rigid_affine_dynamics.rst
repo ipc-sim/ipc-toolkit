@@ -90,53 +90,107 @@ Each body also has a type, ``RigidBody::Type``, which defaults to ``DYNAMIC``. A
 
             bodies[0].type = ipctk.RigidBody.Type.STATIC
 
-A kinematic body moves with its initial velocity by default. To script its motion, attach a ``KinematicDriver`` with ``Simulator::set_kinematic_driver``.
+A kinematic body moves with its initial velocity by default. To script its motion, attach a ``KinematicDriver`` with ``Simulator::set_kinematic_driver``. A driver can also have a drive time, after which the body becomes static.
+
+You can also fix individual DOFs of a dynamic body with the ``is_dof_fixed`` mask of ``build_from_meshes``.
 
 .. _dynamics-joints:
 
 Joints
 ------
 
-Affine bodies can be connected with linear equality constraints on their DOFs, as in `Chen et al. 2022, §4.1 <https://doi.org/10.1145/3528223.3530076>`__. You add them to an :cpp:class:`ipc::affine::JointConstraints`. Pass the constraints to the ``Simulator`` constructor, and it enforces them exactly by a change of variables to a reduced set of coordinates. See ``python/examples/joints.py`` for a double pendulum.
+Affine bodies can be connected with linear equality constraints on their DOFs, as in :cite:t:`Chen2022Unified` (§4.1). You add them to an :cpp:class:`ipc::affine::JointConstraints`. Pass the constraints to the ``Simulator`` constructor, and it enforces them exactly by a change of variables to a reduced set of coordinates. See ``python/examples/joints.py`` for a double pendulum. A joint cannot reference a static, kinematic, or partially fixed body; to attach a body to the world, use ``add_fixed_point`` or ``add_fixed_body``.
 
-The orange dots in the diagrams are the anchor points, which you give in world space at the initial configuration.
+Joints are linear because a material point of an affine body is linear in the body's DOFs. A point with rest coordinates :math:`\bar{x}` on body :math:`i` is at
+
+.. math::
+    w_i(\bar{x}) = A_i \bar{x} + p_i.
+
+You give the anchor points in world space at the initial configuration, and we convert each one to the rest coordinates of the bodies it touches. Every joint then adds rows to one linear system :math:`C y = s`. Before the first step, Gaussian elimination with column pivoting turns this system into the change of variables :math:`y = U z`, where the first entries of :math:`z` are fixed, one per row. The solver only moves the rest, so the joints hold exactly at every Newton iteration. Redundant joints leave a row with no pivot, which raises an error.
+
+We can picture each affine body as a single *virtual tetrahedron*, as in the ABD paper `[Lan et al. 2022, §5.4] <https://doi.org/10.1145/3528223.3530064>`__. Its four vertices determine :math:`p` and :math:`A`, and we are free to place them anywhere in the body's rest space, so we put vertices at the anchor points. Each joint then fixes or ties together some vertices, as the Implementation column shows.
+
+The orange dots are the anchor points, and the hollow circles are vertices that stay free. :math:`v_k^a` is vertex :math:`k` of body :math:`a`'s tetrahedron, and :math:`v_k^0` is its initial world position. Row counts are for 3D, with 2D (where the tetrahedron is a triangle) in parentheses.
 
 .. list-table::
     :header-rows: 1
-    :widths: 60 40
+    :widths: 30 35 35
 
     * - Joint
       - Diagram
+      - Implementation
     * - ``add_point_connection``
 
         Glues a point of body A to a point of body B. Both bodies can still rotate about it.
       - .. image:: /_static/img/joints/point_connection.svg
            :alt: Two bodies sharing one point, about which they rotate
            :width: 240px
+      - .. image:: /_static/img/joints/point_connection_tet.svg
+           :alt: Two virtual tetrahedra sharing the vertex v1
+           :width: 240px
+
+        .. math::
+            v_1^a = v_1^b
+
+        The two tetrahedra share one vertex: 3 (2) rows.
     * - ``add_fixed_point``
 
         Pins one point of a body to the world. The body can swing about it.
       - .. image:: /_static/img/joints/fixed_point.svg
            :alt: A bar pinned at its top to the world, swinging like a pendulum
            :width: 240px
+      - .. image:: /_static/img/joints/fixed_point_tet.svg
+           :alt: A virtual tetrahedron with the vertex v1 fixed
+           :width: 240px
+
+        .. math::
+            v_1 = v_1^0
+
+        One vertex is fixed: 3 (2) rows.
     * - ``add_hinge``
 
         Connects two bodies at two points, so they can only rotate relative to each other about the axis through them (3D only).
       - .. image:: /_static/img/joints/hinge.svg
            :alt: Two plates joined along an axis through the points p0 and p1
            :width: 240px
+      - .. image:: /_static/img/joints/hinge_tet.svg
+           :alt: Two virtual tetrahedra sharing the edge from v1 to v2
+           :width: 240px
+
+        .. math::
+            v_1^a = v_1^b, \quad v_2^a = v_2^b
+
+        The two tetrahedra share the edge on the axis: 6 rows. A rigid hinge needs only 5. The sixth keeps the length of that edge the same on both bodies, which nearly rigid bodies satisfy anyway.
     * - ``add_sliding_plane``
 
         Keeps one point of a body in a plane with normal n. The point can slide within the plane, and the body can rotate about it.
       - .. image:: /_static/img/joints/sliding_plane.svg
            :alt: A body with one corner sliding in a plane
            :width: 240px
+      - .. image:: /_static/img/joints/sliding_plane_tet.svg
+           :alt: A virtual tetrahedron with the vertex v1 in a plane
+           :width: 240px
+
+        .. math::
+            n \cdot v_1 = n \cdot v_1^0
+
+        One vertex stays in the plane: 1 (1) row.
     * - ``add_fixed_body``
 
         Fixes every degree of freedom, so the body cannot move or deform.
       - .. image:: /_static/img/joints/fixed_body.svg
            :alt: A body with all of its corners fixed to the world
            :width: 240px
+      - .. image:: /_static/img/joints/fixed_body_tet.svg
+           :alt: A virtual tetrahedron with all four vertices fixed
+           :width: 240px
+
+        .. math::
+            v_i = v_i^0, \quad i = 1, \dots, 4
+
+        All four vertices are fixed: 12 (6) rows.
+
+We never build these tetrahedra in code. A vertex at rest coordinates :math:`\bar{x}_k` is at :math:`v_k = A \bar{x}_k + p`, which is linear in :math:`[p; \operatorname{vec}(A)]`, so we write each constraint on the DOFs directly and eliminate the constraints as in :cite:t:`Chen2022Unified`.
 
 Reading and Writing Scenes
 --------------------------
@@ -177,5 +231,4 @@ Each mesh node becomes a body. ``convert_planes`` turns any square made of two c
 Going Further
 -------------
 
-* The `demo README <https://github.com/ipc-sim/ipc-toolkit/tree/main/demo>`__ explains the design of the simulator in detail: the incremental potential and its scaling, how rigid and affine bodies share one formulation, and how the solver differs from the original Rigid IPC.
 * To build your own stepping loop, combine :cpp:class:`ipc::dynamics::BodyPotentials` (sums the body terms and applies the chain rule once), :cpp:class:`ipc::dynamics::BDF` (time integration), the barrier and friction potentials, and a solver of your choice. See the :doc:`../cpp-api/dynamics` and :doc:`../cpp-api/rigid_bodies` API pages.
