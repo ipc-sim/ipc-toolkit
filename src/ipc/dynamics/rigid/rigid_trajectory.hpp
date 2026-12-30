@@ -24,9 +24,6 @@ namespace ipc::rigid {
 /// ball of radius ‖x̄‖ about the rotation center, the deviation never exceeds
 /// 2‖x̄‖, which caps the bound for large rotations.
 ///
-/// See also: Redon et al. [2002], "Fast Continuous Collision Detection between
-/// Rigid Bodies."
-///
 /// @param radius Distance ‖x̄‖ of the point from the rotation center
 /// @param dtheta Norm of the rotation-vector change ‖δθ‖ over the interval
 /// @return Conservative bound on max_s ‖f(s) − l(s)‖
