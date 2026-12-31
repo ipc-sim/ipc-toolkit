@@ -1,0 +1,3136 @@
+
+
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+      
+      
+      
+        <link rel="prev" href="friction.html">
+      
+      
+        <link rel="next" href="intersections.html">
+      
+      
+      <link rel="icon" href="../_static/favicon.ico">
+    
+    
+      
+        <title>I/O - IPC Toolkit</title>
+      
+    
+    
+      
+        
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+        <link rel="stylesheet" type="text/css" href="../_static/sphinx_immaterial_theme.6efbe22605a23fcd6.min.css?v=b2ceb110" />
+        <link rel="stylesheet" type="text/css" href="../_static/graphviz.css?v=4ae1632d" />
+        <link rel="stylesheet" type="text/css" href="../_static/autoclasstoc.css?v=08871587" />
+        <link rel="stylesheet" type="text/css" href="../_static/css/custom.css?v=93eb8535" />
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="deep-purple" data-md-color-accent="deep-purple">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#gltf" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+      <div data-md-color-scheme="default" data-md-component="outdated" hidden>
+        
+      </div>
+    
+    
+      
+
+<header class="md-header" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../index.html" title="IPC Toolkit" class="md-header__button md-logo" aria-label="IPC Toolkit" data-md-component="logo">
+      <img src="../_static/hammer-wrench.svg" alt="logo">
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            IPC Toolkit
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              I/O
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="deep-purple" data-md-color-accent="deep-purple"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="deep-purple" data-md-color-accent="deep-purple"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12s-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      <label class="md-header__button md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+      </label>
+      <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+          <a href="javascript:void(0)" class="md-search__icon md-icon" title="Share" aria-label="Share" data-clipboard data-clipboard-text="" data-md-component="search-share" tabindex="-1">
+            
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11c.54.5 1.25.81 2.04.81a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3c0 .24.04.47.09.7L8.04 9.81C7.5 9.31 6.79 9 6 9a3 3 0 0 0-3 3 3 3 0 0 0 3 3c.79 0 1.5-.31 2.04-.81l7.12 4.15c-.05.21-.08.43-.08.66 0 1.61 1.31 2.91 2.92 2.91s2.92-1.3 2.92-2.91A2.92 2.92 0 0 0 18 16.08"/></svg>
+          </a>
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/ipc-sim/ipc-toolkit" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 496 512"><!--! Font Awesome Free 6.7.2 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2024 Fonticons, Inc.--><path d="M165.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M244.8 8C106.1 8 0 113.3 0 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C428.2 457.8 496 362.9 496 252 496 113.3 383.5 8 244.8 8M97.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+  </div>
+  <div class="md-source__repository">
+    ipc-sim/ipc-toolkit
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+      
+      
+        
+          
+            
+<nav class="md-tabs" aria-label="Tabs" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../index.html" class="md-tabs__link">
+        
+  
+    
+  
+  <span>About</span>
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../build/c%2B%2B.html" class="md-tabs__link">
+        
+  
+    
+  
+  <span>Build</span>
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../tutorials/getting_started.html" class="md-tabs__link">
+        
+  
+    
+  
+  <span>Tutorials</span>
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+    
+  
+  
+    <li class="md-tabs__item md-tabs__item--active">
+      <a href="index.html" class="md-tabs__link">
+        
+  
+    
+  
+  <span>C++ API</span>
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../python-api/index.html" class="md-tabs__link">
+        
+  
+    
+  
+  <span>Python API</span>
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../benchmarks/rigid_ipc.html" class="md-tabs__link">
+        
+  
+    
+  
+  <span>Benchmarks</span>
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../developers/contributing.html" class="md-tabs__link">
+        
+  
+    
+  
+  <span>Developers</span>
+
+      </a>
+    </li>
+  
+
+      
+    </ul>
+  </div>
+</nav>
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../index.html" title="IPC Toolkit" class="md-nav__button md-logo" aria-label="IPC Toolkit" data-md-component="logo">
+      <img src="../_static/hammer-wrench.svg" alt="logo">
+    </a>
+    IPC Toolkit
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/ipc-sim/ipc-toolkit" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 496 512"><!--! Font Awesome Free 6.7.2 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2024 Fonticons, Inc.--><path d="M165.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M244.8 8C106.1 8 0 113.3 0 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C428.2 457.8 496 362.9 496 252 496 113.3 383.5 8 244.8 8M97.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+  </div>
+  <div class="md-source__repository">
+    ipc-sim/ipc-toolkit
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_1" >
+        
+          
+          <label class="md-nav__link" for="__nav_1" id="__nav_1_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    <span>About</span>
+    
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_1_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_1">
+            <span class="md-nav__icon md-icon"></span>
+            <span>About</span>
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../index.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span title="/index.rst (reference label)"><span>Home</span></span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../about/why.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span title="/about/why.rst (reference label)"><span>Why the IPC Toolkit</span></span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../about/gallery.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span title="/about/gallery.rst (reference label)"><span>Gallery</span></span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../about/release_notes.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span title="/about/release_notes.rst (reference label)"><span>Release Notes</span></span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../about/license.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span title="/about/license.rst (reference label)"><span>License</span></span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../about/dependencies.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span title="/about/dependencies.rst (reference label)"><span>Dependencies</span></span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    <span>Build</span>
+    
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            <span>Build</span>
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../build/c%2B%2B.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span title="/build/c++.rst (reference label)"><span>C++ Library</span></span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../build/python.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span title="/build/python.rst (reference label)"><span>Python Bindings</span></span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    <span>Tutorials</span>
+    
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            <span>Tutorials</span>
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../tutorials/getting_started.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span title="/tutorials/getting_started.rst (reference label)"><span>Getting Started</span></span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../tutorials/advanced_friction.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span title="/tutorials/advanced_friction.rst (reference label)"><span>Advanced Friction</span></span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../tutorials/convergent.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span title="/tutorials/convergent.rst (reference label)"><span>Convergent Formulation</span></span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../tutorials/gcp.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span title="/tutorials/gcp.rst (reference label)"><span>Geometric Contact Potential</span></span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../tutorials/ogc.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span title="/tutorials/ogc.rst (reference label)"><span>Offset Geometric Contact</span></span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../tutorials/nonlinear_ccd.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span title="/tutorials/nonlinear_ccd.rst (reference label)"><span>Nonlinear CCD</span></span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../tutorials/adhesion.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span title="/tutorials/adhesion.rst (reference label)"><span>Adhesion</span></span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../tutorials/simulation.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span title="/tutorials/simulation.rst (reference label)"><span>Physical Simulation</span></span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../tutorials/rigid_affine_dynamics.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span title="/tutorials/rigid_affine_dynamics.rst (reference label)"><span>Rigid and Affine Body Dynamics</span></span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../tutorials/misc.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span title="/tutorials/misc.rst (reference label)"><span>Miscellaneous</span></span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../tutorials/faq.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span title="/tutorials/faq.rst (reference label)"><span>Frequently Asked Questions</span></span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../tutorials/references.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span title="/tutorials/references.rst (reference label)"><span>References</span></span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+        
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    <span>C++ API</span>
+    
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            <span>C++ API</span>
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="index.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span title="/cpp-api/index.rst (reference label)"><span>Index</span></span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="adhesion.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span title="/cpp-api/adhesion.rst (reference label)"><span>Adhesion</span></span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="affine_bodies.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span title="/cpp-api/affine_bodies.rst (reference label)"><span>Affine Bodies</span></span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="barrier/index.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span title="/cpp-api/barrier/index.rst (reference label)"><span>Barrier</span></span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="broad_phase.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span title="/cpp-api/broad_phase.rst (reference label)"><span>Broad Phase</span></span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="candidates.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span title="/cpp-api/candidates.rst (reference label)"><span>Candidates</span></span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="ccd.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span title="/cpp-api/ccd.rst (reference label)"><span>Continuous Collision Detection</span></span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="collision_mesh.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span title="/cpp-api/collision_mesh.rst (reference label)"><span>Collision Mesh</span></span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="distance.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span title="/cpp-api/distance.rst (reference label)"><span>Distance</span></span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="dynamics.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span title="/cpp-api/dynamics.rst (reference label)"><span>Dynamics</span></span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="esp.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span title="/cpp-api/esp.rst (reference label)"><span>Extremum-<wbr>Sum Potential</span></span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="friction.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span title="/cpp-api/friction.rst (reference label)"><span>Friction</span></span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    <span title="/cpp-api/io.rst (reference label)"><span>I/O</span></span>
+    
+  </span>
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="#" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span title="/cpp-api/io.rst (reference label)"><span>I/O</span></span>
+    
+  </span>
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary">
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#gltf" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span title="/cpp-api/io.rst#gltf (reference label)"><span>gl<wbr>TF</span></span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="glTF">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#_CPPv4N3ipc5rigid9read_gltfERKNSt6stringEKbRKNSt13unordered_mapINSt6stringE11VectorMax6bEERKNSt13unordered_mapINSt6stringE11VectorMax3dEE" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span title="/cpp-api/io.rst#_cppv4n3ipc5rigid9read_gltferknst6stringekbrknst13unordered_mapinst6stringe11vectormax6beerknst13unordered_mapinst6stringe11vectormax3dee (reference label)"><span>ipc::<wbr>rigid::<wbr>read_<wbr>gltf</span></span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="ipc::rigid::read_gltf">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#_CPPv4N3ipc5rigid9read_gltfERKNSt6stringEKbRKNSt13unordered_mapINSt6stringE11VectorMax6bEERKNSt13unordered_mapINSt6stringE11VectorMax3dEE-parameters" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>Parameters</span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Parameters">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#_CPPv4N3ipc5rigid9read_gltfERKNSt6stringEKbRKNSt13unordered_mapINSt6stringE11VectorMax6bEERKNSt13unordered_mapINSt6stringE11VectorMax3dEE-p-filename" class="md-nav__link">
+    
+      <span aria-label="C++ function parameter" class="objinfo-icon objinfo-icon__sub-data" title="C++ function parameter">p</span>
+    
+    <span class="md-ellipsis">
+      <span title="ipc::rigid::read_gltf::filename (C++ function parameter) — The input glTF filename."><span>filename</span></span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#_CPPv4N3ipc5rigid9read_gltfERKNSt6stringEKbRKNSt13unordered_mapINSt6stringE11VectorMax6bEERKNSt13unordered_mapINSt6stringE11VectorMax3dEE-p-convert_planes" class="md-nav__link">
+    
+      <span aria-label="C++ function parameter" class="objinfo-icon objinfo-icon__sub-data" title="C++ function parameter">p</span>
+    
+    <span class="md-ellipsis">
+      <span title="ipc::rigid::read_gltf::convert_planes (C++ function parameter) — If true, any square mesh made of exactly two coplanar triangles will be converted to a plane."><span>convert_<wbr>planes</span></span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#_CPPv4N3ipc5rigid9read_gltfERKNSt6stringEKbRKNSt13unordered_mapINSt6stringE11VectorMax6bEERKNSt13unordered_mapINSt6stringE11VectorMax3dEE-p-is_dof_fixed" class="md-nav__link">
+    
+      <span aria-label="C++ function parameter" class="objinfo-icon objinfo-icon__sub-data" title="C++ function parameter">p</span>
+    
+    <span class="md-ellipsis">
+      <span title="ipc::rigid::read_gltf::is_dof_fixed (C++ function parameter) — Per-DOF fixed flags ([position | rotation]) keyed by body name."><span>is_<wbr>dof_<wbr>fixed</span></span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#_CPPv4N3ipc5rigid9read_gltfERKNSt6stringEKbRKNSt13unordered_mapINSt6stringE11VectorMax6bEERKNSt13unordered_mapINSt6stringE11VectorMax3dEE-p-center_of_mass" class="md-nav__link">
+    
+      <span aria-label="C++ function parameter" class="objinfo-icon objinfo-icon__sub-data" title="C++ function parameter">p</span>
+    
+    <span class="md-ellipsis">
+      <span title="ipc::rigid::read_gltf::center_of_mass (C++ function parameter) — Prescribed centers of mass keyed by body name, in the file&#39;s world coordinates."><span>center_<wbr>of_<wbr>mass</span></span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#_CPPv4N3ipc5rigid9read_gltfERKNSt6stringEKbRKNSt13unordered_mapINSt6stringE11VectorMax6bEERKNSt13unordered_mapINSt6stringE11VectorMax3dEE-returns" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>Returns</span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#_CPPv4N3ipc5rigid10write_gltfERKNSt6stringERK11RigidBodiesRKNSt4listINSt6vectorI4PoseEEEEdbbb" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span title="/cpp-api/io.rst#_cppv4n3ipc5rigid10write_gltferknst6stringerk11rigidbodiesrknst4listinst6vectori4poseeeeedbbb (reference label)"><span>ipc::<wbr>rigid::<wbr>write_<wbr>gltf</span></span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="ipc::rigid::write_gltf">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#_CPPv4N3ipc5rigid10write_gltfERKNSt6stringERK11RigidBodiesRKNSt4listINSt6vectorI4PoseEEEEdbbb-parameters" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>Parameters</span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Parameters">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#_CPPv4N3ipc5rigid10write_gltfERKNSt6stringERK11RigidBodiesRKNSt4listINSt6vectorI4PoseEEEEdbbb-p-filename" class="md-nav__link">
+    
+      <span aria-label="C++ function parameter" class="objinfo-icon objinfo-icon__sub-data" title="C++ function parameter">p</span>
+    
+    <span class="md-ellipsis">
+      <span title="ipc::rigid::write_gltf::filename (C++ function parameter) — The output glTF filename."><span>filename</span></span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#_CPPv4N3ipc5rigid10write_gltfERKNSt6stringERK11RigidBodiesRKNSt4listINSt6vectorI4PoseEEEEdbbb-p-bodies" class="md-nav__link">
+    
+      <span aria-label="C++ function parameter" class="objinfo-icon objinfo-icon__sub-data" title="C++ function parameter">p</span>
+    
+    <span class="md-ellipsis">
+      <span title="ipc::rigid::write_gltf::bodies (C++ function parameter) — The rigid bodies to write."><span>bodies</span></span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#_CPPv4N3ipc5rigid10write_gltfERKNSt6stringERK11RigidBodiesRKNSt4listINSt6vectorI4PoseEEEEdbbb-p-poses" class="md-nav__link">
+    
+      <span aria-label="C++ function parameter" class="objinfo-icon objinfo-icon__sub-data" title="C++ function parameter">p</span>
+    
+    <span class="md-ellipsis">
+      <span title="ipc::rigid::write_gltf::poses (C++ function parameter) — A list of poses for each timestep."><span>poses</span></span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#_CPPv4N3ipc5rigid10write_gltfERKNSt6stringERK11RigidBodiesRKNSt4listINSt6vectorI4PoseEEEEdbbb-p-timestep" class="md-nav__link">
+    
+      <span aria-label="C++ function parameter" class="objinfo-icon objinfo-icon__sub-data" title="C++ function parameter">p</span>
+    
+    <span class="md-ellipsis">
+      <span title="ipc::rigid::write_gltf::timestep (C++ function parameter) — The time interval between each pose in seconds."><span>timestep</span></span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#_CPPv4N3ipc5rigid10write_gltfERKNSt6stringERK11RigidBodiesRKNSt4listINSt6vectorI4PoseEEEEdbbb-p-embed_buffers" class="md-nav__link">
+    
+      <span aria-label="C++ function parameter" class="objinfo-icon objinfo-icon__sub-data" title="C++ function parameter">p</span>
+    
+    <span class="md-ellipsis">
+      <span title="ipc::rigid::write_gltf::embed_buffers (C++ function parameter) — Whether to embed the binary buffers in the glTF file."><span>embed_<wbr>buffers</span></span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#_CPPv4N3ipc5rigid10write_gltfERKNSt6stringERK11RigidBodiesRKNSt4listINSt6vectorI4PoseEEEEdbbb-p-write_binary" class="md-nav__link">
+    
+      <span aria-label="C++ function parameter" class="objinfo-icon objinfo-icon__sub-data" title="C++ function parameter">p</span>
+    
+    <span class="md-ellipsis">
+      <span title="ipc::rigid::write_gltf::write_binary (C++ function parameter) — Whether to write a binary .glb file (true) or a text .gltf file (false)."><span>write_<wbr>binary</span></span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#_CPPv4N3ipc5rigid10write_gltfERKNSt6stringERK11RigidBodiesRKNSt4listINSt6vectorI4PoseEEEEdbbb-p-prettyPrint" class="md-nav__link">
+    
+      <span aria-label="C++ function parameter" class="objinfo-icon objinfo-icon__sub-data" title="C++ function parameter">p</span>
+    
+    <span class="md-ellipsis">
+      <span title="ipc::rigid::write_gltf::prettyPrint (C++ function parameter) — Whether to pretty-print the JSON content."><span>pretty<wbr>Print</span></span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#_CPPv4N3ipc5rigid10write_gltfERKNSt6stringERK11RigidBodiesRKNSt4listINSt6vectorI4PoseEEEEdbbb-returns" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>Returns</span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#obj" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span title="/cpp-api/io.rst#obj (reference label)"><span>OBJ</span></span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="OBJ">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#_CPPv4I0EN3ipc20write_candidates_objEvRNSt7ostreamEN5Eigen8ConstRefIN5Eigen8MatrixXdEEEN5Eigen8ConstRefIN5Eigen8MatrixXiEEEN5Eigen8ConstRefIN5Eigen8MatrixXiEEERK15CandidateVectorI9CandidateEKi" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span title="/cpp-api/io.rst#_cppv4i0en3ipc20write_candidates_objevrnst7ostreamen5eigen8constrefin5eigen8matrixxdeeen5eigen8constrefin5eigen8matrixxieeen5eigen8constrefin5eigen8matrixxieeerk15candidatevectori9candidateeki (reference label)"><span>ipc::<wbr>write_<wbr>candidates_<wbr>obj</span></span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#_CPPv4I0EN3ipc20write_candidates_objEbRKNSt6stringEN5Eigen8ConstRefIN5Eigen8MatrixXdEEEN5Eigen8ConstRefIN5Eigen8MatrixXiEEEN5Eigen8ConstRefIN5Eigen8MatrixXiEEERK15CandidateVectorI9CandidateE" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span title="/cpp-api/io.rst#_cppv4i0en3ipc20write_candidates_objebrknst6stringen5eigen8constrefin5eigen8matrixxdeeen5eigen8constrefin5eigen8matrixxieeen5eigen8constrefin5eigen8matrixxieeerk15candidatevectori9candidatee (reference label)"><span>ipc::<wbr>write_<wbr>candidates_<wbr>obj</span></span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="intersections.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span title="/cpp-api/intersections.rst (reference label)"><span>Intersections</span></span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="interval.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span title="/cpp-api/interval.rst (reference label)"><span>Interval Arithmetic</span></span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="normal_collisions.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span title="/cpp-api/normal_collisions.rst (reference label)"><span>Normal Collisions</span></span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="potentials/index.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span title="/cpp-api/potentials/index.rst (reference label)"><span>Potentials</span></span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="rigid_bodies.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span title="/cpp-api/rigid_bodies.rst (reference label)"><span>Rigid Bodies</span></span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="tangent.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span title="/cpp-api/tangent.rst (reference label)"><span>Tangent</span></span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="tangential_collisions.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span title="/cpp-api/tangential_collisions.rst (reference label)"><span>Tangential Collisions</span></span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="utils.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span title="/cpp-api/utils.rst (reference label)"><span>Utils</span></span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    <span>Python API</span>
+    
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            <span>Python API</span>
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../python-api/index.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span title="/python-api/index.rst (reference label)"><span>Index</span></span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../python-api/adhesion.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span title="/python-api/adhesion.rst (reference label)"><span>Adhesion</span></span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../python-api/affine_bodies.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span title="/python-api/affine_bodies.rst (reference label)"><span>Affine Bodies</span></span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../python-api/barrier.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span title="/python-api/barrier.rst (reference label)"><span>Barrier</span></span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../python-api/broad_phase.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span title="/python-api/broad_phase.rst (reference label)"><span>Broad Phase</span></span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../python-api/candidates.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span title="/python-api/candidates.rst (reference label)"><span>Candidates</span></span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../python-api/ccd.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span title="/python-api/ccd.rst (reference label)"><span>Continuous Collision Detection</span></span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../python-api/collision_mesh.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span title="/python-api/collision_mesh.rst (reference label)"><span>Collision Mesh</span></span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../python-api/demo.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span title="/python-api/demo.rst (reference label)"><span>Demo Simulator</span></span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../python-api/distance.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span title="/python-api/distance.rst (reference label)"><span>Distance</span></span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../python-api/esp.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span title="/python-api/esp.rst (reference label)"><span>Extremum-<wbr>Sum Potential</span></span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../python-api/friction.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span title="/python-api/friction.rst (reference label)"><span>Friction</span></span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../python-api/io.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span title="/python-api/io.rst (reference label)"><span>I/O</span></span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../python-api/intersections.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span title="/python-api/intersections.rst (reference label)"><span>Intersections</span></span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../python-api/interval.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span title="/python-api/interval.rst (reference label)"><span>Interval Arithmetic</span></span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../python-api/normal_collisions.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span title="/python-api/normal_collisions.rst (reference label)"><span>Normal Collisions</span></span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../python-api/potentials.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span title="/python-api/potentials.rst (reference label)"><span>Potentials</span></span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../python-api/rigid_bodies.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span title="/python-api/rigid_bodies.rst (reference label)"><span>Rigid Bodies</span></span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../python-api/tangent.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span title="/python-api/tangent.rst (reference label)"><span>Tangent</span></span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../python-api/tangential_collisions.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span title="/python-api/tangential_collisions.rst (reference label)"><span>Tangential Collisions</span></span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../python-api/utils.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span title="/python-api/utils.rst (reference label)"><span>Utils</span></span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    <span>Benchmarks</span>
+    
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            <span>Benchmarks</span>
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../benchmarks/rigid_ipc.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span title="/benchmarks/rigid_ipc.rst (reference label)"><span>Rigid IPC Comparison</span></span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7" >
+        
+          
+          <label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    <span>Developers</span>
+    
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7">
+            <span class="md-nav__icon md-icon"></span>
+            <span>Developers</span>
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../developers/contributing.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span title="/developers/contributing.rst (reference label)"><span>Contributing</span></span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../developers/style_guide.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span title="/developers/style_guide.rst (reference label)"><span>Style Guide</span></span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../developers/code_of_conduct.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span title="/developers/code_of_conduct.rst (reference label)"><span>Code of Conduct</span></span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../developers/tools.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span title="/developers/tools.rst (reference label)"><span>Tools for Developers</span></span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary">
+  
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#gltf" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span title="/cpp-api/io.rst#gltf (reference label)"><span>gl<wbr>TF</span></span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="glTF">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#_CPPv4N3ipc5rigid9read_gltfERKNSt6stringEKbRKNSt13unordered_mapINSt6stringE11VectorMax6bEERKNSt13unordered_mapINSt6stringE11VectorMax3dEE" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span title="/cpp-api/io.rst#_cppv4n3ipc5rigid9read_gltferknst6stringekbrknst13unordered_mapinst6stringe11vectormax6beerknst13unordered_mapinst6stringe11vectormax3dee (reference label)"><span>ipc::<wbr>rigid::<wbr>read_<wbr>gltf</span></span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="ipc::rigid::read_gltf">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#_CPPv4N3ipc5rigid9read_gltfERKNSt6stringEKbRKNSt13unordered_mapINSt6stringE11VectorMax6bEERKNSt13unordered_mapINSt6stringE11VectorMax3dEE-parameters" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>Parameters</span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Parameters">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#_CPPv4N3ipc5rigid9read_gltfERKNSt6stringEKbRKNSt13unordered_mapINSt6stringE11VectorMax6bEERKNSt13unordered_mapINSt6stringE11VectorMax3dEE-p-filename" class="md-nav__link">
+    
+      <span aria-label="C++ function parameter" class="objinfo-icon objinfo-icon__sub-data" title="C++ function parameter">p</span>
+    
+    <span class="md-ellipsis">
+      <span title="ipc::rigid::read_gltf::filename (C++ function parameter) — The input glTF filename."><span>filename</span></span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#_CPPv4N3ipc5rigid9read_gltfERKNSt6stringEKbRKNSt13unordered_mapINSt6stringE11VectorMax6bEERKNSt13unordered_mapINSt6stringE11VectorMax3dEE-p-convert_planes" class="md-nav__link">
+    
+      <span aria-label="C++ function parameter" class="objinfo-icon objinfo-icon__sub-data" title="C++ function parameter">p</span>
+    
+    <span class="md-ellipsis">
+      <span title="ipc::rigid::read_gltf::convert_planes (C++ function parameter) — If true, any square mesh made of exactly two coplanar triangles will be converted to a plane."><span>convert_<wbr>planes</span></span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#_CPPv4N3ipc5rigid9read_gltfERKNSt6stringEKbRKNSt13unordered_mapINSt6stringE11VectorMax6bEERKNSt13unordered_mapINSt6stringE11VectorMax3dEE-p-is_dof_fixed" class="md-nav__link">
+    
+      <span aria-label="C++ function parameter" class="objinfo-icon objinfo-icon__sub-data" title="C++ function parameter">p</span>
+    
+    <span class="md-ellipsis">
+      <span title="ipc::rigid::read_gltf::is_dof_fixed (C++ function parameter) — Per-DOF fixed flags ([position | rotation]) keyed by body name."><span>is_<wbr>dof_<wbr>fixed</span></span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#_CPPv4N3ipc5rigid9read_gltfERKNSt6stringEKbRKNSt13unordered_mapINSt6stringE11VectorMax6bEERKNSt13unordered_mapINSt6stringE11VectorMax3dEE-p-center_of_mass" class="md-nav__link">
+    
+      <span aria-label="C++ function parameter" class="objinfo-icon objinfo-icon__sub-data" title="C++ function parameter">p</span>
+    
+    <span class="md-ellipsis">
+      <span title="ipc::rigid::read_gltf::center_of_mass (C++ function parameter) — Prescribed centers of mass keyed by body name, in the file&#39;s world coordinates."><span>center_<wbr>of_<wbr>mass</span></span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#_CPPv4N3ipc5rigid9read_gltfERKNSt6stringEKbRKNSt13unordered_mapINSt6stringE11VectorMax6bEERKNSt13unordered_mapINSt6stringE11VectorMax3dEE-returns" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>Returns</span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#_CPPv4N3ipc5rigid10write_gltfERKNSt6stringERK11RigidBodiesRKNSt4listINSt6vectorI4PoseEEEEdbbb" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span title="/cpp-api/io.rst#_cppv4n3ipc5rigid10write_gltferknst6stringerk11rigidbodiesrknst4listinst6vectori4poseeeeedbbb (reference label)"><span>ipc::<wbr>rigid::<wbr>write_<wbr>gltf</span></span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="ipc::rigid::write_gltf">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#_CPPv4N3ipc5rigid10write_gltfERKNSt6stringERK11RigidBodiesRKNSt4listINSt6vectorI4PoseEEEEdbbb-parameters" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>Parameters</span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Parameters">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#_CPPv4N3ipc5rigid10write_gltfERKNSt6stringERK11RigidBodiesRKNSt4listINSt6vectorI4PoseEEEEdbbb-p-filename" class="md-nav__link">
+    
+      <span aria-label="C++ function parameter" class="objinfo-icon objinfo-icon__sub-data" title="C++ function parameter">p</span>
+    
+    <span class="md-ellipsis">
+      <span title="ipc::rigid::write_gltf::filename (C++ function parameter) — The output glTF filename."><span>filename</span></span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#_CPPv4N3ipc5rigid10write_gltfERKNSt6stringERK11RigidBodiesRKNSt4listINSt6vectorI4PoseEEEEdbbb-p-bodies" class="md-nav__link">
+    
+      <span aria-label="C++ function parameter" class="objinfo-icon objinfo-icon__sub-data" title="C++ function parameter">p</span>
+    
+    <span class="md-ellipsis">
+      <span title="ipc::rigid::write_gltf::bodies (C++ function parameter) — The rigid bodies to write."><span>bodies</span></span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#_CPPv4N3ipc5rigid10write_gltfERKNSt6stringERK11RigidBodiesRKNSt4listINSt6vectorI4PoseEEEEdbbb-p-poses" class="md-nav__link">
+    
+      <span aria-label="C++ function parameter" class="objinfo-icon objinfo-icon__sub-data" title="C++ function parameter">p</span>
+    
+    <span class="md-ellipsis">
+      <span title="ipc::rigid::write_gltf::poses (C++ function parameter) — A list of poses for each timestep."><span>poses</span></span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#_CPPv4N3ipc5rigid10write_gltfERKNSt6stringERK11RigidBodiesRKNSt4listINSt6vectorI4PoseEEEEdbbb-p-timestep" class="md-nav__link">
+    
+      <span aria-label="C++ function parameter" class="objinfo-icon objinfo-icon__sub-data" title="C++ function parameter">p</span>
+    
+    <span class="md-ellipsis">
+      <span title="ipc::rigid::write_gltf::timestep (C++ function parameter) — The time interval between each pose in seconds."><span>timestep</span></span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#_CPPv4N3ipc5rigid10write_gltfERKNSt6stringERK11RigidBodiesRKNSt4listINSt6vectorI4PoseEEEEdbbb-p-embed_buffers" class="md-nav__link">
+    
+      <span aria-label="C++ function parameter" class="objinfo-icon objinfo-icon__sub-data" title="C++ function parameter">p</span>
+    
+    <span class="md-ellipsis">
+      <span title="ipc::rigid::write_gltf::embed_buffers (C++ function parameter) — Whether to embed the binary buffers in the glTF file."><span>embed_<wbr>buffers</span></span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#_CPPv4N3ipc5rigid10write_gltfERKNSt6stringERK11RigidBodiesRKNSt4listINSt6vectorI4PoseEEEEdbbb-p-write_binary" class="md-nav__link">
+    
+      <span aria-label="C++ function parameter" class="objinfo-icon objinfo-icon__sub-data" title="C++ function parameter">p</span>
+    
+    <span class="md-ellipsis">
+      <span title="ipc::rigid::write_gltf::write_binary (C++ function parameter) — Whether to write a binary .glb file (true) or a text .gltf file (false)."><span>write_<wbr>binary</span></span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#_CPPv4N3ipc5rigid10write_gltfERKNSt6stringERK11RigidBodiesRKNSt4listINSt6vectorI4PoseEEEEdbbb-p-prettyPrint" class="md-nav__link">
+    
+      <span aria-label="C++ function parameter" class="objinfo-icon objinfo-icon__sub-data" title="C++ function parameter">p</span>
+    
+    <span class="md-ellipsis">
+      <span title="ipc::rigid::write_gltf::prettyPrint (C++ function parameter) — Whether to pretty-print the JSON content."><span>pretty<wbr>Print</span></span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#_CPPv4N3ipc5rigid10write_gltfERKNSt6stringERK11RigidBodiesRKNSt4listINSt6vectorI4PoseEEEEdbbb-returns" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span>Returns</span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#obj" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span title="/cpp-api/io.rst#obj (reference label)"><span>OBJ</span></span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="OBJ">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#_CPPv4I0EN3ipc20write_candidates_objEvRNSt7ostreamEN5Eigen8ConstRefIN5Eigen8MatrixXdEEEN5Eigen8ConstRefIN5Eigen8MatrixXiEEEN5Eigen8ConstRefIN5Eigen8MatrixXiEEERK15CandidateVectorI9CandidateEKi" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span title="/cpp-api/io.rst#_cppv4i0en3ipc20write_candidates_objevrnst7ostreamen5eigen8constrefin5eigen8matrixxdeeen5eigen8constrefin5eigen8matrixxieeen5eigen8constrefin5eigen8matrixxieeerk15candidatevectori9candidateeki (reference label)"><span>ipc::<wbr>write_<wbr>candidates_<wbr>obj</span></span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#_CPPv4I0EN3ipc20write_candidates_objEbRKNSt6stringEN5Eigen8ConstRefIN5Eigen8MatrixXdEEEN5Eigen8ConstRefIN5Eigen8MatrixXiEEEN5Eigen8ConstRefIN5Eigen8MatrixXiEEERK15CandidateVectorI9CandidateE" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span title="/cpp-api/io.rst#_cppv4i0en3ipc20write_candidates_objebrknst6stringen5eigen8constrefin5eigen8matrixxdeeen5eigen8constrefin5eigen8matrixxieeen5eigen8constrefin5eigen8matrixxieeerk15candidatevectori9candidatee (reference label)"><span>ipc::<wbr>write_<wbr>candidates_<wbr>obj</span></span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              <article class="md-content__inner md-typeset" role="main">
+                
+                
+                  
+
+
+<h1 id="i-o">I/O<a class="headerlink" href="#i-o" title="Link to this heading">¶</a></h1>
+<h2 id="gltf">glTF<a class="headerlink" href="#gltf" title="Link to this heading">¶</a></h2>
+<p>Reading and writing glTF scenes requires building with the
+<code class="docutils literal notranslate"><span class="pre">IPC_TOOLKIT_WITH_GLTF</span></code> CMake option.</p>
+<dl class="cpp function objdesc">
+<dt class="sig sig-object highlight cpp" id="_CPPv4N3ipc5rigid9read_gltfERKNSt6stringEKbRKNSt13unordered_mapINSt6stringE11VectorMax6bEERKNSt13unordered_mapINSt6stringE11VectorMax3dEE">
+<span class="n">std</span><span class="p">::</span><span class="n">pair</span><span class="p">&lt;</span><span class="n">std</span><span class="p">::</span><span class="n">shared_ptr</span><span class="p">&lt;</span><a class="desctype reference internal" href="rigid_bodies.html#_CPPv4N3ipc5rigid11RigidBodiesE" title="ipc::rigid::RigidBodies (C++ class) — Inheritance diagram for ipc::rigid::RigidBodies:"><span class="n">RigidBodies</span></a><span class="p">&gt;</span><span class="p">,</span><span class="w">&nbsp;</span><span class="n">std</span><span class="p">::</span><span class="n">vector</span><span class="p">&lt;</span><a class="desctype reference internal" href="rigid_bodies.html#_CPPv4N3ipc5rigid4PoseE" title="ipc::rigid::Pose (C++ class) — Default constructor."><span class="n">Pose</span></a><span class="p">&gt;</span><span class="p">&gt;</span><span class="w"><br></span><span class="sig-prename descclassname"><span class="n">ipc</span><span class="p">::</span><span class="n">rigid</span><span class="p">::</span></span><span class="sig-name descname"><span class="n">read_gltf</span></span><span class="p">(</span><span><span class="k">const</span><span class="w">&nbsp;</span><span class="n">std</span><span class="p">::</span><span class="n">string</span><span class="w">&amp;&nbsp;</span><a class="n sig-param reference internal" href="#_CPPv4N3ipc5rigid9read_gltfERKNSt6stringEKbRKNSt13unordered_mapINSt6stringE11VectorMax6bEERKNSt13unordered_mapINSt6stringE11VectorMax3dEE-p-filename" title="ipc::rigid::read_gltf::filename (C++ function parameter) — The input glTF filename."><span class="n sig-param">filename</span></a></span><span class="p">,<br>&nbsp;&nbsp;&nbsp;&nbsp;</span><span><span class="k">const</span><span class="w">&nbsp;</span><span class="kt">bool</span><span class="w">&nbsp;</span><a class="n sig-param reference internal" href="#_CPPv4N3ipc5rigid9read_gltfERKNSt6stringEKbRKNSt13unordered_mapINSt6stringE11VectorMax6bEERKNSt13unordered_mapINSt6stringE11VectorMax3dEE-p-convert_planes" title="ipc::rigid::read_gltf::convert_planes (C++ function parameter) — If true, any square mesh made of exactly two coplanar triangles will be converted to a plane."><span class="n sig-param">convert_planes</span></a><span class="w">&nbsp;</span><span class="p">=</span><span class="w">&nbsp;</span><span class="k">false</span></span><span class="p">,<br>&nbsp;&nbsp;&nbsp;&nbsp;</span><span><span class="k">const</span><span class="w">&nbsp;</span><span class="n">std</span><span class="p">::</span><span class="n">unordered_map</span><span class="p">&lt;</span><span class="n">std</span><span class="p">::</span><span class="n">string</span><span class="p">,</span><span class="w">&nbsp;</span><a class="desctype reference internal" href="utils.html#_CPPv411VectorMax6b" title="VectorMax6b (C++ type) — A dynamic size matrix with a fixed maximum size of 6×1."><span class="n">VectorMax6b</span></a><span class="p">&gt;&amp;</span><span class="w">&nbsp;</span><a class="n sig-param reference internal" href="#_CPPv4N3ipc5rigid9read_gltfERKNSt6stringEKbRKNSt13unordered_mapINSt6stringE11VectorMax6bEERKNSt13unordered_mapINSt6stringE11VectorMax3dEE-p-is_dof_fixed" title="ipc::rigid::read_gltf::is_dof_fixed (C++ function parameter) — Per-DOF fixed flags ([position | rotation]) keyed by body name."><span class="n sig-param">is_dof_fixed</span></a><span class="w"><br>&nbsp;&nbsp;&nbsp;&nbsp;</span><span class="p">=</span><span class="w">&nbsp;</span><span class="p">{</span><span class="p">}</span></span><span class="p">,<br>&nbsp;&nbsp;&nbsp;&nbsp;</span><span><span class="k">const</span><span class="w">&nbsp;</span><span class="n">std</span><span class="p">::</span><span class="n">unordered_map</span><span class="p">&lt;</span><span class="n">std</span><span class="p">::</span><span class="n">string</span><span class="p">,</span><span class="w">&nbsp;</span><a class="desctype reference internal" href="utils.html#_CPPv411VectorMax3d" title="VectorMax3d (C++ type) — A dynamic size matrix with a fixed maximum size of 3×1."><span class="n">VectorMax3d</span></a><span class="p">&gt;&amp;<br></span><span class="w">&nbsp;</span><span class="p">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span><a class="n sig-param reference internal" href="#_CPPv4N3ipc5rigid9read_gltfERKNSt6stringEKbRKNSt13unordered_mapINSt6stringE11VectorMax6bEERKNSt13unordered_mapINSt6stringE11VectorMax3dEE-p-center_of_mass" title="ipc::rigid::read_gltf::center_of_mass (C++ function parameter) — Prescribed centers of mass keyed by body name, in the file's world coordinates."><span class="n sig-param">center_of_mass</span></a><span class="w"><br>&nbsp;&nbsp;&nbsp;&nbsp;</span><span class="p">=</span><span class="w">&nbsp;</span><span class="p">{</span><span class="p">}</span></span><span class="p">);</span><a class="headerlink" href="#_CPPv4N3ipc5rigid9read_gltfERKNSt6stringEKbRKNSt13unordered_mapINSt6stringE11VectorMax6bEERKNSt13unordered_mapINSt6stringE11VectorMax3dEE" title="Link to this definition">¶</a></dt>
+<dd><p>Read a rigid body scene from a glTF file and return a <a class="reference internal" href="rigid_bodies.html#classipc_1_1rigid_1_1_rigid_bodies"><span class="std std-ref">RigidBodies</span></a> object. </p>
+<p>We only read geometry: each mesh node becomes a body named after its node (or mesh), made unique with <a class="reference internal" href="rigid_bodies.html#classipc_1_1rigid_1_1_rigid_bodies_1a4e7a429d4f9c62c5dd794c54c4b253db"><span class="std std-ref">RigidBodies::make_unique_names</span></a> over the mesh nodes in file order. A node’s world transform composes its ancestors’ transforms (TRS or matrix); its rotation becomes the body’s pose and the remaining stretch (scale, plus any shear) is baked into the rest positions. All triangle, line, and point primitives of a mesh are merged into one body (lines become codimensional edges), and nodes scaled to zero are skipped. Every body gets a default density of 1000; set physical properties on the returned bodies.</p>
+<p>The exceptions are <code class="docutils literal notranslate"><span class="pre">is_dof_fixed</span></code> and <code class="docutils literal notranslate"><span class="pre">center_of_mass</span></code>. Fixing exactly two rotational DOFs changes the frame a body’s inertia is expressed in, and a prescribed center of mass moves the body’s origin; both are baked into the body at construction, so we take them here instead of through setters.</p>
+<dl class="field-list simple">
+<dt class="field-odd" id="_CPPv4N3ipc5rigid9read_gltfERKNSt6stringEKbRKNSt13unordered_mapINSt6stringE11VectorMax6bEERKNSt13unordered_mapINSt6stringE11VectorMax3dEE-parameters">Parameters<span class="colon">:</span><a class="headerlink" href="#_CPPv4N3ipc5rigid9read_gltfERKNSt6stringEKbRKNSt13unordered_mapINSt6stringE11VectorMax6bEERKNSt13unordered_mapINSt6stringE11VectorMax3dEE-parameters" title="Permalink to this headline">¶</a></dt>
+<dd class="field-odd"><dl class="simple api-field highlight">
+<dt id="_CPPv4N3ipc5rigid9read_gltfERKNSt6stringEKbRKNSt13unordered_mapINSt6stringE11VectorMax6bEERKNSt13unordered_mapINSt6stringE11VectorMax3dEE-p-filename"><span class="k">const</span><span class="w"> </span><span class="n">std</span><span class="p">::</span><span class="n">string</span><span class="w"> </span><span class="p">&amp;</span><span class="n sig-param sig-name">filename</span><a class="headerlink" href="#_CPPv4N3ipc5rigid9read_gltfERKNSt6stringEKbRKNSt13unordered_mapINSt6stringE11VectorMax6bEERKNSt13unordered_mapINSt6stringE11VectorMax3dEE-p-filename" title="Permalink to this definition">¶</a></dt><dd><p>The input glTF filename. </p>
+</dd>
+<dt id="_CPPv4N3ipc5rigid9read_gltfERKNSt6stringEKbRKNSt13unordered_mapINSt6stringE11VectorMax6bEERKNSt13unordered_mapINSt6stringE11VectorMax3dEE-p-convert_planes"><span class="k">const</span><span class="w"> </span><span class="kt">bool</span><span class="w"> </span><span class="n sig-param sig-name">convert_planes</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="k">false</span><a class="headerlink" href="#_CPPv4N3ipc5rigid9read_gltfERKNSt6stringEKbRKNSt13unordered_mapINSt6stringE11VectorMax6bEERKNSt13unordered_mapINSt6stringE11VectorMax3dEE-p-convert_planes" title="Permalink to this definition">¶</a></dt><dd><p>If true, any square mesh made of exactly two coplanar triangles will be converted to a plane. </p>
+</dd>
+<dt id="_CPPv4N3ipc5rigid9read_gltfERKNSt6stringEKbRKNSt13unordered_mapINSt6stringE11VectorMax6bEERKNSt13unordered_mapINSt6stringE11VectorMax3dEE-p-is_dof_fixed"><span class="k">const</span><span class="w"> </span><span class="n">std</span><span class="p">::</span><span class="n">unordered_map</span><span class="p">&lt;</span><span class="n">std</span><span class="p">::</span><span class="n">string</span><span class="p">,</span><span class="w"> </span><a class="desctype reference internal" href="utils.html#_CPPv411VectorMax6b" title="VectorMax6b (C++ type) — A dynamic size matrix with a fixed maximum size of 6×1."><span class="n">VectorMax6b</span></a><span class="p">&gt;</span><span class="w"> </span><span class="p">&amp;</span><span class="n sig-param sig-name">is_dof_fixed</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="p">{</span><span class="p">}</span><a class="headerlink" href="#_CPPv4N3ipc5rigid9read_gltfERKNSt6stringEKbRKNSt13unordered_mapINSt6stringE11VectorMax6bEERKNSt13unordered_mapINSt6stringE11VectorMax3dEE-p-is_dof_fixed" title="Permalink to this definition">¶</a></dt><dd><p>Per-DOF fixed flags ([position | rotation]) keyed by body name. Bodies not listed have all DOFs free. </p>
+</dd>
+<dt id="_CPPv4N3ipc5rigid9read_gltfERKNSt6stringEKbRKNSt13unordered_mapINSt6stringE11VectorMax6bEERKNSt13unordered_mapINSt6stringE11VectorMax3dEE-p-center_of_mass"><span class="k">const</span><span class="w"> </span><span class="n">std</span><span class="p">::</span><span class="n">unordered_map</span><span class="p">&lt;</span><span class="n">std</span><span class="p">::</span><span class="n">string</span><span class="p">,</span><span class="w"> </span><a class="desctype reference internal" href="utils.html#_CPPv411VectorMax3d" title="VectorMax3d (C++ type) — A dynamic size matrix with a fixed maximum size of 3×1."><span class="n">VectorMax3d</span></a><span class="p">&gt;</span><span class="w"> </span><span class="p">&amp;</span><span class="n sig-param sig-name">center_of_mass</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="p">{</span><span class="p">}</span><a class="headerlink" href="#_CPPv4N3ipc5rigid9read_gltfERKNSt6stringEKbRKNSt13unordered_mapINSt6stringE11VectorMax6bEERKNSt13unordered_mapINSt6stringE11VectorMax3dEE-p-center_of_mass" title="Permalink to this definition">¶</a></dt><dd><p>Prescribed centers of mass keyed by body name, in the file’s world coordinates. Bodies not listed use the center of mass computed from their mesh. See <a class="reference internal" href="rigid_bodies.html#classipc_1_1rigid_1_1_rigid_body"><span class="std std-ref">RigidBody</span></a>. </p>
+</dd>
+</dl>
+</dd>
+<dt class="field-even" id="_CPPv4N3ipc5rigid9read_gltfERKNSt6stringEKbRKNSt13unordered_mapINSt6stringE11VectorMax6bEERKNSt13unordered_mapINSt6stringE11VectorMax3dEE-returns">Returns<span class="colon">:</span><a class="headerlink" href="#_CPPv4N3ipc5rigid9read_gltfERKNSt6stringEKbRKNSt13unordered_mapINSt6stringE11VectorMax6bEERKNSt13unordered_mapINSt6stringE11VectorMax3dEE-returns" title="Permalink to this headline">¶</a></dt>
+<dd class="field-even"><p>A pair containing the <a class="reference internal" href="rigid_bodies.html#classipc_1_1rigid_1_1_rigid_bodies"><span class="std std-ref">RigidBodies</span></a> object and a vector of initial poses for each body. </p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="cpp function objdesc">
+<dt class="sig sig-object highlight cpp" id="_CPPv4N3ipc5rigid10write_gltfERKNSt6stringERK11RigidBodiesRKNSt4listINSt6vectorI4PoseEEEEdbbb">
+<span class="kt">bool</span><span class="w">&nbsp;</span><span class="sig-prename descclassname"><span class="n">ipc</span><span class="p">::</span><span class="n">rigid</span><span class="p">::</span></span><span class="sig-name descname"><span class="n">write_gltf</span></span><span class="p">(</span><span><span class="k">const</span><span class="w">&nbsp;</span><span class="n">std</span><span class="p">::</span><span class="n">string</span><span class="w">&amp;&nbsp;</span><a class="n sig-param reference internal" href="#_CPPv4N3ipc5rigid10write_gltfERKNSt6stringERK11RigidBodiesRKNSt4listINSt6vectorI4PoseEEEEdbbb-p-filename" title="ipc::rigid::write_gltf::filename (C++ function parameter) — The output glTF filename."><span class="n sig-param">filename</span></a></span><span class="p">,<br>&nbsp;&nbsp;&nbsp;&nbsp;</span><span><span class="k">const</span><span class="w">&nbsp;</span><a class="desctype reference internal" href="rigid_bodies.html#_CPPv4N3ipc5rigid11RigidBodiesE" title="ipc::rigid::RigidBodies (C++ class) — Inheritance diagram for ipc::rigid::RigidBodies:"><span class="n">RigidBodies</span></a><span class="w">&amp;&nbsp;</span><a class="n sig-param reference internal" href="#_CPPv4N3ipc5rigid10write_gltfERKNSt6stringERK11RigidBodiesRKNSt4listINSt6vectorI4PoseEEEEdbbb-p-bodies" title="ipc::rigid::write_gltf::bodies (C++ function parameter) — The rigid bodies to write."><span class="n sig-param">bodies</span></a></span><span class="p">,<br>&nbsp;&nbsp;&nbsp;&nbsp;</span><span><span class="k">const</span><span class="w">&nbsp;</span><span class="n">std</span><span class="p">::</span><span class="n">list</span><span class="p">&lt;</span><span class="n">std</span><span class="p">::</span><span class="n">vector</span><span class="p">&lt;</span><a class="desctype reference internal" href="rigid_bodies.html#_CPPv4N3ipc5rigid4PoseE" title="ipc::rigid::Pose (C++ class) — Default constructor."><span class="n">Pose</span></a><span class="p">&gt;</span><span class="p">&gt;&amp;</span><span class="w">&nbsp;</span><a class="n sig-param reference internal" href="#_CPPv4N3ipc5rigid10write_gltfERKNSt6stringERK11RigidBodiesRKNSt4listINSt6vectorI4PoseEEEEdbbb-p-poses" title="ipc::rigid::write_gltf::poses (C++ function parameter) — A list of poses for each timestep."><span class="n sig-param">poses</span></a></span><span class="p">,&nbsp;</span><span><span class="kt">double</span><span class="w">&nbsp;</span><a class="n sig-param reference internal" href="#_CPPv4N3ipc5rigid10write_gltfERKNSt6stringERK11RigidBodiesRKNSt4listINSt6vectorI4PoseEEEEdbbb-p-timestep" title="ipc::rigid::write_gltf::timestep (C++ function parameter) — The time interval between each pose in seconds."><span class="n sig-param">timestep</span></a></span><span class="p">,<br>&nbsp;&nbsp;&nbsp;&nbsp;</span><span><span class="kt">bool</span><span class="w">&nbsp;</span><a class="n sig-param reference internal" href="#_CPPv4N3ipc5rigid10write_gltfERKNSt6stringERK11RigidBodiesRKNSt4listINSt6vectorI4PoseEEEEdbbb-p-embed_buffers" title="ipc::rigid::write_gltf::embed_buffers (C++ function parameter) — Whether to embed the binary buffers in the glTF file."><span class="n sig-param">embed_buffers</span></a><span class="w">&nbsp;</span><span class="p">=</span><span class="w">&nbsp;</span><span class="k">true</span></span><span class="p">,&nbsp;</span><span><span class="kt">bool</span><span class="w">&nbsp;</span><a class="n sig-param reference internal" href="#_CPPv4N3ipc5rigid10write_gltfERKNSt6stringERK11RigidBodiesRKNSt4listINSt6vectorI4PoseEEEEdbbb-p-write_binary" title="ipc::rigid::write_gltf::write_binary (C++ function parameter) — Whether to write a binary .glb file (true) or a text .gltf file (false)."><span class="n sig-param">write_binary</span></a><span class="w">&nbsp;</span><span class="p">=</span><span class="w">&nbsp;</span><span class="k">true</span></span><span class="p">,<br>&nbsp;&nbsp;&nbsp;&nbsp;</span><span><span class="kt">bool</span><span class="w">&nbsp;</span><a class="n sig-param reference internal" href="#_CPPv4N3ipc5rigid10write_gltfERKNSt6stringERK11RigidBodiesRKNSt4listINSt6vectorI4PoseEEEEdbbb-p-prettyPrint" title="ipc::rigid::write_gltf::prettyPrint (C++ function parameter) — Whether to pretty-print the JSON content."><span class="n sig-param">prettyPrint</span></a><span class="w">&nbsp;</span><span class="p">=</span><span class="w">&nbsp;</span><span class="k">true</span></span><span class="p">);</span><a class="headerlink" href="#_CPPv4N3ipc5rigid10write_gltfERKNSt6stringERK11RigidBodiesRKNSt4listINSt6vectorI4PoseEEEEdbbb" title="Link to this definition">¶</a></dt>
+<dd><p>Write a sequence of rigid body poses to a glTF file. </p>
+<dl class="field-list simple">
+<dt class="field-odd" id="_CPPv4N3ipc5rigid10write_gltfERKNSt6stringERK11RigidBodiesRKNSt4listINSt6vectorI4PoseEEEEdbbb-parameters">Parameters<span class="colon">:</span><a class="headerlink" href="#_CPPv4N3ipc5rigid10write_gltfERKNSt6stringERK11RigidBodiesRKNSt4listINSt6vectorI4PoseEEEEdbbb-parameters" title="Permalink to this headline">¶</a></dt>
+<dd class="field-odd"><dl class="simple api-field highlight">
+<dt id="_CPPv4N3ipc5rigid10write_gltfERKNSt6stringERK11RigidBodiesRKNSt4listINSt6vectorI4PoseEEEEdbbb-p-filename"><span class="k">const</span><span class="w"> </span><span class="n">std</span><span class="p">::</span><span class="n">string</span><span class="w"> </span><span class="p">&amp;</span><span class="n sig-param sig-name">filename</span><a class="headerlink" href="#_CPPv4N3ipc5rigid10write_gltfERKNSt6stringERK11RigidBodiesRKNSt4listINSt6vectorI4PoseEEEEdbbb-p-filename" title="Permalink to this definition">¶</a></dt><dd><p>The output glTF filename. </p>
+</dd>
+<dt id="_CPPv4N3ipc5rigid10write_gltfERKNSt6stringERK11RigidBodiesRKNSt4listINSt6vectorI4PoseEEEEdbbb-p-bodies"><span class="k">const</span><span class="w"> </span><a class="desctype reference internal" href="rigid_bodies.html#_CPPv4N3ipc5rigid11RigidBodiesE" title="ipc::rigid::RigidBodies (C++ class) — Inheritance diagram for ipc::rigid::RigidBodies:"><span class="n">RigidBodies</span></a><span class="w"> </span><span class="p">&amp;</span><span class="n sig-param sig-name">bodies</span><a class="headerlink" href="#_CPPv4N3ipc5rigid10write_gltfERKNSt6stringERK11RigidBodiesRKNSt4listINSt6vectorI4PoseEEEEdbbb-p-bodies" title="Permalink to this definition">¶</a></dt><dd><p>The rigid bodies to write. </p>
+</dd>
+<dt id="_CPPv4N3ipc5rigid10write_gltfERKNSt6stringERK11RigidBodiesRKNSt4listINSt6vectorI4PoseEEEEdbbb-p-poses"><span class="k">const</span><span class="w"> </span><span class="n">std</span><span class="p">::</span><span class="n">list</span><span class="p">&lt;</span><span class="n">std</span><span class="p">::</span><span class="n">vector</span><span class="p">&lt;</span><a class="desctype reference internal" href="rigid_bodies.html#_CPPv4N3ipc5rigid4PoseE" title="ipc::rigid::Pose (C++ class) — Default constructor."><span class="n">Pose</span></a><span class="p">&gt;</span><span class="p">&gt;</span><span class="w"> </span><span class="p">&amp;</span><span class="n sig-param sig-name">poses</span><a class="headerlink" href="#_CPPv4N3ipc5rigid10write_gltfERKNSt6stringERK11RigidBodiesRKNSt4listINSt6vectorI4PoseEEEEdbbb-p-poses" title="Permalink to this definition">¶</a></dt><dd><p>A list of poses for each timestep. </p>
+</dd>
+<dt id="_CPPv4N3ipc5rigid10write_gltfERKNSt6stringERK11RigidBodiesRKNSt4listINSt6vectorI4PoseEEEEdbbb-p-timestep"><span class="kt">double</span><span class="w"> </span><span class="n sig-param sig-name">timestep</span><a class="headerlink" href="#_CPPv4N3ipc5rigid10write_gltfERKNSt6stringERK11RigidBodiesRKNSt4listINSt6vectorI4PoseEEEEdbbb-p-timestep" title="Permalink to this definition">¶</a></dt><dd><p>The time interval between each pose in seconds. </p>
+</dd>
+<dt id="_CPPv4N3ipc5rigid10write_gltfERKNSt6stringERK11RigidBodiesRKNSt4listINSt6vectorI4PoseEEEEdbbb-p-embed_buffers"><span class="kt">bool</span><span class="w"> </span><span class="n sig-param sig-name">embed_buffers</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="k">true</span><a class="headerlink" href="#_CPPv4N3ipc5rigid10write_gltfERKNSt6stringERK11RigidBodiesRKNSt4listINSt6vectorI4PoseEEEEdbbb-p-embed_buffers" title="Permalink to this definition">¶</a></dt><dd><p>Whether to embed the binary buffers in the glTF file. </p>
+</dd>
+<dt id="_CPPv4N3ipc5rigid10write_gltfERKNSt6stringERK11RigidBodiesRKNSt4listINSt6vectorI4PoseEEEEdbbb-p-write_binary"><span class="kt">bool</span><span class="w"> </span><span class="n sig-param sig-name">write_binary</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="k">true</span><a class="headerlink" href="#_CPPv4N3ipc5rigid10write_gltfERKNSt6stringERK11RigidBodiesRKNSt4listINSt6vectorI4PoseEEEEdbbb-p-write_binary" title="Permalink to this definition">¶</a></dt><dd><p>Whether to write a binary .glb file (true) or a text .gltf file (false). </p>
+</dd>
+<dt id="_CPPv4N3ipc5rigid10write_gltfERKNSt6stringERK11RigidBodiesRKNSt4listINSt6vectorI4PoseEEEEdbbb-p-prettyPrint"><span class="kt">bool</span><span class="w"> </span><span class="n sig-param sig-name">prettyPrint</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="k">true</span><a class="headerlink" href="#_CPPv4N3ipc5rigid10write_gltfERKNSt6stringERK11RigidBodiesRKNSt4listINSt6vectorI4PoseEEEEdbbb-p-prettyPrint" title="Permalink to this definition">¶</a></dt><dd><p>Whether to pretty-print the JSON content. </p>
+</dd>
+</dl>
+</dd>
+<dt class="field-even" id="_CPPv4N3ipc5rigid10write_gltfERKNSt6stringERK11RigidBodiesRKNSt4listINSt6vectorI4PoseEEEEdbbb-returns">Returns<span class="colon">:</span><a class="headerlink" href="#_CPPv4N3ipc5rigid10write_gltfERKNSt6stringERK11RigidBodiesRKNSt4listINSt6vectorI4PoseEEEEdbbb-returns" title="Permalink to this headline">¶</a></dt>
+<dd class="field-even"><p>True if successful, false otherwise. </p>
+</dd>
+</dl>
+</dd></dl>
+
+<h2 id="obj">OBJ<a class="headerlink" href="#obj" title="Link to this heading">¶</a></h2>
+<dl class="cpp function objdesc">
+<dt class="sig sig-object highlight cpp" id="_CPPv4I0EN3ipc20write_candidates_objEvRNSt7ostreamEN5Eigen8ConstRefIN5Eigen8MatrixXdEEEN5Eigen8ConstRefIN5Eigen8MatrixXiEEEN5Eigen8ConstRefIN5Eigen8MatrixXiEEERK15CandidateVectorI9CandidateEKi">
+<span class="k">template&nbsp;</span><span class="p">&lt;</span><span><span class="k">typename</span><span class="w">&nbsp;</span><span class="sig-name descname sig-name-nonprimary"><a class="desctype n reference internal" href="#_CPPv4I0EN3ipc20write_candidates_objEvRNSt7ostreamEN5Eigen8ConstRefIN5Eigen8MatrixXdEEEN5Eigen8ConstRefIN5Eigen8MatrixXiEEEN5Eigen8ConstRefIN5Eigen8MatrixXiEEERK15CandidateVectorI9CandidateEKi" title="ipc::write_candidates_obj::Candidate (C++ type template parameter)"><span class="n">Candidate</span></a></span></span><span class="p">&gt;<br></span><span class="kt">void</span><span class="w">&nbsp;</span><span class="sig-prename descclassname"><span class="n">ipc</span><span class="p">::</span></span><span class="sig-name descname"><span class="n">write_candidates_obj</span></span><span class="p">(</span><span><span class="n">std</span><span class="p">::</span><span class="n">ostream</span><span class="w">&amp;&nbsp;</span><a class="n sig-param reference internal" href="#_CPPv4I0EN3ipc20write_candidates_objEvRNSt7ostreamEN5Eigen8ConstRefIN5Eigen8MatrixXdEEEN5Eigen8ConstRefIN5Eigen8MatrixXiEEEN5Eigen8ConstRefIN5Eigen8MatrixXiEEERK15CandidateVectorI9CandidateEKi" title="ipc::write_candidates_obj::out (C++ function parameter)"><span class="n sig-param">out</span></a></span><span class="p">,<br>&nbsp;&nbsp;&nbsp;&nbsp;</span><span><span class="n">Eigen</span><span class="p">::</span><span class="n">ConstRef</span><span class="p">&lt;</span><span class="n">Eigen</span><span class="p">::</span><span class="n">MatrixXd</span><span class="p">&gt;</span><span class="w">&nbsp;</span><a class="n sig-param reference internal" href="#_CPPv4I0EN3ipc20write_candidates_objEvRNSt7ostreamEN5Eigen8ConstRefIN5Eigen8MatrixXdEEEN5Eigen8ConstRefIN5Eigen8MatrixXiEEEN5Eigen8ConstRefIN5Eigen8MatrixXiEEERK15CandidateVectorI9CandidateEKi" title="ipc::write_candidates_obj::V (C++ function parameter)"><span class="n sig-param">V</span></a></span><span class="p">,<br>&nbsp;&nbsp;&nbsp;&nbsp;</span><span><span class="n">Eigen</span><span class="p">::</span><span class="n">ConstRef</span><span class="p">&lt;</span><span class="n">Eigen</span><span class="p">::</span><span class="n">MatrixXi</span><span class="p">&gt;</span><span class="w">&nbsp;</span><a class="n sig-param reference internal" href="#_CPPv4I0EN3ipc20write_candidates_objEvRNSt7ostreamEN5Eigen8ConstRefIN5Eigen8MatrixXdEEEN5Eigen8ConstRefIN5Eigen8MatrixXiEEEN5Eigen8ConstRefIN5Eigen8MatrixXiEEERK15CandidateVectorI9CandidateEKi" title="ipc::write_candidates_obj::E (C++ function parameter)"><span class="n sig-param">E</span></a></span><span class="p">,<br>&nbsp;&nbsp;&nbsp;&nbsp;</span><span><span class="n">Eigen</span><span class="p">::</span><span class="n">ConstRef</span><span class="p">&lt;</span><span class="n">Eigen</span><span class="p">::</span><span class="n">MatrixXi</span><span class="p">&gt;</span><span class="w">&nbsp;</span><a class="n sig-param reference internal" href="#_CPPv4I0EN3ipc20write_candidates_objEvRNSt7ostreamEN5Eigen8ConstRefIN5Eigen8MatrixXdEEEN5Eigen8ConstRefIN5Eigen8MatrixXiEEEN5Eigen8ConstRefIN5Eigen8MatrixXiEEERK15CandidateVectorI9CandidateEKi" title="ipc::write_candidates_obj::F (C++ function parameter)"><span class="n sig-param">F</span></a></span><span class="p">,<br>&nbsp;&nbsp;&nbsp;&nbsp;</span><span><span class="k">const</span><span class="w">&nbsp;</span><span class="n">CandidateVector</span><span class="p">&lt;</span><a class="desctype reference internal" href="#_CPPv4I0EN3ipc20write_candidates_objEvRNSt7ostreamEN5Eigen8ConstRefIN5Eigen8MatrixXdEEEN5Eigen8ConstRefIN5Eigen8MatrixXiEEEN5Eigen8ConstRefIN5Eigen8MatrixXiEEERK15CandidateVectorI9CandidateEKi" title="ipc::write_candidates_obj::Candidate (C++ type template parameter)"><span class="n">Candidate</span></a><span class="p">&gt;&amp;</span><span class="w">&nbsp;</span><a class="n sig-param reference internal" href="#_CPPv4I0EN3ipc20write_candidates_objEvRNSt7ostreamEN5Eigen8ConstRefIN5Eigen8MatrixXdEEEN5Eigen8ConstRefIN5Eigen8MatrixXiEEEN5Eigen8ConstRefIN5Eigen8MatrixXiEEERK15CandidateVectorI9CandidateEKi" title="ipc::write_candidates_obj::candidates (C++ function parameter)"><span class="n sig-param">candidates</span></a></span><span class="p">,<br>&nbsp;&nbsp;&nbsp;&nbsp;</span><span><span class="k">const</span><span class="w">&nbsp;</span><span class="kt">int</span><span class="w">&nbsp;</span><a class="n sig-param reference internal" href="#_CPPv4I0EN3ipc20write_candidates_objEvRNSt7ostreamEN5Eigen8ConstRefIN5Eigen8MatrixXdEEEN5Eigen8ConstRefIN5Eigen8MatrixXiEEEN5Eigen8ConstRefIN5Eigen8MatrixXiEEERK15CandidateVectorI9CandidateEKi" title="ipc::write_candidates_obj::v_offset (C++ function parameter)"><span class="n sig-param">v_offset</span></a><span class="w">&nbsp;</span><span class="p">=</span><span class="w">&nbsp;</span><span class="m">0</span></span><span class="p">);</span><a class="headerlink" href="#_CPPv4I0EN3ipc20write_candidates_objEvRNSt7ostreamEN5Eigen8ConstRefIN5Eigen8MatrixXdEEEN5Eigen8ConstRefIN5Eigen8MatrixXiEEEN5Eigen8ConstRefIN5Eigen8MatrixXiEEERK15CandidateVectorI9CandidateEKi" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="cpp function objdesc">
+<dt class="sig sig-object highlight cpp" id="_CPPv4I0EN3ipc20write_candidates_objEbRKNSt6stringEN5Eigen8ConstRefIN5Eigen8MatrixXdEEEN5Eigen8ConstRefIN5Eigen8MatrixXiEEEN5Eigen8ConstRefIN5Eigen8MatrixXiEEERK15CandidateVectorI9CandidateE">
+<span class="k">template&nbsp;</span><span class="p">&lt;</span><span><span class="k">typename</span><span class="w">&nbsp;</span><span class="sig-name descname sig-name-nonprimary"><a class="desctype n reference internal" href="#_CPPv4I0EN3ipc20write_candidates_objEbRKNSt6stringEN5Eigen8ConstRefIN5Eigen8MatrixXdEEEN5Eigen8ConstRefIN5Eigen8MatrixXiEEEN5Eigen8ConstRefIN5Eigen8MatrixXiEEERK15CandidateVectorI9CandidateE" title="ipc::write_candidates_obj::Candidate (C++ type template parameter)"><span class="n">Candidate</span></a></span></span><span class="p">&gt;<br></span><span class="kt">bool</span><span class="w">&nbsp;</span><span class="sig-prename descclassname"><span class="n">ipc</span><span class="p">::</span></span><span class="sig-name descname"><span class="n">write_candidates_obj</span></span><span class="p">(</span><span><span class="k">const</span><span class="w">&nbsp;</span><span class="n">std</span><span class="p">::</span><span class="n">string</span><span class="w">&amp;&nbsp;</span><a class="n sig-param reference internal" href="#_CPPv4I0EN3ipc20write_candidates_objEbRKNSt6stringEN5Eigen8ConstRefIN5Eigen8MatrixXdEEEN5Eigen8ConstRefIN5Eigen8MatrixXiEEEN5Eigen8ConstRefIN5Eigen8MatrixXiEEERK15CandidateVectorI9CandidateE" title="ipc::write_candidates_obj::filename (C++ function parameter)"><span class="n sig-param">filename</span></a></span><span class="p">,<br>&nbsp;&nbsp;&nbsp;&nbsp;</span><span><span class="n">Eigen</span><span class="p">::</span><span class="n">ConstRef</span><span class="p">&lt;</span><span class="n">Eigen</span><span class="p">::</span><span class="n">MatrixXd</span><span class="p">&gt;</span><span class="w">&nbsp;</span><a class="n sig-param reference internal" href="#_CPPv4I0EN3ipc20write_candidates_objEbRKNSt6stringEN5Eigen8ConstRefIN5Eigen8MatrixXdEEEN5Eigen8ConstRefIN5Eigen8MatrixXiEEEN5Eigen8ConstRefIN5Eigen8MatrixXiEEERK15CandidateVectorI9CandidateE" title="ipc::write_candidates_obj::V (C++ function parameter)"><span class="n sig-param">V</span></a></span><span class="p">,<br>&nbsp;&nbsp;&nbsp;&nbsp;</span><span><span class="n">Eigen</span><span class="p">::</span><span class="n">ConstRef</span><span class="p">&lt;</span><span class="n">Eigen</span><span class="p">::</span><span class="n">MatrixXi</span><span class="p">&gt;</span><span class="w">&nbsp;</span><a class="n sig-param reference internal" href="#_CPPv4I0EN3ipc20write_candidates_objEbRKNSt6stringEN5Eigen8ConstRefIN5Eigen8MatrixXdEEEN5Eigen8ConstRefIN5Eigen8MatrixXiEEEN5Eigen8ConstRefIN5Eigen8MatrixXiEEERK15CandidateVectorI9CandidateE" title="ipc::write_candidates_obj::E (C++ function parameter)"><span class="n sig-param">E</span></a></span><span class="p">,<br>&nbsp;&nbsp;&nbsp;&nbsp;</span><span><span class="n">Eigen</span><span class="p">::</span><span class="n">ConstRef</span><span class="p">&lt;</span><span class="n">Eigen</span><span class="p">::</span><span class="n">MatrixXi</span><span class="p">&gt;</span><span class="w">&nbsp;</span><a class="n sig-param reference internal" href="#_CPPv4I0EN3ipc20write_candidates_objEbRKNSt6stringEN5Eigen8ConstRefIN5Eigen8MatrixXdEEEN5Eigen8ConstRefIN5Eigen8MatrixXiEEEN5Eigen8ConstRefIN5Eigen8MatrixXiEEERK15CandidateVectorI9CandidateE" title="ipc::write_candidates_obj::F (C++ function parameter)"><span class="n sig-param">F</span></a></span><span class="p">,<br>&nbsp;&nbsp;&nbsp;&nbsp;</span><span><span class="k">const</span><span class="w">&nbsp;</span><span class="n">CandidateVector</span><span class="p">&lt;</span><a class="desctype reference internal" href="#_CPPv4I0EN3ipc20write_candidates_objEbRKNSt6stringEN5Eigen8ConstRefIN5Eigen8MatrixXdEEEN5Eigen8ConstRefIN5Eigen8MatrixXiEEEN5Eigen8ConstRefIN5Eigen8MatrixXiEEERK15CandidateVectorI9CandidateE" title="ipc::write_candidates_obj::Candidate (C++ type template parameter)"><span class="n">Candidate</span></a><span class="p">&gt;&amp;</span><span class="w">&nbsp;</span><a class="n sig-param reference internal" href="#_CPPv4I0EN3ipc20write_candidates_objEbRKNSt6stringEN5Eigen8ConstRefIN5Eigen8MatrixXdEEEN5Eigen8ConstRefIN5Eigen8MatrixXiEEEN5Eigen8ConstRefIN5Eigen8MatrixXiEEERK15CandidateVectorI9CandidateE" title="ipc::write_candidates_obj::candidates (C++ function parameter)"><span class="n sig-param">candidates</span></a></span><span class="p">);</span><a class="headerlink" href="#_CPPv4I0EN3ipc20write_candidates_objEbRKNSt6stringEN5Eigen8ConstRefIN5Eigen8MatrixXdEEEN5Eigen8ConstRefIN5Eigen8MatrixXiEEEN5Eigen8ConstRefIN5Eigen8MatrixXiEEERK15CandidateVectorI9CandidateE" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+
+
+
+
+
+
+  
+    
+  
+  
+
+
+  <aside class="md-source-file">
+    
+      
+  <span class="md-source-file__fact">
+    <span class="md-icon" title="Last update">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
+    </span>
+    Dec 31, 2026
+  </span>
+
+    
+    
+    
+    
+  </aside>
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+  <script>var tabs=__md_get("__tabs");if(Array.isArray(tabs))e:for(var set of document.querySelectorAll(".tabbed-set")){var labels=set.querySelector(".tabbed-labels");for(var tab of tabs)for(var label of labels.getElementsByTagName("label"))if(label.innerText.trim()===tab){var input=document.getElementById(label.htmlFor);input.checked=!0;continue e}}</script>
+
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="Footer" >
+        
+          
+          <a href="friction.html" class="md-footer__link md-footer__link--prev" aria-label="Previous: Friction">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Previous
+              </span>
+              <div class="md-ellipsis">
+                Friction
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="intersections.html" class="md-footer__link md-footer__link--next" aria-label="Next: Intersections">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Next
+              </span>
+              <div class="md-ellipsis">
+                Intersections
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 11v2h12l-5.5 5.5 1.42 1.42L19.84 12l-7.92-7.92L10.5 5.5 16 11z"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  
+  
+  <div class="md-footer-meta md-typeset">
+    
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+    <div class="md-footer-copyright__highlight">
+        &#169; Copyright 2020-2026, Zachary Ferguson; MIT License.
+        
+    </div>
+  
+    Created using
+    <a href="https://www.sphinx-doc.org/" target="_blank" rel="noopener">Sphinx</a>
+    8.2.3.
+     and
+    <a href="https://github.com/jbms/sphinx-immaterial/" target="_blank" rel="noopener">Sphinx-Immaterial</a>
+  
+</div>
+      
+    </div>
+    
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    <script id="__config" type="application/json">{"base": "..", "features": ["content.tabs.link", "navigation.footer", "navigation.tabs", "navigation.top", "navigation.tracking", "search.highlight", "search.share", "toc.follow"], "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"provider": "mike", "staticVersions": null, "versionPath": "https://ipctk.xyz/versions.json"}}</script>
+    
+      
+        <script src="../_static/sphinx_immaterial_theme.ce3f826234c1e494c.min.js?v=6917d573"></script>
+        <script crossorigin="anonymous" integrity="sha256-Ae2Vz/4ePdIu6ZyI/5ZGsYnb+m0JlOmKPjt6XZ9JJkA=" src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.4/require.min.js"></script>
+    
+  </body>
+</html>

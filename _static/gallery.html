@@ -1,0 +1,267 @@
+<!-- Lightbox overlay (shared by all gallery items) -->
+<div
+    class="gallery-lightbox"
+    id="galleryLightbox"
+    role="dialog"
+    aria-modal="true"
+    aria-label="Enlarged simulation"
+>
+    <button class="gallery-lightbox-close" aria-label="Close">&times;</button>
+    <div class="gallery-lightbox-caption"></div>
+</div>
+
+<div class="gallery-grid">
+    <!-- ── GIF / image cards ── -->
+    <div class="gallery-card">
+        <div
+            class="gallery-media"
+            data-lightbox
+            data-caption="Biomechanics – Mesh Implant"
+        >
+            <video autoplay loop muted playsinline aria-hidden="true">
+                <source
+                    src="../_static/img/biomechanics-mesh-implant.mp4"
+                    type="video/mp4"
+                />
+            </video>
+        </div>
+        <div class="gallery-caption">
+            <strong>Biomechanics – Mesh Implant</strong>
+            This PolyFEM simulation models the mechanical interaction between a
+            surgical mesh implant and the surrounding soft tissue under tensile
+            load. As the mesh is stretched, the visualization captures the
+            resulting deformation and stress distribution within the connected
+            tissue. It’s an essential look at how synthetic structures influence
+            biological mechanics, ensuring stability and performance in
+            biomechanical applications.
+        </div>
+    </div>
+
+    <div class="gallery-card">
+        <div class="gallery-media" data-lightbox data-caption="Robotic Gripper">
+            <video autoplay loop muted playsinline aria-hidden="true">
+                <source src="../_static/img/grasp.mp4" type="video/mp4" />
+            </video>
+        </div>
+        <div class="gallery-caption">
+            <strong>Robotic Gripper</strong>
+            This PolyFEM simulation highlights the interaction between a rigid
+            object and high-compliance soft gripper pads. While the object
+            remains relatively undeformed, the focus is on the large deformation
+            of the pads as they conform to the complex geometry to create a
+            secure, high-friction grip. It’s a great example of using localized
+            soft-body mechanics to handle rigid components with stability.
+        </div>
+    </div>
+
+    <div class="gallery-card">
+        <div class="gallery-media" data-lightbox data-caption="Trash Compactor">
+            <video autoplay loop muted playsinline aria-hidden="true">
+                <source
+                    src="../_static/img/trash-compactor.mp4"
+                    type="video/mp4"
+                />
+            </video>
+        </div>
+        <div class="gallery-caption">
+            <strong>Trash Compactor</strong>
+            Simulated in PolyFEM, this "trash compactor" scenario tests the
+            limits of contact handling and mesh stability. Diverse geometries
+            are crushed into a perfect cube, demonstrating the solver's ability
+            to maintain numerical stability even under massive topological
+            distortion.
+        </div>
+    </div>
+
+    <div class="gallery-card">
+        <div class="gallery-media" data-lightbox data-caption="Disk Rollers">
+            <video autoplay loop muted playsinline aria-hidden="true">
+                <source src="../_static/img/disk-roller.mp4" type="video/mp4" />
+            </video>
+        </div>
+        <div class="gallery-caption">
+            <strong>Disk Rollers</strong>
+            An advanced demonstration of frictional contact and large-strain
+            deformation within PolyFEM. This simulation features a deformable
+            hyperelastic disk being captured and pulled through a narrow gap by
+            two counter-rotating rigid rollers.
+        </div>
+    </div>
+
+    <div class="gallery-card">
+        <div class="gallery-media" data-lightbox data-caption="Golf Ball">
+            <video autoplay loop muted playsinline aria-hidden="true">
+                <source src="../_static/img/golf-ball.mp4" type="video/mp4" />
+            </video>
+        </div>
+        <div class="gallery-caption">
+            <strong>Golf Ball</strong>
+            High-velocity impact analysis of a golf ball striking a stiff
+            boundary. Using PolyFEM, this video visualizes internal stress
+            distribution during extreme compression. The simulation accurately
+            captures the transition from kinetic energy to elastic potential
+            energy and the subsequent rebound.
+        </div>
+    </div>
+
+    <div class="gallery-card">
+        <div
+            class="gallery-media"
+            data-lightbox
+            data-caption="Character Animation"
+        >
+            <video autoplay loop muted playsinline aria-hidden="true">
+                <source
+                    src="../_static/img/elephant-walking.mp4"
+                    type="video/mp4"
+                />
+            </video>
+        </div>
+        <div class="gallery-caption">
+            <strong>Character Animation</strong>
+            This PolyFEM simulation features an elephant with scripted walking
+            motion, using a dynamic color map to track internal stress as it
+            moves. A standout detail is the intersection-free contact, ensuring
+            the trunk fluidly interacts with the legs and ground without any
+            mesh clipping. It’s a great example of how the solver handles
+            complex, self-touching geometry with precision.
+        </div>
+    </div>
+</div>
+<!-- /.gallery-grid -->
+
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+        var lightbox = document.getElementById("galleryLightbox");
+        var captionEl = lightbox.querySelector(".gallery-lightbox-caption");
+        var closeBtn = lightbox.querySelector(".gallery-lightbox-close");
+        var videos = Array.prototype.slice.call(
+            document.querySelectorAll(".gallery-grid video"),
+        );
+        var returnFocusTo = null;
+
+        /* The clips loop forever, so we keep them paused when the reader
+         * asked the OS for reduced motion. They can still play a clip from
+         * the enlarged view, which has controls. We also pause any clip
+         * scrolled out of view so six videos aren't decoding in the
+         * background. */
+        var paused = window.matchMedia(
+            "(prefers-reduced-motion: reduce)",
+        ).matches;
+        var visible = new Set();
+
+        function syncVideos() {
+            videos.forEach(function (video) {
+                if (!paused && visible.has(video)) {
+                    video.play().catch(function () {});
+                } else {
+                    video.pause();
+                }
+            });
+        }
+
+        videos.forEach(function (video) {
+            video.removeAttribute("autoplay");
+        });
+
+        if ("IntersectionObserver" in window) {
+            var observer = new IntersectionObserver(function (entries) {
+                entries.forEach(function (entry) {
+                    if (entry.isIntersecting) visible.add(entry.target);
+                    else visible.delete(entry.target);
+                });
+                syncVideos();
+            });
+            videos.forEach(function (video) {
+                observer.observe(video);
+            });
+        } else {
+            videos.forEach(function (video) {
+                visible.add(video);
+            });
+        }
+
+        syncVideos();
+
+        function openLightbox(mediaEl, caption) {
+            /* Clone the <img> or <video> so we don't move it out of the card */
+            var clone = mediaEl.cloneNode(true);
+            /* Remove any previous media inside the lightbox */
+            var prev = lightbox.querySelector("img, video");
+            if (prev) prev.remove();
+            lightbox.insertBefore(clone, captionEl);
+            captionEl.textContent = caption || "";
+            captionEl.style.display = caption ? "" : "none";
+            if (clone.tagName === "VIDEO") {
+                clone.removeAttribute("aria-hidden");
+                clone.controls = true;
+                if (!paused) clone.play().catch(function () {});
+            }
+            lightbox.setAttribute("aria-label", caption || "Enlarged simulation");
+            lightbox.classList.add("active");
+            document.body.style.overflow = "hidden";
+            returnFocusTo = document.activeElement;
+            closeBtn.focus();
+        }
+
+        function closeLightbox() {
+            if (!lightbox.classList.contains("active")) return;
+            lightbox.classList.remove("active");
+            document.body.style.overflow = "";
+            if (returnFocusTo) returnFocusTo.focus();
+            var media = lightbox.querySelector("img, video");
+            if (media) {
+                /* Small delay so the fade-out plays before removal */
+                setTimeout(function () {
+                    media.remove();
+                }, 260);
+            }
+        }
+
+        /* Attach click handlers to every [data-lightbox] media container */
+        document
+            .querySelectorAll(".gallery-media[data-lightbox]")
+            .forEach(function (container) {
+                var caption = container.getAttribute("data-caption");
+                function open() {
+                    var media = container.querySelector("img, video");
+                    if (media) openLightbox(media, caption);
+                }
+                /* The tiles are plain divs in the markup, so we make them
+                 * behave like buttons for keyboard and screen-reader users. */
+                container.setAttribute("role", "button");
+                container.setAttribute("tabindex", "0");
+                container.setAttribute("aria-label", "Enlarge: " + caption);
+                container.addEventListener("click", open);
+                container.addEventListener("keydown", function (e) {
+                    if (e.key === "Enter" || e.key === " ") {
+                        e.preventDefault();
+                        open();
+                    }
+                });
+            });
+
+        closeBtn.addEventListener("click", closeLightbox);
+        lightbox.addEventListener("click", function (e) {
+            if (e.target === lightbox) closeLightbox();
+        });
+        document.addEventListener("keydown", function (e) {
+            if (!lightbox.classList.contains("active")) return;
+            if (e.key === "Escape") closeLightbox();
+            /* Keep focus inside the dialog. The video controls and the close
+             * button are the only stops, so we cycle between them. */
+            if (e.key === "Tab") {
+                var stops = lightbox.querySelectorAll("button, video[controls]");
+                var first = stops[0];
+                var last = stops[stops.length - 1];
+                if (e.shiftKey && document.activeElement === first) {
+                    e.preventDefault();
+                    last.focus();
+                } else if (!e.shiftKey && document.activeElement === last) {
+                    e.preventDefault();
+                    first.focus();
+                }
+            }
+        });
+    });
+</script>

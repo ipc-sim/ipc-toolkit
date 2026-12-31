@@ -1,0 +1,2916 @@
+
+
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+      
+      
+      
+        <link rel="prev" href="simulation.html">
+      
+      
+        <link rel="next" href="misc.html">
+      
+      
+      <link rel="icon" href="../_static/favicon.ico">
+    
+    
+      
+        <title>Rigid and Affine Body Dynamics - IPC Toolkit</title>
+      
+    
+    
+      
+        
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+        <link rel="stylesheet" type="text/css" href="../_static/sphinx_immaterial_theme.6efbe22605a23fcd6.min.css?v=b2ceb110" />
+        <link rel="stylesheet" type="text/css" href="../_static/graphviz.css?v=4ae1632d" />
+        <link rel="stylesheet" type="text/css" href="../_static/autoclasstoc.css?v=08871587" />
+        <link rel="stylesheet" type="text/css" href="../_static/css/custom.css?v=93eb8535" />
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="deep-purple" data-md-color-accent="deep-purple">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#dropping-a-cube" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+      <div data-md-color-scheme="default" data-md-component="outdated" hidden>
+        
+      </div>
+    
+    
+      
+
+<header class="md-header" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../index.html" title="IPC Toolkit" class="md-header__button md-logo" aria-label="IPC Toolkit" data-md-component="logo">
+      <img src="../_static/hammer-wrench.svg" alt="logo">
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            IPC Toolkit
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Rigid and Affine Body Dynamics
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="deep-purple" data-md-color-accent="deep-purple"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="deep-purple" data-md-color-accent="deep-purple"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12s-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      <label class="md-header__button md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+      </label>
+      <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+          <a href="javascript:void(0)" class="md-search__icon md-icon" title="Share" aria-label="Share" data-clipboard data-clipboard-text="" data-md-component="search-share" tabindex="-1">
+            
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11c.54.5 1.25.81 2.04.81a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3c0 .24.04.47.09.7L8.04 9.81C7.5 9.31 6.79 9 6 9a3 3 0 0 0-3 3 3 3 0 0 0 3 3c.79 0 1.5-.31 2.04-.81l7.12 4.15c-.05.21-.08.43-.08.66 0 1.61 1.31 2.91 2.92 2.91s2.92-1.3 2.92-2.91A2.92 2.92 0 0 0 18 16.08"/></svg>
+          </a>
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/ipc-sim/ipc-toolkit" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 496 512"><!--! Font Awesome Free 6.7.2 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2024 Fonticons, Inc.--><path d="M165.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M244.8 8C106.1 8 0 113.3 0 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C428.2 457.8 496 362.9 496 252 496 113.3 383.5 8 244.8 8M97.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+  </div>
+  <div class="md-source__repository">
+    ipc-sim/ipc-toolkit
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+      
+      
+        
+          
+            
+<nav class="md-tabs" aria-label="Tabs" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../index.html" class="md-tabs__link">
+        
+  
+    
+  
+  <span>About</span>
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../build/c%2B%2B.html" class="md-tabs__link">
+        
+  
+    
+  
+  <span>Build</span>
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+    
+  
+  
+    <li class="md-tabs__item md-tabs__item--active">
+      <a href="getting_started.html" class="md-tabs__link">
+        
+  
+    
+  
+  <span>Tutorials</span>
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../cpp-api/index.html" class="md-tabs__link">
+        
+  
+    
+  
+  <span>C++ API</span>
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../python-api/index.html" class="md-tabs__link">
+        
+  
+    
+  
+  <span>Python API</span>
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../benchmarks/rigid_ipc.html" class="md-tabs__link">
+        
+  
+    
+  
+  <span>Benchmarks</span>
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../developers/contributing.html" class="md-tabs__link">
+        
+  
+    
+  
+  <span>Developers</span>
+
+      </a>
+    </li>
+  
+
+      
+    </ul>
+  </div>
+</nav>
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../index.html" title="IPC Toolkit" class="md-nav__button md-logo" aria-label="IPC Toolkit" data-md-component="logo">
+      <img src="../_static/hammer-wrench.svg" alt="logo">
+    </a>
+    IPC Toolkit
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/ipc-sim/ipc-toolkit" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 496 512"><!--! Font Awesome Free 6.7.2 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2024 Fonticons, Inc.--><path d="M165.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M244.8 8C106.1 8 0 113.3 0 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C428.2 457.8 496 362.9 496 252 496 113.3 383.5 8 244.8 8M97.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+  </div>
+  <div class="md-source__repository">
+    ipc-sim/ipc-toolkit
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_1" >
+        
+          
+          <label class="md-nav__link" for="__nav_1" id="__nav_1_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    <span>About</span>
+    
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_1_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_1">
+            <span class="md-nav__icon md-icon"></span>
+            <span>About</span>
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../index.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span title="/index.rst (reference label)"><span>Home</span></span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../about/why.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span title="/about/why.rst (reference label)"><span>Why the IPC Toolkit</span></span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../about/gallery.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span title="/about/gallery.rst (reference label)"><span>Gallery</span></span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../about/release_notes.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span title="/about/release_notes.rst (reference label)"><span>Release Notes</span></span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../about/license.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span title="/about/license.rst (reference label)"><span>License</span></span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../about/dependencies.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span title="/about/dependencies.rst (reference label)"><span>Dependencies</span></span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    <span>Build</span>
+    
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            <span>Build</span>
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../build/c%2B%2B.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span title="/build/c++.rst (reference label)"><span>C++ Library</span></span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../build/python.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span title="/build/python.rst (reference label)"><span>Python Bindings</span></span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+        
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    <span>Tutorials</span>
+    
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            <span>Tutorials</span>
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="getting_started.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span title="/tutorials/getting_started.rst (reference label)"><span>Getting Started</span></span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="advanced_friction.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span title="/tutorials/advanced_friction.rst (reference label)"><span>Advanced Friction</span></span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="convergent.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span title="/tutorials/convergent.rst (reference label)"><span>Convergent Formulation</span></span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="gcp.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span title="/tutorials/gcp.rst (reference label)"><span>Geometric Contact Potential</span></span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="ogc.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span title="/tutorials/ogc.rst (reference label)"><span>Offset Geometric Contact</span></span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="nonlinear_ccd.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span title="/tutorials/nonlinear_ccd.rst (reference label)"><span>Nonlinear CCD</span></span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="adhesion.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span title="/tutorials/adhesion.rst (reference label)"><span>Adhesion</span></span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="simulation.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span title="/tutorials/simulation.rst (reference label)"><span>Physical Simulation</span></span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    <span title="/tutorials/rigid_affine_dynamics.rst (reference label)"><span>Rigid and Affine Body Dynamics</span></span>
+    
+  </span>
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="#" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span title="/tutorials/rigid_affine_dynamics.rst (reference label)"><span>Rigid and Affine Body Dynamics</span></span>
+    
+  </span>
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary">
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#dropping-a-cube" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span title="/tutorials/rigid_affine_dynamics.rst#dropping-a-cube (reference label)"><span>Dropping a Cube</span></span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#choosing-the-model" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span title="/tutorials/rigid_affine_dynamics.rst#choosing-the-model (reference label)"><span>Choosing the Model</span></span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#friction-and-kinematic-bodies" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span title="/tutorials/rigid_affine_dynamics.rst#friction-and-kinematic-bodies (reference label)"><span>Friction and Kinematic Bodies</span></span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#joints" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span title="/tutorials/rigid_affine_dynamics.rst#joints (reference label)"><span>Joints</span></span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#reading-and-writing-scenes" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span title="/tutorials/rigid_affine_dynamics.rst#reading-and-writing-scenes (reference label)"><span>Reading and Writing Scenes</span></span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#going-further" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span title="/tutorials/rigid_affine_dynamics.rst#going-further (reference label)"><span>Going Further</span></span>
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="misc.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span title="/tutorials/misc.rst (reference label)"><span>Miscellaneous</span></span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="faq.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span title="/tutorials/faq.rst (reference label)"><span>Frequently Asked Questions</span></span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="references.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span title="/tutorials/references.rst (reference label)"><span>References</span></span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    <span>C++ API</span>
+    
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            <span>C++ API</span>
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../cpp-api/index.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span title="/cpp-api/index.rst (reference label)"><span>Index</span></span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../cpp-api/adhesion.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span title="/cpp-api/adhesion.rst (reference label)"><span>Adhesion</span></span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../cpp-api/affine_bodies.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span title="/cpp-api/affine_bodies.rst (reference label)"><span>Affine Bodies</span></span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../cpp-api/barrier/index.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span title="/cpp-api/barrier/index.rst (reference label)"><span>Barrier</span></span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../cpp-api/broad_phase.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span title="/cpp-api/broad_phase.rst (reference label)"><span>Broad Phase</span></span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../cpp-api/candidates.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span title="/cpp-api/candidates.rst (reference label)"><span>Candidates</span></span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../cpp-api/ccd.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span title="/cpp-api/ccd.rst (reference label)"><span>Continuous Collision Detection</span></span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../cpp-api/collision_mesh.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span title="/cpp-api/collision_mesh.rst (reference label)"><span>Collision Mesh</span></span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../cpp-api/distance.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span title="/cpp-api/distance.rst (reference label)"><span>Distance</span></span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../cpp-api/dynamics.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span title="/cpp-api/dynamics.rst (reference label)"><span>Dynamics</span></span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../cpp-api/esp.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span title="/cpp-api/esp.rst (reference label)"><span>Extremum-<wbr>Sum Potential</span></span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../cpp-api/friction.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span title="/cpp-api/friction.rst (reference label)"><span>Friction</span></span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../cpp-api/io.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span title="/cpp-api/io.rst (reference label)"><span>I/O</span></span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../cpp-api/intersections.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span title="/cpp-api/intersections.rst (reference label)"><span>Intersections</span></span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../cpp-api/interval.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span title="/cpp-api/interval.rst (reference label)"><span>Interval Arithmetic</span></span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../cpp-api/normal_collisions.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span title="/cpp-api/normal_collisions.rst (reference label)"><span>Normal Collisions</span></span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../cpp-api/potentials/index.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span title="/cpp-api/potentials/index.rst (reference label)"><span>Potentials</span></span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../cpp-api/rigid_bodies.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span title="/cpp-api/rigid_bodies.rst (reference label)"><span>Rigid Bodies</span></span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../cpp-api/tangent.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span title="/cpp-api/tangent.rst (reference label)"><span>Tangent</span></span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../cpp-api/tangential_collisions.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span title="/cpp-api/tangential_collisions.rst (reference label)"><span>Tangential Collisions</span></span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../cpp-api/utils.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span title="/cpp-api/utils.rst (reference label)"><span>Utils</span></span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    <span>Python API</span>
+    
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            <span>Python API</span>
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../python-api/index.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span title="/python-api/index.rst (reference label)"><span>Index</span></span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../python-api/adhesion.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span title="/python-api/adhesion.rst (reference label)"><span>Adhesion</span></span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../python-api/affine_bodies.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span title="/python-api/affine_bodies.rst (reference label)"><span>Affine Bodies</span></span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../python-api/barrier.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span title="/python-api/barrier.rst (reference label)"><span>Barrier</span></span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../python-api/broad_phase.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span title="/python-api/broad_phase.rst (reference label)"><span>Broad Phase</span></span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../python-api/candidates.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span title="/python-api/candidates.rst (reference label)"><span>Candidates</span></span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../python-api/ccd.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span title="/python-api/ccd.rst (reference label)"><span>Continuous Collision Detection</span></span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../python-api/collision_mesh.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span title="/python-api/collision_mesh.rst (reference label)"><span>Collision Mesh</span></span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../python-api/demo.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span title="/python-api/demo.rst (reference label)"><span>Demo Simulator</span></span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../python-api/distance.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span title="/python-api/distance.rst (reference label)"><span>Distance</span></span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../python-api/esp.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span title="/python-api/esp.rst (reference label)"><span>Extremum-<wbr>Sum Potential</span></span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../python-api/friction.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span title="/python-api/friction.rst (reference label)"><span>Friction</span></span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../python-api/io.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span title="/python-api/io.rst (reference label)"><span>I/O</span></span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../python-api/intersections.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span title="/python-api/intersections.rst (reference label)"><span>Intersections</span></span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../python-api/interval.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span title="/python-api/interval.rst (reference label)"><span>Interval Arithmetic</span></span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../python-api/normal_collisions.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span title="/python-api/normal_collisions.rst (reference label)"><span>Normal Collisions</span></span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../python-api/potentials.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span title="/python-api/potentials.rst (reference label)"><span>Potentials</span></span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../python-api/rigid_bodies.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span title="/python-api/rigid_bodies.rst (reference label)"><span>Rigid Bodies</span></span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../python-api/tangent.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span title="/python-api/tangent.rst (reference label)"><span>Tangent</span></span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../python-api/tangential_collisions.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span title="/python-api/tangential_collisions.rst (reference label)"><span>Tangential Collisions</span></span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../python-api/utils.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span title="/python-api/utils.rst (reference label)"><span>Utils</span></span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    <span>Benchmarks</span>
+    
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            <span>Benchmarks</span>
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../benchmarks/rigid_ipc.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span title="/benchmarks/rigid_ipc.rst (reference label)"><span>Rigid IPC Comparison</span></span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7" >
+        
+          
+          <label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    <span>Developers</span>
+    
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7">
+            <span class="md-nav__icon md-icon"></span>
+            <span>Developers</span>
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../developers/contributing.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span title="/developers/contributing.rst (reference label)"><span>Contributing</span></span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../developers/style_guide.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span title="/developers/style_guide.rst (reference label)"><span>Style Guide</span></span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../developers/code_of_conduct.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span title="/developers/code_of_conduct.rst (reference label)"><span>Code of Conduct</span></span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../developers/tools.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    <span title="/developers/tools.rst (reference label)"><span>Tools for Developers</span></span>
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary">
+  
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#dropping-a-cube" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span title="/tutorials/rigid_affine_dynamics.rst#dropping-a-cube (reference label)"><span>Dropping a Cube</span></span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#choosing-the-model" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span title="/tutorials/rigid_affine_dynamics.rst#choosing-the-model (reference label)"><span>Choosing the Model</span></span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#friction-and-kinematic-bodies" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span title="/tutorials/rigid_affine_dynamics.rst#friction-and-kinematic-bodies (reference label)"><span>Friction and Kinematic Bodies</span></span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#joints" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span title="/tutorials/rigid_affine_dynamics.rst#joints (reference label)"><span>Joints</span></span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#reading-and-writing-scenes" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span title="/tutorials/rigid_affine_dynamics.rst#reading-and-writing-scenes (reference label)"><span>Reading and Writing Scenes</span></span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#going-further" class="md-nav__link">
+    
+    <span class="md-ellipsis">
+      <span title="/tutorials/rigid_affine_dynamics.rst#going-further (reference label)"><span>Going Further</span></span>
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              <article class="md-content__inner md-typeset" role="main">
+                
+                
+                  
+
+
+<h1 id="rigid-and-affine-body-dynamics">Rigid and Affine Body Dynamics<a class="headerlink" href="#rigid-and-affine-body-dynamics" title="Link to this heading">¶</a></h1>
+<p>The toolkit can simulate bodies that move as a single unit instead of deforming like a finite element mesh. It supports two models:</p>
+<ul class="simple">
+<li><p><strong>Rigid bodies</strong>, following Rigid IPC <span class="bibtex-citation" id="id1">Ferguson <em>et al.</em> [<a class="reference internal" href="references.html#id8" title="Zachary Ferguson, Minchen Li, Teseo Schneider, Francisca Gil-Ureta, Timothy Langlois, Chenfanfu Jiang, Denis Zorin, Danny M. Kaufman, and Daniele Panozzo. Intersection-free rigid body dynamics. ACM Transactions on Graphics (SIGGRAPH), 2021. https://ipc-sim.github.io/rigid-ipc.">2021</a>]</span>. Each body has 6 degrees of freedom (DOFs) in 3D: a position and a rotation vector. Bodies never deform, and CCD follows their curved trajectories (see <a class="reference internal" href="nonlinear_ccd.html"><span class="doc">Nonlinear CCD</span></a>).</p></li>
+<li><p><strong>Affine bodies</strong>, following Affine Body Dynamics (ABD) <a class="reference external" href="https://doi.org/10.1145/3528223.3530064">[Lan et al. 2022]</a>. Each body has 12 DOFs in 3D: a position and a <span class="math notranslate nohighlight">\(3 \times 3\)</span> matrix <span class="math notranslate nohighlight">\(A\)</span>. A stiff penalty keeps <span class="math notranslate nohighlight">\(A\)</span> close to a rotation, and each Newton step moves the vertices along straight lines, so we can use ordinary CCD. Affine bodies also support <a class="reference internal" href="#dynamics-joints"><span class="std std-ref">joints</span></a>.</p></li>
+</ul>
+<p>Both models run the same code. We write the body terms (inertia, gravity and other forces, orthogonality, and so on) once in affine coordinates <span class="math notranslate nohighlight">\(y = [p; \operatorname{vec}(A)]\)</span>. For rigid bodies, <a class="desctype reference internal" href="../cpp-api/dynamics.html#_CPPv4N3ipc8dynamics13RigidToAffineE" title="ipc::dynamics::RigidToAffine (C++ class) — Inheritance diagram for ipc::dynamics::RigidToAffine:"><code class="xref cpp cpp-class docutils literal notranslate"><span class="pre">ipc::dynamics::RigidToAffine</span></code></a> maps the DOFs <span class="math notranslate nohighlight">\([p; \theta]\)</span> to <span class="math notranslate nohighlight">\(A = R(\theta)\)</span> and applies the chain rule, while <a class="desctype reference internal" href="../cpp-api/dynamics.html#_CPPv4N3ipc8dynamics14AffineToAffineE" title="ipc::dynamics::AffineToAffine (C++ class) — Inheritance diagram for ipc::dynamics::AffineToAffine:"><code class="xref cpp cpp-class docutils literal notranslate"><span class="pre">ipc::dynamics::AffineToAffine</span></code></a> is the identity.</p>
+<div class="note admonition">
+<p class="admonition-title">Note</p>
+<p>The library only provides the math: potentials, the change of variables, time integration (<a class="desctype reference internal" href="../cpp-api/dynamics.html#_CPPv4N3ipc8dynamics3BDFE" title="ipc::dynamics::BDF (C++ class) — Inheritance diagram for ipc::dynamics::BDF:"><code class="xref cpp cpp-class docutils literal notranslate"><span class="pre">ipc::dynamics::BDF</span></code></a>), and CCD. It does not include a solver. The <strong>demo simulator</strong> (<code class="docutils literal notranslate"><span class="pre">ipc_toolkit_demo</span></code>) combines these parts with <a class="reference external" href="https://github.com/polyfem/polysolve">PolySolve</a>’s Newton solver into a complete stepping loop. This tutorial uses it. Everything in the demo uses public library components, so you can copy it as a starting point for your own simulator.</p>
+</div>
+<h2 id="dropping-a-cube">Dropping a Cube<a class="headerlink" href="#dropping-a-cube" title="Link to this heading">¶</a></h2>
+<p>The demo is opt-in: enable it with the CMake option <code class="docutils literal notranslate"><span class="pre">IPC_TOOLKIT_BUILD_DEMO</span></code> (<code class="docutils literal notranslate"><span class="pre">pip</span></code> builds already do). The Python bindings expose it as <code class="docutils literal notranslate"><span class="pre">ipctk.demo</span></code>. Given a triangle mesh with vertices <code class="docutils literal notranslate"><span class="pre">V</span></code>, edges <code class="docutils literal notranslate"><span class="pre">E</span></code>, and faces <code class="docutils literal notranslate"><span class="pre">F</span></code>, the following code drops a cube onto the ground:</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="1:2">
+<input checked type="radio" id="__tabbed_1_1" name="__tabbed_1"><input type="radio" id="__tabbed_1_2" name="__tabbed_1"><div class="tabbed-labels docutils">
+<label class="tabbed-label" for="__tabbed_1_1">
+C++</label><label class="tabbed-label" for="__tabbed_1_2">
+Python</label></div>
+<div class="tabbed-content docutils">
+<div class="tabbed-block docutils">
+<div class="highlight-c++ notranslate"><div class="highlight"><pre><span></span><code><span class="c1">// Hold the cube 0.5 m above the ground (its center is at y = 1).</span>
+<span class="n">std</span><span class="o">::</span><span class="n">vector</span><span class="o">&lt;</span><span class="n">rigid</span><span class="o">::</span><span class="n">Pose</span><span class="o">&gt;</span><span class="w"> </span><span class="n">poses</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">rigid</span><span class="o">::</span><span class="n">Pose</span><span class="p">(</span>
+<span class="w">    </span><span class="n">Eigen</span><span class="o">::</span><span class="n">Vector3d</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">),</span><span class="w"> </span><span class="n">Eigen</span><span class="o">::</span><span class="n">Vector3d</span><span class="o">::</span><span class="n">Zero</span><span class="p">())</span><span class="w"> </span><span class="p">};</span>
+
+<span class="k">auto</span><span class="w"> </span><span class="n">bodies</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">rigid</span><span class="o">::</span><span class="n">RigidBodies</span><span class="o">::</span><span class="n">build_from_meshes</span><span class="p">(</span>
+<span class="w">    </span><span class="p">{</span><span class="w"> </span><span class="n">V</span><span class="w"> </span><span class="p">},</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">E</span><span class="w"> </span><span class="p">},</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">F</span><span class="w"> </span><span class="p">},</span><span class="w"> </span><span class="cm">/*densities=*/</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="mf">1000.0</span><span class="w"> </span><span class="p">},</span><span class="w"> </span><span class="n">poses</span><span class="p">);</span>
+
+<span class="c1">// The ground is the plane y = 0.</span>
+<span class="n">bodies</span><span class="o">-&gt;</span><span class="n">planes</span><span class="p">.</span><span class="n">emplace_back</span><span class="p">(</span>
+<span class="w">    </span><span class="n">Eigen</span><span class="o">::</span><span class="n">Vector3d</span><span class="o">::</span><span class="n">UnitY</span><span class="p">(),</span><span class="w"> </span><span class="n">Eigen</span><span class="o">::</span><span class="n">Vector3d</span><span class="o">::</span><span class="n">Zero</span><span class="p">());</span>
+
+<span class="n">Simulator</span><span class="o">::</span><span class="n">Settings</span><span class="w"> </span><span class="n">settings</span><span class="p">;</span>
+<span class="n">settings</span><span class="p">.</span><span class="n">body_dynamics</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">body_dynamics</span><span class="p">;</span><span class="w"> </span><span class="c1">// RIGID or AFFINE</span>
+
+<span class="n">Simulator</span><span class="w"> </span><span class="nf">sim</span><span class="p">(</span><span class="n">bodies</span><span class="p">,</span><span class="w"> </span><span class="n">poses</span><span class="p">,</span><span class="w"> </span><span class="cm">/*dt=*/</span><span class="mf">0.01</span><span class="p">,</span><span class="w"> </span><span class="n">settings</span><span class="p">);</span>
+<span class="k">const</span><span class="w"> </span><span class="kt">bool</span><span class="w"> </span><span class="n">success</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">sim</span><span class="p">.</span><span class="n">run</span><span class="p">(</span><span class="cm">/*t_end=*/</span><span class="mf">0.6</span><span class="p">);</span>
+
+<span class="k">const</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">vector</span><span class="o">&lt;</span><span class="n">rigid</span><span class="o">::</span><span class="n">Pose</span><span class="o">&gt;</span><span class="w"> </span><span class="n">final_poses</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">sim</span><span class="p">.</span><span class="n">rigid_poses</span><span class="p">();</span>
+</code></pre></div>
+</div>
+</div>
+<div class="tabbed-block docutils">
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><code><span class="c1"># Hold the cube 0.5 m above the ground (its center is at y = 1).</span>
+<span class="n">poses</span> <span class="o">=</span> <span class="n">ipctk</span><span class="o">.</span><span class="n">Poses</span><span class="p">([</span><span class="n">ipctk</span><span class="o">.</span><span class="n">Pose</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mf">0.0</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">]),</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="mi">3</span><span class="p">))])</span>
+
+<span class="n">bodies</span> <span class="o">=</span> <span class="n">ipctk</span><span class="o">.</span><span class="n">RigidBodies</span><span class="p">(</span>
+    <span class="n">rest_positions</span><span class="o">=</span><span class="p">[</span><span class="n">V</span><span class="p">],</span>
+    <span class="n">edges</span><span class="o">=</span><span class="p">[</span><span class="n">E</span><span class="p">],</span>
+    <span class="n">faces</span><span class="o">=</span><span class="p">[</span><span class="n">F</span><span class="p">],</span>
+    <span class="n">densities</span><span class="o">=</span><span class="p">[</span><span class="mf">1000.0</span><span class="p">],</span>
+    <span class="n">initial_poses</span><span class="o">=</span><span class="n">poses</span><span class="p">,</span>
+<span class="p">)</span>
+
+<span class="c1"># The ground is the plane y = 0. `planes` returns a copy, so we assign</span>
+<span class="c1"># the whole list.</span>
+<span class="n">bodies</span><span class="o">.</span><span class="n">planes</span> <span class="o">=</span> <span class="p">[</span><span class="n">ipctk</span><span class="o">.</span><span class="n">Hyperplane</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mf">0.0</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">]),</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="mi">3</span><span class="p">))]</span>
+
+<span class="n">settings</span> <span class="o">=</span> <span class="n">ipctk</span><span class="o">.</span><span class="n">demo</span><span class="o">.</span><span class="n">Simulator</span><span class="o">.</span><span class="n">Settings</span><span class="p">()</span>
+<span class="n">settings</span><span class="o">.</span><span class="n">body_dynamics</span> <span class="o">=</span> <span class="n">body_dynamics</span>  <span class="c1"># RIGID or AFFINE</span>
+
+<span class="n">sim</span> <span class="o">=</span> <span class="n">ipctk</span><span class="o">.</span><span class="n">demo</span><span class="o">.</span><span class="n">Simulator</span><span class="p">(</span><span class="n">bodies</span><span class="p">,</span> <span class="n">poses</span><span class="p">,</span> <span class="n">dt</span><span class="o">=</span><span class="mf">0.01</span><span class="p">,</span> <span class="n">settings</span><span class="o">=</span><span class="n">settings</span><span class="p">)</span>
+<span class="n">success</span> <span class="o">=</span> <span class="n">sim</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="mf">0.6</span><span class="p">)</span>
+
+<span class="n">final_poses</span> <span class="o">=</span> <span class="n">sim</span><span class="o">.</span><span class="n">rigid_poses</span>
+</code></pre></div>
+</div>
+</div>
+</div>
+</div><p>Let’s walk through it:</p>
+<ol class="arabic simple">
+<li><p><a class="reference internal" href="../cpp-api/rigid_bodies.html#_CPPv4N3ipc5rigid11RigidBodies17build_from_meshesERKNSt6vectorIN5Eigen8MatrixXdEEERKNSt6vectorIN5Eigen8MatrixXiEEERKNSt6vectorIN5Eigen8MatrixXiEEERKNSt6vectorIdEERNSt6vectorI4PoseEEKbRKNSt6vectorI11VectorMax6bEERKNSt6vectorINSt6stringEEERKNSt6vectorINSt8optionalI11VectorMax3dEEEE" title="ipc::rigid::RigidBodies::build_from_meshes (C++ function) — Build a RigidBodies object from a set of meshes, where each mesh corresponds to a rigid body."><code class="xref cpp cpp-func docutils literal notranslate"><span class="pre">ipc::rigid::RigidBodies::build_from_meshes()</span></code></a> takes one mesh per body, along with a density and an initial pose for each. It re-centers each body on its center of mass and computes its mass properties. All the bodies live in one <a class="desctype reference internal" href="../cpp-api/collision_mesh.html#_CPPv4N3ipc13CollisionMeshE" title="ipc::CollisionMesh (C++ class) — Inheritance diagram for ipc::CollisionMesh:"><code class="xref cpp cpp-class docutils literal notranslate"><span class="pre">ipc::CollisionMesh</span></code></a>, so the toolkit’s collision, friction, and adhesion potentials work on them unchanged.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">planes</span></code> holds infinite planes. They collide like any other surface but never move.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">Simulator::Settings</span></code> collects the simulation parameters. The defaults give a good first result: gravity is <span class="math notranslate nohighlight">\((0, -9.81, 0)\)</span>, the barrier activation distance <code class="docutils literal notranslate"><span class="pre">dhat</span></code> is 1 mm, and the time integrator is implicit Euler (<code class="docutils literal notranslate"><span class="pre">bdf_order</span> <span class="pre">=</span> <span class="pre">1</span></code>).</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">Simulator::run</span></code> steps the simulation to <code class="docutils literal notranslate"><span class="pre">t_end</span></code>. Use <code class="docutils literal notranslate"><span class="pre">step</span></code> to advance one step at a time instead.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rigid_poses</span></code> returns the current pose of every body. Pass the poses to <code class="docutils literal notranslate"><span class="pre">RigidBodies::vertices</span></code> to get world-space vertices, or use <code class="docutils literal notranslate"><span class="pre">rigid_pose_history</span></code> for every step.</p></li>
+</ol>
+<div class="note admonition">
+<p class="admonition-title">Note</p>
+<p>A 3D triangle mesh that is open or encloses no volume (e.g., a sheet or a bowl modeled as a single surface) is weighed as a shell that is <a class="reference internal" href="../cpp-api/rigid_bodies.html#_CPPv4N3ipc5rigid15SHELL_THICKNESSE" title="ipc::rigid::SHELL_THICKNESS (C++ member) — Assumed thickness (in scene units, so 1 mm for meters) of a triangle mesh that encloses no volume, which we treat as a shell."><code class="xref cpp cpp-var docutils literal notranslate"><span class="pre">ipc::rigid::SHELL_THICKNESS</span></code></a> (1 mm) thick. To model a shell of thickness <span class="math notranslate nohighlight">\(h\)</span> meters, scale the body’s density by <span class="math notranslate nohighlight">\(h / 10^{-3}\)</span>.</p>
+</div>
+<h2 id="choosing-the-model">Choosing the Model<a class="headerlink" href="#choosing-the-model" title="Link to this heading">¶</a></h2>
+<p>The only change needed to simulate affine bodies is <code class="docutils literal notranslate"><span class="pre">settings.body_dynamics</span></code>, which the code above already sets (<code class="docutils literal notranslate"><span class="pre">RIGID</span></code> or <code class="docutils literal notranslate"><span class="pre">AFFINE</span></code>). Here is how they differ:</p>
+<div class="ipc-table docutils container">
+<table class="docutils data align-default">
+<thead>
+<tr class="row-odd"><th class="head"></th>
+<th class="head"><p>Rigid</p></th>
+<th class="head"><p>Affine</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>DOFs per body (3D / 2D)</p></td>
+<td><p>6 / 3</p></td>
+<td><p>12 / 6</p></td>
+</tr>
+<tr class="row-odd"><td><p>CCD</p></td>
+<td><p>Nonlinear, along curved trajectories</p></td>
+<td><p>Linear</p></td>
+</tr>
+<tr class="row-even"><td><p>Shape</p></td>
+<td><p>Exactly rigid</p></td>
+<td><p>Nearly rigid; stretching is possible but penalized by <code class="docutils literal notranslate"><span class="pre">orthogonality_stiffness</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p>Joints</p></td>
+<td><p>No</p></td>
+<td><p>Yes</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<h2 id="friction-and-kinematic-bodies">Friction and Kinematic Bodies<a class="headerlink" href="#friction-and-kinematic-bodies" title="Link to this heading">¶</a></h2>
+<p>Set <code class="docutils literal notranslate"><span class="pre">settings.friction_coefficient</span></code> above zero to enable lagged friction <span class="bibtex-citation" id="id2">[<a class="reference internal" href="references.html#id8" title="Zachary Ferguson, Minchen Li, Teseo Schneider, Francisca Gil-Ureta, Timothy Langlois, Chenfanfu Jiang, Denis Zorin, Danny M. Kaufman, and Daniele Panozzo. Intersection-free rigid body dynamics. ACM Transactions on Graphics (SIGGRAPH), 2021. https://ipc-sim.github.io/rigid-ipc.">Ferguson <em>et al.</em>, 2021</a>]</span>. <code class="docutils literal notranslate"><span class="pre">friction_iterations</span></code> controls how many times the friction is re-lagged per step.</p>
+<p>Each body also has a type, <code class="docutils literal notranslate"><span class="pre">RigidBody::Type</span></code>, which defaults to <code class="docutils literal notranslate"><span class="pre">DYNAMIC</span></code>. A <code class="docutils literal notranslate"><span class="pre">STATIC</span></code> body never moves but still collides. A <code class="docutils literal notranslate"><span class="pre">KINEMATIC</span></code> body follows a prescribed motion, and pushes dynamic bodies out of the way. Set the type before you build the simulator:</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="2:2">
+<input checked type="radio" id="__tabbed_2_1" name="__tabbed_2"><input type="radio" id="__tabbed_2_2" name="__tabbed_2"><div class="tabbed-labels docutils">
+<label class="tabbed-label" for="__tabbed_2_1">
+C++</label><label class="tabbed-label" for="__tabbed_2_2">
+Python</label></div>
+<div class="tabbed-content docutils">
+<div class="tabbed-block docutils">
+<div class="highlight-c++ notranslate"><div class="highlight"><pre><span></span><code><span class="p">(</span><span class="o">*</span><span class="n">bodies</span><span class="p">)[</span><span class="mi">0</span><span class="p">].</span><span class="n">set_type</span><span class="p">(</span><span class="n">rigid</span><span class="o">::</span><span class="n">RigidBody</span><span class="o">::</span><span class="n">Type</span><span class="o">::</span><span class="n">STATIC</span><span class="p">);</span>
+</code></pre></div>
+</div>
+</div>
+<div class="tabbed-block docutils">
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><code><span class="n">bodies</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">type</span> <span class="o">=</span> <span class="n">ipctk</span><span class="o">.</span><span class="n">RigidBody</span><span class="o">.</span><span class="n">Type</span><span class="o">.</span><span class="n">STATIC</span>
+</code></pre></div>
+</div>
+</div>
+</div>
+</div><p>A kinematic body moves with its initial velocity by default. To script its motion, attach a <code class="docutils literal notranslate"><span class="pre">KinematicDriver</span></code> with <code class="docutils literal notranslate"><span class="pre">Simulator::set_kinematic_driver</span></code>. A driver can also have a drive time, after which the body becomes static.</p>
+<p>You can also fix individual DOFs of a dynamic body with the <code class="docutils literal notranslate"><span class="pre">is_dof_fixed</span></code> mask of <code class="docutils literal notranslate"><span class="pre">build_from_meshes</span></code>.</p>
+<h2 id="joints"><span id="dynamics-joints"></span>Joints<a class="headerlink" href="#joints" title="Link to this heading">¶</a></h2>
+<p>Affine bodies can be connected with linear equality constraints on their DOFs, as in <span class="bibtex-citation" id="id3">Chen <em>et al.</em> [<a class="reference internal" href="references.html#id33" title="Yunuo Chen, Minchen Li, Lei Lan, Hao Su, Yin Yang, and Chenfanfu Jiang. A unified Newton barrier method for multibody dynamics. ACM Transactions on Graphics, 41(4):1–14, 2022. doi:10.1145/3528223.3530076.">2022</a>]</span> (§4.1). You add them to an <a class="desctype reference internal" href="../cpp-api/affine_bodies.html#_CPPv4N3ipc6affine16JointConstraintsE" title="ipc::affine::JointConstraints (C++ class) — Linear equality joint constraints for affine bodies."><code class="xref cpp cpp-class docutils literal notranslate"><span class="pre">ipc::affine::JointConstraints</span></code></a>. Pass the constraints to the <code class="docutils literal notranslate"><span class="pre">Simulator</span></code> constructor, and it enforces them exactly by a change of variables to a reduced set of coordinates. See <code class="docutils literal notranslate"><span class="pre">python/examples/joints.py</span></code> for a double pendulum. A joint cannot reference a static, kinematic, or partially fixed body; to attach a body to the world, use <code class="docutils literal notranslate"><span class="pre">add_fixed_point</span></code> or <code class="docutils literal notranslate"><span class="pre">add_fixed_body</span></code>.</p>
+<p>Joints are linear because a material point of an affine body is linear in the body’s DOFs. A point with rest coordinates <span class="math notranslate nohighlight">\(\bar{x}\)</span> on body <span class="math notranslate nohighlight">\(i\)</span> is at</p>
+<div class="math notranslate nohighlight">
+\[w_i(\bar{x}) = A_i \bar{x} + p_i.\]</div>
+<p>You give the anchor points in world space at the initial configuration, and we convert each one to the rest coordinates of the bodies it touches. Every joint then adds rows to one linear system <span class="math notranslate nohighlight">\(C y = s\)</span>. Before the first step, Gaussian elimination with column pivoting turns this system into the change of variables <span class="math notranslate nohighlight">\(y = U z\)</span>, where the first entries of <span class="math notranslate nohighlight">\(z\)</span> are fixed, one per row. The solver only moves the rest, so the joints hold exactly at every Newton iteration. Redundant joints leave a row with no pivot, which raises an error.</p>
+<p>We can picture each affine body as a single <em>virtual tetrahedron</em>, as in the ABD paper <a class="reference external" href="https://doi.org/10.1145/3528223.3530064">[Lan et al. 2022, §5.4]</a>. Its four vertices determine <span class="math notranslate nohighlight">\(p\)</span> and <span class="math notranslate nohighlight">\(A\)</span>, and we are free to place them anywhere in the body’s rest space, so we put vertices at the anchor points. Each joint then fixes or ties together some vertices, as the Implementation column shows.</p>
+<p>The orange dots are the anchor points, and the hollow circles are vertices that stay free. <span class="math notranslate nohighlight">\(v_k^a\)</span> is vertex <span class="math notranslate nohighlight">\(k\)</span> of body <span class="math notranslate nohighlight">\(a\)</span>’s tetrahedron, and <span class="math notranslate nohighlight">\(v_k^0\)</span> is its initial world position. Row counts are for 3D, with 2D (where the tetrahedron is a triangle) in parentheses.</p>
+<div class="ipc-table colwidths-given docutils container">
+<table class="docutils data align-default">
+<colgroup>
+<col style="width: 30.0%" />
+<col style="width: 35.0%" />
+<col style="width: 35.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Joint</p></th>
+<th class="head"><p>Diagram</p></th>
+<th class="head"><p>Implementation</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">add_point_connection</span></code></p>
+<p>Glues a point of body A to a point of body B. Both bodies can still rotate about it.</p>
+</td>
+<td><a class="reference internal image-reference" href="../_images/point_connection.svg"><img alt="Two bodies sharing one point, about which they rotate" src="../_images/point_connection.svg" style="width: 240px;" />
+</a>
+</td>
+<td><a class="reference internal image-reference" href="../_images/point_connection_tet.svg"><img alt="Two virtual tetrahedra sharing the vertex v1" src="../_images/point_connection_tet.svg" style="width: 240px;" />
+</a>
+<div class="math notranslate nohighlight">
+\[v_1^a = v_1^b\]</div>
+<p>The two tetrahedra share one vertex: 3 (2) rows.</p>
+</td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">add_fixed_point</span></code></p>
+<p>Pins one point of a body to the world. The body can swing about it.</p>
+</td>
+<td><a class="reference internal image-reference" href="../_images/fixed_point.svg"><img alt="A bar pinned at its top to the world, swinging like a pendulum" src="../_images/fixed_point.svg" style="width: 240px;" />
+</a>
+</td>
+<td><a class="reference internal image-reference" href="../_images/fixed_point_tet.svg"><img alt="A virtual tetrahedron with the vertex v1 fixed" src="../_images/fixed_point_tet.svg" style="width: 240px;" />
+</a>
+<div class="math notranslate nohighlight">
+\[v_1 = v_1^0\]</div>
+<p>One vertex is fixed: 3 (2) rows.</p>
+</td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">add_hinge</span></code></p>
+<p>Connects two bodies at two points, so they can only rotate relative to each other about the axis through them (3D only).</p>
+</td>
+<td><a class="reference internal image-reference" href="../_images/hinge.svg"><img alt="Two plates joined along an axis through the points p0 and p1" src="../_images/hinge.svg" style="width: 240px;" />
+</a>
+</td>
+<td><a class="reference internal image-reference" href="../_images/hinge_tet.svg"><img alt="Two virtual tetrahedra sharing the edge from v1 to v2" src="../_images/hinge_tet.svg" style="width: 240px;" />
+</a>
+<div class="math notranslate nohighlight">
+\[v_1^a = v_1^b, \quad v_2^a = v_2^b\]</div>
+<p>The two tetrahedra share the edge on the axis: 6 rows. A rigid hinge needs only 5. The sixth keeps the length of that edge the same on both bodies, which nearly rigid bodies satisfy anyway.</p>
+</td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">add_sliding_plane</span></code></p>
+<p>Keeps one point of a body in a plane with normal n. The point can slide within the plane, and the body can rotate about it.</p>
+</td>
+<td><a class="reference internal image-reference" href="../_images/sliding_plane.svg"><img alt="A body with one corner sliding in a plane" src="../_images/sliding_plane.svg" style="width: 240px;" />
+</a>
+</td>
+<td><a class="reference internal image-reference" href="../_images/sliding_plane_tet.svg"><img alt="A virtual tetrahedron with the vertex v1 in a plane" src="../_images/sliding_plane_tet.svg" style="width: 240px;" />
+</a>
+<div class="math notranslate nohighlight">
+\[n \cdot v_1 = n \cdot v_1^0\]</div>
+<p>One vertex stays in the plane: 1 (1) row.</p>
+</td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">add_fixed_body</span></code></p>
+<p>Fixes every degree of freedom, so the body cannot move or deform.</p>
+</td>
+<td><a class="reference internal image-reference" href="../_images/fixed_body.svg"><img alt="A body with all of its corners fixed to the world" src="../_images/fixed_body.svg" style="width: 240px;" />
+</a>
+</td>
+<td><a class="reference internal image-reference" href="../_images/fixed_body_tet.svg"><img alt="A virtual tetrahedron with all four vertices fixed" src="../_images/fixed_body_tet.svg" style="width: 240px;" />
+</a>
+<div class="math notranslate nohighlight">
+\[v_i = v_i^0, \quad i = 1, \dots, 4\]</div>
+<p>All four vertices are fixed: 12 (6) rows.</p>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>We never build these tetrahedra in code. A vertex at rest coordinates <span class="math notranslate nohighlight">\(\bar{x}_k\)</span> is at <span class="math notranslate nohighlight">\(v_k = A \bar{x}_k + p\)</span>, which is linear in <span class="math notranslate nohighlight">\([p; \operatorname{vec}(A)]\)</span>, so we write each constraint on the DOFs directly and eliminate the constraints as in <span class="bibtex-citation" id="id4">Chen <em>et al.</em> [<a class="reference internal" href="references.html#id33" title="Yunuo Chen, Minchen Li, Lei Lan, Hao Su, Yin Yang, and Chenfanfu Jiang. A unified Newton barrier method for multibody dynamics. ACM Transactions on Graphics, 41(4):1–14, 2022. doi:10.1145/3528223.3530076.">2022</a>]</span>.</p>
+<h2 id="reading-and-writing-scenes">Reading and Writing Scenes<a class="headerlink" href="#reading-and-writing-scenes" title="Link to this heading">¶</a></h2>
+<p>When the toolkit is built with <code class="docutils literal notranslate"><span class="pre">IPC_TOOLKIT_WITH_GLTF=ON</span></code> (the default when the demo is enabled), you can load a scene from a glTF file and save a simulation as an animation:</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="3:2">
+<input checked type="radio" id="__tabbed_3_1" name="__tabbed_3"><input type="radio" id="__tabbed_3_2" name="__tabbed_3"><div class="tabbed-labels docutils">
+<label class="tabbed-label" for="__tabbed_3_1">
+C++</label><label class="tabbed-label" for="__tabbed_3_2">
+Python</label></div>
+<div class="tabbed-content docutils">
+<div class="tabbed-block docutils">
+<div class="highlight-c++ notranslate"><div class="highlight"><pre><span></span><code><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;ipc/io/read_gltf.hpp&gt;</span>
+<span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;ipc/io/write_gltf.hpp&gt;</span>
+
+<span class="k">auto</span><span class="w"> </span><span class="p">[</span><span class="n">bodies</span><span class="p">,</span><span class="w"> </span><span class="n">poses</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">rigid</span><span class="o">::</span><span class="n">read_gltf</span><span class="p">(</span><span class="s">"scene.glb"</span><span class="p">,</span><span class="w"> </span><span class="cm">/*convert_planes=*/</span><span class="nb">true</span><span class="p">);</span>
+<span class="c1">// ... build a Simulator and run it ...</span>
+<span class="n">rigid</span><span class="o">::</span><span class="n">write_gltf</span><span class="p">(</span><span class="s">"animation.glb"</span><span class="p">,</span><span class="w"> </span><span class="o">*</span><span class="n">bodies</span><span class="p">,</span><span class="w"> </span><span class="n">sim</span><span class="p">.</span><span class="n">rigid_pose_history</span><span class="p">(),</span><span class="w"> </span><span class="n">dt</span><span class="p">);</span>
+</code></pre></div>
+</div>
+</div>
+<div class="tabbed-block docutils">
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><code><span class="n">bodies</span><span class="p">,</span> <span class="n">poses</span> <span class="o">=</span> <span class="n">ipctk</span><span class="o">.</span><span class="n">read_gltf</span><span class="p">(</span><span class="s2">"scene.glb"</span><span class="p">,</span> <span class="n">convert_planes</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="c1"># ... build a Simulator and run it ...</span>
+<span class="n">ipctk</span><span class="o">.</span><span class="n">write_gltf</span><span class="p">(</span><span class="s2">"animation.glb"</span><span class="p">,</span> <span class="n">bodies</span><span class="p">,</span> <span class="n">sim</span><span class="o">.</span><span class="n">rigid_pose_history</span><span class="p">,</span> <span class="n">dt</span><span class="p">)</span>
+</code></pre></div>
+</div>
+</div>
+</div>
+</div><p>Each mesh node becomes a body. <code class="docutils literal notranslate"><span class="pre">convert_planes</span></code> turns any square made of two coplanar triangles (rectangles are not converted) into an infinite plane, which is a convenient way to author the ground. The file only holds geometry: set densities, body types, and initial velocities in code. The interactive viewer does all of this:</p>
+<div class="highlight-sh notranslate"><div class="highlight"><pre><span></span><code>pip<span class="w"> </span>install<span class="w"> </span><span class="s2">".[demo]"</span><span class="w">         </span><span class="c1"># from the root of the repository</span>
+ipctk-rigid<span class="w"> </span>scene.glb<span class="w">         </span><span class="c1"># or: python -m ipctk.demo.rigid scene.glb</span>
+</code></pre></div>
+</div>
+<div class="tip admonition">
+<p class="admonition-title">Tip</p>
+<p>PolySolve logs through its own logger, separate from the toolkit’s. Use <code class="docutils literal notranslate"><span class="pre">Settings.solver_log_level</span></code> to control its verbosity.</p>
+</div>
+<h2 id="going-further">Going Further<a class="headerlink" href="#going-further" title="Link to this heading">¶</a></h2>
+<ul class="simple">
+<li><p>To build your own stepping loop, combine <a class="desctype reference internal" href="../cpp-api/dynamics.html#_CPPv4N3ipc8dynamics14BodyPotentialsE" title="ipc::dynamics::BodyPotentials (C++ class) — The body (non-contact) part of the incremental potential, expressed in the optimization DOFs x through a single to-affine map."><code class="xref cpp cpp-class docutils literal notranslate"><span class="pre">ipc::dynamics::BodyPotentials</span></code></a> (sums the body terms and applies the chain rule once), <a class="desctype reference internal" href="../cpp-api/dynamics.html#_CPPv4N3ipc8dynamics3BDFE" title="ipc::dynamics::BDF (C++ class) — Inheritance diagram for ipc::dynamics::BDF:"><code class="xref cpp cpp-class docutils literal notranslate"><span class="pre">ipc::dynamics::BDF</span></code></a> (time integration), the barrier and friction potentials, and a solver of your choice. See the <a class="reference internal" href="../cpp-api/dynamics.html"><span class="doc">Dynamics</span></a> and <a class="reference internal" href="../cpp-api/rigid_bodies.html"><span class="doc">Rigid Bodies</span></a> API pages.</p></li>
+</ul>
+
+
+
+
+
+
+
+  
+    
+  
+  
+
+
+  <aside class="md-source-file">
+    
+      
+  <span class="md-source-file__fact">
+    <span class="md-icon" title="Last update">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
+    </span>
+    Dec 31, 2026
+  </span>
+
+    
+    
+    
+    
+  </aside>
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+  <script>var tabs=__md_get("__tabs");if(Array.isArray(tabs))e:for(var set of document.querySelectorAll(".tabbed-set")){var labels=set.querySelector(".tabbed-labels");for(var tab of tabs)for(var label of labels.getElementsByTagName("label"))if(label.innerText.trim()===tab){var input=document.getElementById(label.htmlFor);input.checked=!0;continue e}}</script>
+
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="Footer" >
+        
+          
+          <a href="simulation.html" class="md-footer__link md-footer__link--prev" aria-label="Previous: Physical Simulation">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Previous
+              </span>
+              <div class="md-ellipsis">
+                Physical Simulation
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="misc.html" class="md-footer__link md-footer__link--next" aria-label="Next: Miscellaneous">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Next
+              </span>
+              <div class="md-ellipsis">
+                Miscellaneous
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 11v2h12l-5.5 5.5 1.42 1.42L19.84 12l-7.92-7.92L10.5 5.5 16 11z"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  
+  
+  <div class="md-footer-meta md-typeset">
+    
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+    <div class="md-footer-copyright__highlight">
+        &#169; Copyright 2020-2026, Zachary Ferguson; MIT License.
+        
+    </div>
+  
+    Created using
+    <a href="https://www.sphinx-doc.org/" target="_blank" rel="noopener">Sphinx</a>
+    8.2.3.
+     and
+    <a href="https://github.com/jbms/sphinx-immaterial/" target="_blank" rel="noopener">Sphinx-Immaterial</a>
+  
+</div>
+      
+    </div>
+    
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    <script id="__config" type="application/json">{"base": "..", "features": ["content.tabs.link", "navigation.footer", "navigation.tabs", "navigation.top", "navigation.tracking", "search.highlight", "search.share", "toc.follow"], "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"provider": "mike", "staticVersions": null, "versionPath": "https://ipctk.xyz/versions.json"}}</script>
+    
+      
+        <script src="../_static/sphinx_immaterial_theme.ce3f826234c1e494c.min.js?v=6917d573"></script>
+        <script crossorigin="anonymous" integrity="sha256-Ae2Vz/4ePdIu6ZyI/5ZGsYnb+m0JlOmKPjt6XZ9JJkA=" src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.4/require.min.js"></script>
+        <script>window.MathJax = {"tex": {"inlineMath": [["$", "$"], ["\\(", "\\)"]], "processEscapes": true}, "options": {"ignoreHtmlClass": "tex2jax_ignore|mathjax_ignore|document", "processHtmlClass": "tex2jax_process|mathjax_process|math|output_area"}}</script>
+        <script id="MathJax-script" src="../_static/mathjax/tex-mml-chtml.js"></script>
+    
+  </body>
+</html>
