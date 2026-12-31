@@ -60,6 +60,7 @@
       "cacheVariables": {
         "IPC_TOOLKIT_WITH_CUDA": "ON",
         "IPC_TOOLKIT_BUILD_TESTS": "ON",
+        "IPC_TOOLKIT_BUILD_DEMO": "ON",
         "IPC_TOOLKIT_BUILD_PYTHON": "OFF"
       }
     },
@@ -71,8 +72,10 @@
       "binaryDir": "${sourceDir}/build/python",
       "cacheVariables": {
         "IPC_TOOLKIT_BUILD_PYTHON": "ON",
+        "IPC_TOOLKIT_BUILD_DEMO": "ON",
         "IPC_TOOLKIT_BUILD_TESTS": "OFF",
-        "IPC_TOOLKIT_WITH_CUDA": "OFF"
+        "IPC_TOOLKIT_WITH_CUDA": "ON",
+        "IPC_TOOLKIT_WITH_GLTF": "ON"
       }
     },
     {
@@ -83,6 +86,7 @@
       "binaryDir": "${sourceDir}/build/coverage",
       "cacheVariables": {
         "IPC_TOOLKIT_WITH_CODE_COVERAGE": "ON",
+        "IPC_TOOLKIT_BUILD_DEMO": "ON",
         "IPC_TOOLKIT_BUILD_TESTS": "ON"
       }
     }

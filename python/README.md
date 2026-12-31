@@ -23,6 +23,22 @@ If you wish to install the current development code, you can compile the library
 pip install git+https://github.com/ipc-sim/ipc-toolkit
 ```
 
+## Demos
+
+The demo simulator needs a few extra packages, which the `demo` extra installs. Run this from the root of the repository:
+
+```sh
+pip install ".[demo]"
+```
+
+Then open a glTF scene, optionally with a Python settings file, in the interactive viewer:
+
+```sh
+ipctk-rigid scene.glb settings.py
+```
+
+`python -m ipctk.demo.rigid` is equivalent. See `python -c "help('ipctk.demo.rigid')"` for what a settings file can set.
+
 ## Build
 
 To manually build the python binding you can either use `pip` or use `cmake` directly. The easiest way is `pip`, which builds the bindings with [scikit-build-core](https://scikit-build-core.readthedocs.io). To do this, use the following command from the root of the repository:

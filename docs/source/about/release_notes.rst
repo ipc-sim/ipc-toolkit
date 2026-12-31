@@ -15,6 +15,7 @@ v2.0.0 (alpha)
 Highlights
 ~~~~~~~~~~
 
+- Add rigid and affine body dynamics as library components, glTF scene I/O, and a demo simulator that assembles them. See :doc:`../tutorials/rigid_affine_dynamics` (`#184 <https://github.com/ipc-sim/ipc-toolkit/pull/184>`_).
 - Contact Hessian assembly is now block-accelerated. Local per-collision Hessians scatter straight into MeshFEMSparse :cite:p:`Mohammadian2026MeshFEM` block-CSC storage, and the full-mesh DOF map is folded into that scatter instead of being applied afterwards. Callers do not have to change anything to benefit: on Puffer-Ball (512k collisions) assembling a Hessian goes from 918 ms to 46 ms (`#246 <https://github.com/ipc-sim/ipc-toolkit/pull/246>`_).
 - Templated distance, barrier, normal, tangent-basis, closest-point, relative-velocity, and area functions on the scalar type and dimension. This adds ``float`` support alongside ``double`` (and autodiff scalars where already supported). This is 1.5–4.8× faster for select functons; see Performance below (`#249 <https://github.com/ipc-sim/ipc-toolkit/pull/249>`_).
 - Update Tight Inclusion to ``1.1.0``, which adds a bucket depth-first-search root finder and makes it the default (`#248 <https://github.com/ipc-sim/ipc-toolkit/pull/248>`_).
@@ -23,6 +24,14 @@ Highlights
 New Features |:rocket:|
 ~~~~~~~~~~~~~~~~~~~~~~~
 
+- Add rigid and affine body dynamics (`#184 <https://github.com/ipc-sim/ipc-toolkit/pull/184>`_).
+
+  - :cpp:class:`ipc::rigid::RigidBodies` is a :cpp:class:`ipc::CollisionMesh` of all bodies, so the contact, friction, and adhesion potentials work on it unchanged. :cpp:class:`ipc::rigid::RigidCandidates` follows the curved rigid trajectories for CCD.
+  - The body terms are written once in affine coordinates: inertia, body forces, orthogonality, an augmented Lagrangian for kinematic bodies, and joints (:cpp:class:`ipc::affine::JointConstraints`).
+  - :cpp:class:`ipc::dynamics::BodyPotentials` sums them for either model, and :cpp:class:`ipc::dynamics::BDF` provides time integration.
+
+- Add glTF scene reading and animation writing with :cpp:func:`ipc::rigid::read_gltf` and :cpp:func:`ipc::rigid::write_gltf`. Requires ``IPC_TOOLKIT_WITH_GLTF``, which defaults to the value of ``IPC_TOOLKIT_BUILD_DEMO`` (`#184 <https://github.com/ipc-sim/ipc-toolkit/pull/184>`_).
+- Add a demo simulator in ``demo/``, exposed in Python as ``ipctk.demo``. It is controlled by ``IPC_TOOLKIT_BUILD_DEMO``, which is off by default and fetches PolySolve (`#184 <https://github.com/ipc-sim/ipc-toolkit/pull/184>`_).
 - Expose the intersection coordinates of an edge–triangle intersection through a new :cpp:func:`ipc::edge_triangle_intersection` overload, which reports the barycentric coordinates :math:`(u, v)` on the triangle and the parameter :math:`t` along the edge (`#245 <https://github.com/ipc-sim/ipc-toolkit/pull/245>`_).
 - Add :cpp:func:`ipc::CollisionMesh::face_normals`, computing the unit normal of each face for a given set of vertex positions (3D only) (`#245 <https://github.com/ipc-sim/ipc-toolkit/pull/245>`_).
 - Add :cpp:func:`ipc::project_to_psd_in_place` and :cpp:func:`ipc::is_positive_definite`, both callable from CUDA device code for fixed-size matrices. :cpp:func:`ipc::project_to_psd` now runs through them, so a positive definite matrix skips the eigensolve.

@@ -4,8 +4,14 @@
 #include <map>
 #include <string>
 
+#ifdef IPCTK_WITH_DEMO
+// Defined in demo/python/simulator.cpp
+void define_simulator(py::module_& m);
+#endif
+
 // We build this extension as ipctk._ipctk and wrap it in a pure-Python ipctk
-// package (python/ipctk/), which checks the CPU before loading it.
+// package (python/ipctk/), which checks the CPU before loading it and can
+// also ship Python modules such as ipctk.demo.rigid.
 PYBIND11_MODULE(_ipctk, m)
 {
     // py::options options;
@@ -156,6 +162,18 @@ PYBIND11_MODULE(_ipctk, m)
 
     // root
     define_ipc(m);
+
+    // dynamics
+    define_rigid_bodies(m); // must precede the others (binds Pose/RigidBodies)
+    define_affine_joints(m);
+
+#ifdef IPCTK_WITH_DEMO
+    // demo simulator (demo/)
+    py::module_ demo = m.def_submodule(
+        "demo",
+        "Demo body-dynamics simulator built from IPC Toolkit components");
+    define_simulator(demo);
+#endif
 
     // Deprecated names from before the smooth_contact -> gcp rename. We resolve
     // them in a module-level __getattr__ (PEP 562) instead of plain aliases, so
