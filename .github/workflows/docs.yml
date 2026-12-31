@@ -7,6 +7,10 @@ on:
       - main
       - docs
 
+# Each deploy force-pushes gh-pages, so we don't let two runs overlap.
+concurrency:
+  group: docs
+
 jobs:
   Docs:
     runs-on: ubuntu-latest
@@ -71,6 +75,9 @@ jobs:
           # Copy versions.json to the root of the build
           cp docs/source/_static/versions.json docs/build/html/
 
+          # Older deploys published Sphinx's build caches, which we don't need to serve.
+          rm -rf docs/build/html/v*/.doctrees
+
       - name: Build new release docs
         run: |
           HEAD=$(git rev-parse HEAD)
@@ -85,16 +92,24 @@ jobs:
               echo "Processing $version:"
               git checkout $version
 
+              # Tags that include the benchmark page pin their own assets.
+              rm -f source/_static/benchmark/*.glb source/_static/benchmark/*.hdr source/_static/benchmark/plots.js
+              if [ -f fetch_benchmark_assets.sh ]; then bash fetch_benchmark_assets.sh; fi
+
               # Fix links
               grep -rli 'url = {https://ipc-sim.github.io/ipc-toolkit/}' ../* | xargs -i@ sed -i 's/ipc-sim.github.io\/ipc-toolkit\//github.com\/ipc-sim\/ipc-toolkit/g' @
               grep -rli 'ipc-sim.github.io/ipc-toolkit' ../* | xargs -i@ sed -i 's/ipc-sim.github.io\/ipc-toolkit/ipctk.xyz/g' @
 
               pip install --force-reinstall -v "ipctk==$version"
               sphinx-build source build/html/$version \
+                -d build/doctrees/$version \
                 -D html_theme_options.version_dropdown=true \
                 -D html_theme_options.version_json=https://ipctk.xyz/versions.json
 
-              # Discard changes
+              # Discard changes. git reset leaves ignored and untracked files
+              # behind, so we remove the assets to keep them out of the next
+              # build.
+              rm -f source/_static/benchmark/*.glb source/_static/benchmark/*.hdr source/_static/benchmark/plots.js
               git reset --hard
           done
           pip uninstall -y ipctk
@@ -130,6 +145,9 @@ jobs:
           path: ${{ env.CACHE_PATH }}
           key: docs-ccache-${{ github.run_id }}
 
+      - name: Fetch benchmark assets
+        run: bash docs/fetch_benchmark_assets.sh
+
       - name: Build docs
         run: |
           cd docs
@@ -142,3 +160,6 @@ jobs:
         with:
           branch: gh-pages # The branch the action should deploy to.
           folder: docs/build/html # The folder the action should deploy.
+          # Keep only the latest deploy so clones don't fetch old sites. The
+          # versioned docs survive because we restore them before every build.
+          single-commit: true
