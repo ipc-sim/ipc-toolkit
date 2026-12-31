@@ -89,7 +89,7 @@
     :caption: Benchmarks
     :hidden:
 
-    Rigid IPC <benchmarks/rigid_ipc.rst>
+    benchmarks/rigid_ipc.rst
 
 .. toctree::
     :caption: Developers
