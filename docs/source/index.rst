@@ -86,6 +86,12 @@
     python-api/utils.rst
 
 .. toctree::
+    :caption: Benchmarks
+    :hidden:
+
+    Rigid IPC <benchmarks/rigid_ipc.rst>
+
+.. toctree::
     :caption: Developers
     :hidden:
 

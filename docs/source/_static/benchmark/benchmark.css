@@ -1,0 +1,268 @@
+/* Rigid IPC comparison page, written by benchmark/compare.py. Everything is
+   scoped under .rigid-ipc-* or the page's own tables so it can't leak into
+   the rest of the docs, and colors come from Material's own variables so the
+   page follows the light and slate palettes. */
+.md-typeset .win { color: #2e7d32; font-weight: 700; }
+.md-typeset .wash { color: #444; font-weight: 700; }
+.md-typeset .loss { color: crimson; font-weight: 700; }
+[data-md-color-scheme="slate"] .md-typeset .win { color: #66bb6a; }
+[data-md-color-scheme="slate"] .md-typeset .wash { color: #b0b0ab; }
+[data-md-color-scheme="slate"] .md-typeset .loss { color: #ff6b81; }
+
+/* The series colors, which the viewer swatches share with the charts. */
+.md-typeset { --rigid-ipc-c: #ef543a; --ipctk-c: #7e56c2; }
+[data-md-color-scheme="slate"] .md-typeset {
+  --rigid-ipc-c: #ef543a; --ipctk-c: #9574cd; }
+
+.md-typeset .rigid-ipc-caption { font-size: 0.7rem; color: var(--md-default-fg-color--light); }
+.md-typeset .rigid-ipc-caption sup { color: crimson; font-weight: 700; }
+
+/* The data tables are the report's: a card holding a rule-separated table
+   with small uppercase headers, scene numbers and speedup pills. Like every
+   table in the docs, the card is rounded like the admonitions and has no
+   shadow. The tables carry their own class, so Material's table styles leave
+   them alone. */
+.md-typeset .rigid-ipc-tablecard { margin: 1em 0 0.5em; padding: 0; background: var(--rc-bg);
+  border: 1px solid var(--rc-rule); border-radius: 0.2rem; box-shadow: none; }
+.md-typeset .rigid-ipc-tablewrap { overflow-x: auto; padding: 6px 20px 10px; }
+.md-typeset table.rigid-ipc-data { display: table; width: 100%; margin: 0; border: 0;
+  border-radius: 0; border-collapse: collapse; font-size: .64rem; line-height: 1.6;
+  font-variant-numeric: tabular-nums; white-space: nowrap; background: none; }
+.md-typeset table.rigid-ipc-data th { font-size: .64rem; font-weight: 600; letter-spacing: .04em;
+  text-transform: uppercase; color: var(--rc-muted); text-align: right; background: none;
+  padding: 12px 10px 8px; vertical-align: bottom; border: 0; min-width: 0; }
+.md-typeset table.rigid-ipc-data thead tr:last-child th { border-bottom: 1px solid var(--rc-rule); }
+.md-typeset table.rigid-ipc-data th.grp { text-align: center; color: var(--rc-ink2);
+  padding-bottom: 4px; }
+.md-typeset table.rigid-ipc-data th.grp span { display: block; padding-bottom: 6px;
+  border-bottom: 1px solid var(--rc-rule); }
+.md-typeset table.rigid-ipc-data td { padding: 9px 10px; text-align: right; border: 0;
+  border-bottom: 1px solid var(--rc-rule); vertical-align: middle; }
+.md-typeset table.rigid-ipc-data tbody tr:last-child td { border-bottom: 0; }
+.md-typeset table.rigid-ipc-data tfoot td { font-weight: 600; border-top: 1px solid var(--rc-rule);
+  border-bottom: 0; }
+.md-typeset table.rigid-ipc-data th:first-child,
+.md-typeset table.rigid-ipc-data td:first-child { text-align: left; padding-left: 4px; }
+.md-typeset table.rigid-ipc-data tbody tr { transition: background .15s; }
+.md-typeset table.rigid-ipc-data tbody tr:hover { background: var(--rc-faint);
+  box-shadow: none; }
+.md-typeset table.rigid-ipc-data a { color: inherit; }
+.md-typeset table.rigid-ipc-data a:hover { text-decoration: underline;
+  text-underline-offset: 3px; }
+.md-typeset table.rigid-ipc-data .num { display: inline-block; min-width: 2.2em;
+  color: var(--rc-muted); }
+.md-typeset table.rigid-ipc-data .pill,
+.md-typeset .rigid-ipc-pill { display: inline-block; padding: 2px 10px; border-radius: 999px;
+  font-weight: 600; font-size: 12.5px; line-height: 1.5;
+  background: color-mix(in srgb, currentColor 13%, transparent); }
+.md-typeset table.rigid-ipc-data sup { color: crimson; font-weight: 700; }
+/* Every table in the docs shares one text size, .64rem as in custom.css, and
+   the pills take the size of the table they sit in. */
+.md-typeset table.rigid-ipc-data .pill { font-size: inherit; }
+.md-typeset table.rigid-ipc-data tr.excluded td { opacity: .55; }
+
+/* The breakdown folds away like the report's. Material draws a details
+   element as an admonition, so we take that back off. */
+.md-typeset details.rigid-ipc-breakdown { padding: 0; font-size: inherit; overflow: visible; }
+.md-typeset details.rigid-ipc-breakdown > summary { margin: 0; padding: 14px 22px;
+  font-size: .64rem; font-weight: 600; background: none; border: 0; border-radius: 0.2rem;
+  cursor: pointer; }
+.md-typeset details.rigid-ipc-breakdown > summary::before,
+.md-typeset details.rigid-ipc-breakdown > summary::after { display: none; }
+.md-typeset details.rigid-ipc-breakdown[open] > summary { border-bottom: 1px solid var(--rc-rule);
+  border-radius: 0.2rem 0.2rem 0 0; }
+.md-typeset details.rigid-ipc-breakdown .rigid-ipc-tablewrap { padding: 4px 20px 0; }
+.md-typeset details.rigid-ipc-breakdown .rigid-ipc-fine { margin: 12px 0 0; padding: 0 22px 14px; }
+
+/* Each mechanism's Rigid IPC / IPC Toolkit comparison stays a
+   reStructuredText table, so its citations still reach the bibliography,
+   but we lay it out as the report's two side-by-side boxes. The table
+   becomes a two-column grid, and each column's header and cells share one
+   rounded box. The theme styles docutils tables through table.data, so our
+   selectors name it too, to outrank it. */
+.md-content .md-typeset table.rigid-ipc-versus.data { display: grid; grid-template-columns: 1fr 1fr;
+  column-gap: 12px; width: 100%; margin: 0.6em 0 1em; border: 0; border-radius: 0;
+  box-shadow: none; background: none; font-size: .64rem; line-height: 1.6;
+  table-layout: auto; }
+.md-content .md-typeset table.rigid-ipc-versus.data colgroup { display: none; }
+.md-content .md-typeset table.rigid-ipc-versus.data thead,
+.md-content .md-typeset table.rigid-ipc-versus.data tbody,
+.md-content .md-typeset table.rigid-ipc-versus.data tr { display: contents; }
+.md-content .md-typeset table.rigid-ipc-versus.data th,
+.md-content .md-typeset table.rigid-ipc-versus.data td { display: block; min-width: 0; margin: 0;
+  text-align: left; vertical-align: top; color: var(--rc-ink2); background: var(--rc-faint);
+  border: 1px solid var(--rc-rule); border-width: 0 1px; padding: 0 14px; }
+.md-content .md-typeset table.rigid-ipc-versus.data th { padding-top: 12px; border-top-width: 1px;
+  border-radius: 0.2rem 0.2rem 0 0; font-size: .64rem; font-weight: 600; letter-spacing: .04em;
+  text-transform: uppercase; color: var(--rc-muted); }
+.md-content .md-typeset table.rigid-ipc-versus.data th::before { content: ""; display: inline-block;
+  width: 10px; height: 10px; margin-right: 6px; border-radius: 3px; vertical-align: -1px;
+  background: var(--rigid-ipc-c); }
+.md-content .md-typeset table.rigid-ipc-versus.data th:nth-child(2)::before { background: var(--ipctk-c); }
+.md-content .md-typeset table.rigid-ipc-versus.data tbody tr:first-child td { padding-top: 4px; }
+.md-content .md-typeset table.rigid-ipc-versus.data tbody tr:last-child td { padding: 10px 14px 12px;
+  border-bottom-width: 1px; border-radius: 0 0 0.2rem 0.2rem; font-size: inherit;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--rc-muted); }
+.md-content .md-typeset table.rigid-ipc-versus.data tbody tr:last-child td a { color: inherit; }
+.md-content .md-typeset table.rigid-ipc-versus.data tr:hover { background: none; box-shadow: none; }
+/* docutils wraps each cell's text in a paragraph, which would push the
+   header's swatch onto a line of its own. */
+.md-content .md-typeset table.rigid-ipc-versus.data th > p { display: inline; margin: 0; }
+.md-content .md-typeset table.rigid-ipc-versus.data td > p { margin: 0; }
+
+.md-typeset .rigid-ipc-figure { margin: 1em 0; }
+
+/* The playback controls float under Material's header while the scenes
+   scroll by, as a frosted pill like the standalone report's. */
+.md-typeset .rigid-ipc-controls { position: sticky; top: 3rem; z-index: 3;
+  display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.5rem;
+  margin: 1em 0; padding: 0.4rem 0.5rem 0.4rem 0.4rem; border-radius: 999px;
+  border: 0.05rem solid var(--md-default-fg-color--lightest);
+  background: color-mix(in srgb, var(--md-default-bg-color) 78%, transparent);
+  box-shadow: 0 0.2rem 0.8rem rgba(0, 0, 0, 0.08);
+  -webkit-backdrop-filter: blur(14px) saturate(1.4); backdrop-filter: blur(14px) saturate(1.4); }
+.md-typeset .rigid-ipc-btn { font: inherit; font-size: 0.64rem; font-weight: 500;
+  color: var(--md-default-fg-color); background: var(--md-default-bg-color);
+  border: 0.05rem solid var(--md-default-fg-color--lighter); border-radius: 999px;
+  padding: 0.3rem 0.7rem; cursor: pointer; transition: border-color .15s, box-shadow .15s; }
+.md-typeset .rigid-ipc-btn:hover, .md-typeset .rigid-ipc-btn:focus-visible {
+  border-color: var(--md-accent-fg-color); outline: none;
+  box-shadow: 0 0 0 0.15rem color-mix(in srgb, var(--md-accent-fg-color) 20%, transparent); }
+/* We draw the menu's chevron ourselves, inset from the rounded edge, in place
+   of the browser's arrow, which sits flush against it. A background image
+   can't take the text color, so each palette gets its own copy. */
+.md-typeset { --rc-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1.5 1.75l4.5 4.5 4.5-4.5' fill='none' stroke='%2341464d' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
+[data-md-color-scheme="slate"] .md-typeset { --rc-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1.5 1.75l4.5 4.5 4.5-4.5' fill='none' stroke='%23b9bec5' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
+.md-typeset select.rigid-ipc-btn { appearance: none; -webkit-appearance: none;
+  padding-right: 2rem; background-image: var(--rc-chevron);
+  background-position: right 0.8rem center; background-size: 0.6rem auto;
+  background-repeat: no-repeat; }
+.md-typeset .rigid-ipc-key { display: flex; gap: 1.2em; margin-left: auto; padding-right: 0.5rem;
+  font-size: 0.7rem; color: var(--md-default-fg-color--light); }
+/* A link into a scene lands below the header and the floating controls.
+   Material sets its own, smaller margin on :target, so we outrank it. */
+.md-content .md-typeset :target,
+.md-content .md-typeset details.rigid-ipc-test { scroll-margin-top: 6.4rem; }
+.md-typeset .rigid-ipc-swatch { display: inline-block; width: 0.6em; height: 0.6em;
+  margin-right: 0.4em; border-radius: 0.1em; vertical-align: 0; }
+
+/* Each scene is a card, sized and colored like the standalone report's. The
+   report's own tokens keep the two pages identical, except that the card
+   takes Material's background so it sits on either palette. */
+.md-typeset {
+  --rc-bg: var(--md-default-bg-color); --rc-ink2: #41464d; --rc-muted: #7a8089;
+  --rc-rule: #e5e7eb; --rc-faint: #f4f5f7; --rc-control: #d5d9de;
+  --rc-shadow: 0 1px 2px rgba(16,24,40,.04), 0 10px 28px -12px rgba(16,24,40,.14); }
+[data-md-color-scheme="slate"] .md-typeset {
+  --rc-bg: color-mix(in srgb, var(--md-default-bg-color), white 3%); --rc-ink2: #b9bec5;
+  --rc-muted: #8d949e; --rc-rule: rgba(255,255,255,.09); --rc-faint: rgba(255,255,255,.04);
+  --rc-control: rgba(255,255,255,.16);
+  --rc-shadow: 0 1px 2px rgba(0,0,0,.5), 0 12px 32px -12px rgba(0,0,0,.7); }
+
+/* The card's own header shows the title, so the reStructuredText heading in
+   front of it folds away. It keeps its place in the flow, with the scene's
+   label anchors inside it, so links still land on the card. */
+.md-typeset h3:has(+ .rigid-ipc-scene) { height: 0; margin: 0; padding: 0; overflow: hidden;
+  border: 0; }
+.md-typeset .rigid-ipc-scene { margin: 20px 0 0; padding: 24px; font-size: 15px;
+  background: var(--rc-bg); border: 1px solid var(--rc-rule); border-radius: 16px;
+  box-shadow: var(--rc-shadow); }
+.md-typeset .rigid-ipc-head { display: flex; flex-wrap: wrap; align-items: center;
+  justify-content: space-between; gap: 12px 32px; }
+.md-typeset .rigid-ipc-title { font-size: 20px; font-weight: 650; letter-spacing: -.015em;
+  line-height: 1.4; color: var(--md-default-fg-color); }
+.md-typeset .rigid-ipc-num { margin-right: 10px; font-size: 12px; font-weight: 600;
+  vertical-align: 3px; color: var(--rc-ink2); background: var(--rc-faint);
+  border: 1px solid var(--rc-rule); border-radius: 7px; padding: 2px 8px; }
+.md-typeset .rigid-ipc-facts { margin: 0; display: flex; flex-wrap: wrap; gap: 6px 28px;
+  font-variant-numeric: tabular-nums; }
+.md-typeset .rigid-ipc-facts div { display: flex; flex-direction: column; }
+.md-typeset .rigid-ipc-facts dt { margin: 0; font-size: 11.5px; font-weight: 600;
+  line-height: 1.6; letter-spacing: .06em; text-transform: uppercase; color: var(--rc-muted); }
+.md-typeset .rigid-ipc-facts dd { margin: 0; font-size: 15px; font-weight: 600; line-height: 1.6; }
+.md-typeset .rigid-ipc-facts .rigid-ipc-pill { font-size: 14px; margin-left: -4px; }
+.md-typeset .rigid-ipc-dag { margin-left: 4px; }
+.md-typeset .rigid-ipc-flag { display: inline-block; margin: 12px 0 0; padding: 3px 10px;
+  border-radius: 999px; font-size: 12.5px; font-weight: 500; color: crimson;
+  background: color-mix(in srgb, crimson 12%, transparent); }
+[data-md-color-scheme="slate"] .md-typeset .rigid-ipc-flag { color: #ff6b81;
+  background: color-mix(in srgb, #ff6b81 12%, transparent); }
+
+.md-typeset .rigid-ipc-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 14px;
+  margin-top: 20px; }
+.md-typeset .rigid-ipc-fine { margin: 12px 0 0; max-width: 90ch; font-size: 12.5px;
+  line-height: 1.6; color: var(--rc-muted); }
+.md-typeset .rigid-ipc-view { position: relative; overflow: hidden; border-radius: 12px;
+  border: 1px solid var(--rc-rule); background: var(--rc-bg); container-type: inline-size; }
+.md-typeset .rigid-ipc-view model-viewer { display: block; width: 100%; height: 360px;
+  background-color: var(--rc-bg); --poster-color: transparent; }
+.md-typeset .rigid-ipc-label { position: absolute; top: 10px; left: 10px; z-index: 2;
+  font-size: 12px; font-weight: 500; line-height: 1.6; color: var(--rc-ink2);
+  pointer-events: none; padding: 3px 10px 3px 8px; border-radius: 999px;
+  border: 1px solid var(--rc-rule);
+  background: color-mix(in srgb, var(--rc-bg) 80%, transparent); }
+.md-typeset .rigid-ipc-label .rigid-ipc-swatch { width: 10px; height: 10px;
+  border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.md-typeset .rigid-ipc-reset, .md-typeset .rigid-ipc-play {
+  display: grid; place-items: center; padding: 0; margin: 0; border-radius: 999px;
+  cursor: pointer; color: var(--rc-ink2); border: 1px solid var(--rc-control);
+  transition: border-color .15s, box-shadow .15s; }
+.md-typeset .rigid-ipc-reset { position: absolute; top: 8px; right: 8px; z-index: 2;
+  width: 30px; height: 30px; background: color-mix(in srgb, var(--rc-bg) 80%, transparent); }
+.md-typeset .rigid-ipc-play { flex: none; width: 32px; height: 32px;
+  color: var(--md-default-fg-color); background: var(--rc-bg); }
+.md-typeset .rigid-ipc-reset:hover, .md-typeset .rigid-ipc-play:hover,
+.md-typeset .rigid-ipc-play:focus-visible { outline: none; border-color: var(--ipctk-c);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ipctk-c) 20%, transparent); }
+.md-typeset .rigid-ipc-missing { display: flex; align-items: center; justify-content: center;
+  height: 360px; color: var(--rc-muted); font-size: 13px; }
+.md-typeset .rigid-ipc-transport { display: flex; align-items: center; gap: 12px;
+  margin-top: 12px; }
+.md-typeset .rigid-ipc-scrub { flex: 1; margin: 0; accent-color: var(--ipctk-c); }
+.md-typeset .rigid-ipc-time { min-width: 118px; text-align: right; color: var(--rc-muted);
+  font: 12px ui-monospace, SFMono-Regular, Menlo, monospace; }
+.md-typeset .rigid-ipc-plots { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.4rem; margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--rc-rule); }
+
+/* A stacked group's grid viewers span the card, one above the other. Every
+   grid viewer keeps the aspect ratio its camera was fit to, which it sets
+   inline. */
+.md-typeset .rigid-ipc-pair.rigid-ipc-stack { grid-template-columns: 1fr; }
+.md-typeset .rigid-ipc-view model-viewer.rigid-ipc-grid { height: auto; }
+.md-typeset .rigid-ipc-pin { font-size: 11.5px; font-weight: 500; line-height: 1.3;
+  color: var(--rc-ink2); text-align: center; pointer-events: none; padding: 1px 6px;
+  border-radius: 8px; border: 1px solid var(--rc-rule);
+  background: color-mix(in srgb, var(--rc-bg) 80%, transparent); transform: translateY(50%); }
+
+/* Material draws every details element as a collapsible admonition. We want
+   the report's quiet list instead, with its chevron on the left. */
+.md-typeset .rigid-ipc-tests { margin-top: 16px; border-top: 1px solid var(--rc-rule); }
+.md-typeset details.rigid-ipc-test { margin: 0; padding: 0; border: 0; border-radius: 0;
+  box-shadow: none; background: none; font-size: 13.5px;
+  border-bottom: 1px solid var(--rc-rule); }
+.md-typeset details.rigid-ipc-test > summary { display: flex; flex-wrap: wrap;
+  align-items: baseline; gap: 4px 14px; margin: 0; padding: 10px 4px; background: none;
+  border: 0; border-radius: 0; font-weight: normal; cursor: pointer; }
+.md-typeset details.rigid-ipc-test > summary::after { display: none; }
+.md-typeset details.rigid-ipc-test > summary::before { content: ""; position: static;
+  width: 6px; height: 6px; margin-right: 2px; align-self: center; background: none;
+  -webkit-mask-image: none; mask-image: none; transition: transform .15s;
+  border: solid var(--rc-muted); border-width: 0 1.5px 1.5px 0; transform: rotate(-45deg); }
+.md-typeset details.rigid-ipc-test[open] > summary::before { transform: rotate(45deg); }
+.md-typeset details.rigid-ipc-test > summary > b { font-weight: 600; min-width: 11em; }
+.md-typeset details.rigid-ipc-test > summary > span { color: var(--rc-muted);
+  font-variant-numeric: tabular-nums; }
+.md-typeset details.rigid-ipc-test > summary .rigid-ipc-pill { font-size: 12px; }
+.md-typeset details.rigid-ipc-test > .rigid-ipc-plots { margin: 0 0 12px; padding: 0;
+  border-top: 0; }
+
+@media screen and (max-width: 44.9375em) {
+  .md-typeset .rigid-ipc-pair,
+  .md-typeset .rigid-ipc-plots { grid-template-columns: 1fr; }
+  .md-typeset .rigid-ipc-view model-viewer,
+  .md-typeset .rigid-ipc-missing { height: 280px; }
+  .md-typeset .rigid-ipc-view model-viewer.rigid-ipc-grid { height: auto; }
+  .md-typeset .rigid-ipc-scene { padding: 16px; }
+  .md-typeset .rigid-ipc-key { margin-left: 0; width: 100%; padding: 0 0.3rem 0.2rem; }
+  .md-typeset .rigid-ipc-controls { position: static; border-radius: 0.8rem; }
+}
